@@ -65,8 +65,14 @@ h1, h2, .display { font-family: "Alegreya SC", Georgia, serif; font-weight: 700;
 
 /* ---------- Title ---------- */
 .title-screen {
-  height: 100%; display: grid; place-content: center; text-align: center; gap: 18px; padding: 16px;
+  height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+  padding: 16px 8px 28px; overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
+/* Centred when it fits, scrollable (never clipped) when it doesn't. */
+.title-screen > :first-child { margin-top: auto; }
+.title-screen > :last-child { margin-bottom: auto; }
+.title-screen .screen-foot { flex-wrap: wrap; justify-content: center; }
+@media (max-height: 700px) { .title-art { width: min(140px, 36vw); } }
 .title-screen h1 { font-size: clamp(40px, 11vw, 72px); line-height: 1.02; margin: 0; text-wrap: balance; }
 .title-screen .tag { color: var(--muted); max-width: 30ch; margin: 0 auto; font-size: 17px; }
 .title-art { width: min(220px, 50vw); margin: 0 auto; }
@@ -448,7 +454,7 @@ button.foe-head {
 .hideout-choices .secret { box-shadow: inset 0 0 0 2px #b48cff; color: #d9c2ff; }
 
 /* ---------- M7: animations ---------- */
-.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
 .fx-card {
   position: fixed; width: 92px; min-height: 64px; padding: 8px 6px 6px; border-radius: 10px;
   background: var(--paper); color: var(--paper-ink); font-size: 11px; line-height: 1.15;
@@ -539,6 +545,62 @@ button.foe-head {
   font-size: 40px; font-weight: 700; color: #ff6a5a; text-shadow: 0 2px 6px #000;
 }
 .discard-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.menu-panel { max-width: 360px; }
+.menu-list { display: grid; gap: 10px; align-content: start; }
+.menu-panel { height: auto; align-self: center; }
+.menu-list .btn { width: 100%; }
+
+/* ---------- Full-screen reactions ---------- */
+.fx-wash { position: fixed; inset: 0; }
+.fx-wash.red { background: radial-gradient(ellipse at center, transparent 30%, #ff2b1f99 100%); }
+.fx-wash.gold { background: radial-gradient(ellipse at center, #e7b94a33 0%, transparent 40%, #e7b94a88 100%); }
+.fx-wash.blue { background: radial-gradient(ellipse at center, transparent 35%, #5b8fd077 100%); }
+.fx-wash.violet { background: radial-gradient(ellipse at center, transparent 35%, #9a74c988 100%); }
+.fx-banner {
+  position: fixed; left: 50%; top: 42%; display: grid; justify-items: center; gap: 2px; text-align: center;
+  width: max-content; max-width: 94vw; will-change: transform, opacity;
+}
+.fx-banner b {
+  font-family: "Alegreya SC", Georgia, serif; font-size: clamp(44px, 14vw, 96px); line-height: .95; letter-spacing: .03em;
+  -webkit-text-stroke: 2px #0008; paint-order: stroke fill;
+}
+.fx-banner span { font-size: clamp(16px, 4.5vw, 24px); font-weight: 700; color: var(--ink); text-shadow: 0 2px 8px #000; }
+.fx-banner.good b { color: #ffe08a; text-shadow: 0 0 24px #e7b94acc, 0 4px 0 #7a5b10, 0 10px 30px #000; }
+.fx-banner.bad b { color: #ff6a5a; text-shadow: 0 0 24px #ff2b1fcc, 0 4px 0 #6b1410, 0 10px 30px #000; }
+.fx-banner.boss b { color: #ffd0c8; text-shadow: 0 0 30px #ff2b1f, 0 4px 0 #4a0d0a, 0 10px 30px #000; }
+.fx-banner.intro b { color: var(--ink); text-shadow: 0 0 20px #cfe3df88, 0 4px 0 #0e1a1b, 0 10px 30px #000; }
+.fx-banner.turn { top: 50%; }
+.fx-banner.turn b { font-size: clamp(28px, 8vw, 44px); color: var(--lamp); text-shadow: 0 0 16px #cfe3df66, 0 3px 10px #000; }
+.fx-number {
+  position: fixed; font-family: "Alegreya SC", Georgia, serif; font-weight: 700; font-size: 52px; line-height: 1;
+  -webkit-text-stroke: 2px #000a; paint-order: stroke fill; text-shadow: 0 6px 18px #000; will-change: transform, opacity;
+}
+.fx-number.dmg { color: #ff6a5a; }
+.fx-number.bleed { color: #ff5fa2; }
+.fx-number.shield { color: #9cc4ff; font-size: 40px; }
+.fx-number.blocked { color: #d8e2e2; font-size: 34px; }
+.fx-bigslash {
+  position: fixed; left: -10vw; width: 120vw; height: 10px; border-radius: 10px;
+  background: linear-gradient(90deg, transparent, #fff 30%, #ffd0c8 60%, transparent);
+  box-shadow: 0 0 24px #fff, 0 0 60px #ff6a5a;
+}
+.fx-bigshield {
+  position: fixed; width: 220px; height: 250px;
+  background: radial-gradient(circle at 50% 40%, #cfe3ff66, #5b8fd044 60%, transparent 70%);
+  clip-path: polygon(50% 0, 100% 16%, 100% 55%, 50% 100%, 0 55%, 0 16%);
+  box-shadow: inset 0 0 40px #9cc4ff;
+  border: 0; filter: drop-shadow(0 0 20px #5b8fd0);
+}
+.fx-rays {
+  position: fixed; width: 420px; height: 420px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffe08a66 0 8deg, transparent 8deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+}
+.fx-banner::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 100vw; height: 140%;
+  transform: translate(-50%, -50%) rotate(3deg); background: linear-gradient(90deg, transparent, #000c 15%, #000c 85%, transparent);
+}
+.fx-banner.turn::before { height: 120%; background: linear-gradient(90deg, transparent, #0009 25%, #0009 75%, transparent); }
 
 </style>
 </head>
@@ -2476,7 +2538,7 @@ function combatHtml(s, ui, run) {
     <section class="bar">
       <span class="bar-left">
         <button class="mini" data-action="piles" aria-label="See your cards: ${s.draw.length} to draw, ${s.discard.length} discarded">Cards <small>${s.draw.length}·${s.discard.length}</small></button>
-        <button class="mini" data-action="help" aria-label="How it works">?</button>
+        <button class="mini" data-action="menu" aria-label="Menu: sound, music, help">☰</button>
       </span>
       <span class="piles">Floor ${run?.floor ?? 1} · Turn ${s.turn} · <span class="purse">${run?.gold ?? 0}g</span>${p.sleight ? ` · next steal +${p.sleight}%` : ''}</span>
       <span class="bar-right">
@@ -2491,6 +2553,8 @@ const notes = text => { const n = keywordNotes(text); return n ? `<ul class="kw-
 
 /** One-shot floating numbers and stamps (−7, Stolen!, Caught!) for this redraw only. */
 function floatsHtml(ui, who) {
+  return ''; // numbers now fly in the full-screen fx layer (fx.js)
+  // eslint-disable-next-line no-unreachable
   return (ui.floats ?? []).filter(f => f.to === who)
     .map((f, n) => `<span class="float ${f.cls}" style="--n:${n}" aria-hidden="true">${f.text}</span>`).join('');
 }
@@ -3075,7 +3139,7 @@ function mapHtml(run) {
     <div class="map-keys">
       <div class="map-tools">
         <button class="mini" data-action="piles">Cards (${run.deck.length})</button>
-        <button class="mini" data-action="help" aria-label="How it works">?</button>
+        <button class="mini" data-action="menu" aria-label="Menu: sound, music, help">☰ Menu</button>
         ${soundButton()}${musicButton()}
       </div>
       <details class="map-key"><summary>What the spots mean</summary><ul>${key}</ul></details>
@@ -3284,7 +3348,83 @@ function flashClass(el, cls, ms = 700, delay = 0) {
   setTimeout(() => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }, delay);
 }
 
+/** Shake the whole screen. */
+function quake(app, delay = 0, strength = 8) {
+  if (reduced()) return;
+  setTimeout(() => app.animate([
+    { transform: 'translate(0,0)' }, { transform: `translate(${-strength}px, ${strength / 2}px)` },
+    { transform: `translate(${strength}px, ${-strength / 2}px)` }, { transform: `translate(${-strength / 2}px, ${strength / 3}px)` },
+    { transform: 'translate(0,0)' },
+  ], { duration: 380, easing: 'ease-out' }), delay);
+}
+
+/** A full-screen colour wash (gold for good, red for bad, violet, blue). */
+function wash(app, tone, delay = 0, ms = 700) {
+  const w = document.createElement('div');
+  w.className = `fx-wash ${tone}`;
+  layer(app).append(w);
+  w.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: ms, delay, fill: 'both' })
+    .finished.then(() => w.remove(), () => w.remove());
+}
+
+/** Gold coins tumbling down the whole screen. */
+function coinRain(app, n = 30) {
+  if (reduced()) return;
+  const l = layer(app);
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i');
+    c.className = 'coin-drop';
+    c.style.left = `${Math.random() * 100}%`;
+    l.append(c);
+    c.animate([{ transform: 'translateY(-40px) rotateY(0)' }, { transform: `translateY(${innerHeight + 40}px) rotateY(${720 + Math.random() * 720}deg)` }],
+      { duration: 1600 + Math.random() * 1400, delay: Math.random() * 900, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' })
+      .finished.then(() => c.remove(), () => c.remove());
+  }
+}
+
 const HANDLERS = {
+  /** Huge words across the middle of the screen: STOLEN!, CAUGHT!, DOWN!, the fight's name. */
+  banner(app, fx, delay) {
+    const b = document.createElement('div');
+    b.className = `fx-banner ${fx.tone ?? 'good'}`;
+    b.innerHTML = `<b>${fx.text}</b>${fx.sub ? `<span>${fx.sub}</span>` : ''}`;
+    layer(app).append(b);
+    const ms = fx.ms ?? 1300;
+    b.animate(reduced() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-50%) scale(2.6) rotate(-4deg)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(.95) rotate(-3deg)', opacity: 1, offset: 0.14 },
+      { transform: 'translate(-50%,-50%) scale(1.05) rotate(-3deg)', opacity: 1, offset: 0.24 },
+      { transform: 'translate(-50%,-50%) scale(1) rotate(-3deg)', opacity: 1, offset: 0.78 },
+      { transform: 'translate(-50%,-50%) scale(1.15) rotate(-3deg)', opacity: 0 },
+    ], { duration: ms, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => b.remove(), () => b.remove());
+    if (fx.tone === 'bad') { wash(app, 'red', delay); quake(app, delay + 120, 10); }
+    else if (fx.tone === 'good') wash(app, 'gold', delay);
+    else if (fx.tone === 'boss') { wash(app, 'red', delay, 1200); quake(app, delay + 150, 12); }
+    return delay + (fx.wait ?? 150);
+  },
+
+  /** A big number flying off its target (damage, Block, Bleed). Never clipped: it lives in the fx layer. */
+  number(app, fx, delay) {
+    const el = targetEl(app, fx.to);
+    if (!el) return delay;
+    const c = centre(el);
+    const n = document.createElement('div');
+    n.className = `fx-number ${fx.cls}`;
+    n.textContent = fx.text;
+    n.style.left = `${c.x + (fx.n ?? 0) * 34}px`;
+    n.style.top = `${c.y}px`;
+    layer(app).append(n);
+    n.animate(reduced() ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.5)', opacity: 1, offset: 0.15 },
+      { transform: 'translate(-50%,-80%) scale(1)', opacity: 1, offset: 0.6 },
+      { transform: 'translate(-50%,-200%) scale(.9)', opacity: 0 },
+    ], { duration: 1200, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => n.remove(), () => n.remove());
+    return delay;
+  },
+
+  coins(app, fx, delay) { setTimeout(() => coinRain(app, fx.n ?? 30), delay); return delay; },
+
   /** A card played: it is slapped down mid-table, then flies at its target with its type's flourish. */
   play(app, fx, delay) {
     const d = cardDef(fx.id);
@@ -3304,9 +3444,9 @@ const HANDLERS = {
       { transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(.35) rotate(${aimed ? 14 : -6}deg)`, opacity: 0 },
     ], { duration: 620, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
     const land = delay + 520;
-    if (d.type === 'strike') { flashClass(foeEl(app, fx.target), 'fx-slash', 520, land); }
-    else if (d.type === 'guard') { flashClass(meEl(app), 'fx-shield', 800, land); burst(app, meEl(app), 'blue', { delay: land, count: 8 }); }
-    else if (d.type === 'trick') { flashClass(meEl(app), 'fx-sparkle', 800, land); burst(app, meEl(app), 'violet', { delay: land, count: 12 }); }
+    if (d.type === 'strike') { flashClass(foeEl(app, fx.target), 'fx-slash', 520, land); bigSlash(app, foeEl(app, fx.target), land); }
+    else if (d.type === 'guard') { flashClass(meEl(app), 'fx-shield', 800, land); bigShield(app, meEl(app), land); burst(app, meEl(app), 'blue', { delay: land, count: 14 }); wash(app, 'blue', land, 500); }
+    else if (d.type === 'trick') { flashClass(meEl(app), 'fx-sparkle', 800, land); burst(app, meEl(app), 'violet', { delay: land, count: 22 }); wash(app, 'violet', land, 600); }
     else { flashClass(aimed ? foeEl(app, fx.target) : meEl(app), 'fx-gold', 800, land); burst(app, aimed ? foeEl(app, fx.target) : meEl(app), 'gold', { delay: land }); }
     return land;
   },
@@ -3315,8 +3455,9 @@ const HANDLERS = {
   hit(app, fx, delay) {
     const el = targetEl(app, fx.to);
     setTimeout(() => shake(el, 0, fx.to === 'player' ? 8 : 6), delay);
-    burst(app, el, 'red', { delay, count: Math.min(14, 4 + fx.amount) });
-    if (fx.to === 'player' && fx.amount >= 8) flashClass(app.querySelector('.combat'), 'fx-hurt', 600, delay);
+    burst(app, el, 'red', { delay, count: Math.min(24, 6 + fx.amount) });
+    if (fx.to === 'player') { wash(app, 'red', delay, 500); quake(app, delay, Math.min(14, 4 + fx.amount)); }
+    else if (fx.amount >= 8) quake(app, delay, 6);
     return delay + 120;
   },
 
@@ -3332,7 +3473,7 @@ const HANDLERS = {
   steal(app, fx, delay) {
     const foe = foeEl(app, fx.enemy);
     if (!fx.success) {
-      setTimeout(() => shake(foe, 0, 9), delay);
+      setTimeout(() => shake(foe, 0, 12), delay);
       flashClass(app.querySelector('.combat'), 'fx-caught', 650, delay);
       burst(app, foe, 'red', { delay, count: 12 });
       return delay + 200;
@@ -3346,12 +3487,13 @@ const HANDLERS = {
     g.style.top = `${a.y}px`;
     g.animate(reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [
       { transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.25) rotate(-6deg)', opacity: 1, offset: 0.25 },
-      { transform: `translate(calc(-50% + ${(b.x - a.x) * 0.5}px), calc(-50% + ${(b.y - a.y) * 0.5 - 60}px)) scale(1.05) rotate(8deg)`, opacity: 1, offset: 0.6 },
+      { transform: 'translate(-50%,-50%) scale(1.9) rotate(-6deg)', opacity: 1, offset: 0.25 },
+      { transform: `translate(calc(-50% + ${(b.x - a.x) * 0.5}px), calc(-50% + ${(b.y - a.y) * 0.5 - 80}px)) scale(1.6) rotate(8deg)`, opacity: 1, offset: 0.6 },
       { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(.6) rotate(0)`, opacity: 0 },
     ], { duration: 900, delay, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
-    burst(app, foe, 'gold', { delay, count: 14 });
-    burst(app, dest, 'gold', { delay: delay + 820, count: 10 });
+    burst(app, foe, 'gold', { delay, count: 24 });
+    burst(app, dest, 'gold', { delay: delay + 820, count: 18 });
+    rays(app, a, delay);
     flashClass(dest, 'fx-gold', 900, delay + 820);
     return delay + 300;
   },
@@ -3365,12 +3507,59 @@ const HANDLERS = {
 
   defeated(app, fx, delay) {
     const el = foeEl(app, fx.enemy);
-    burst(app, el, 'gold', { delay: delay + 150, count: 18 });
+    burst(app, el, 'gold', { delay: delay + 150, count: 30 });
+    quake(app, delay + 100, 8);
     return delay;
   },
 };
 
-__done("src/ui/fx.js", { runFx });
+/** A bright slash right across the screen, through the target. */
+function bigSlash(app, el, delay) {
+  if (!el || reduced()) return;
+  const c = centre(el);
+  const s = document.createElement('div');
+  s.className = 'fx-bigslash';
+  s.style.top = `${c.y}px`;
+  layer(app).append(s);
+  s.animate([
+    { transform: 'translateY(-50%) rotate(-24deg) scaleX(0)', opacity: 1, transformOrigin: 'left' },
+    { transform: 'translateY(-50%) rotate(-24deg) scaleX(1)', opacity: 1, offset: 0.4, transformOrigin: 'left' },
+    { transform: 'translateY(-50%) rotate(-24deg) scaleX(1)', opacity: 0, transformOrigin: 'left' },
+  ], { duration: 420, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => s.remove(), () => s.remove());
+}
+
+/** A big glowing shield that swells over Wren. */
+function bigShield(app, el, delay) {
+  if (!el) return;
+  const c = centre(el);
+  const s = document.createElement('div');
+  s.className = 'fx-bigshield';
+  s.style.left = `${c.x}px`;
+  s.style.top = `${c.y}px`;
+  layer(app).append(s);
+  s.animate([
+    { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1.15)', opacity: .95, offset: 0.3 },
+    { transform: 'translate(-50%,-50%) scale(1.4)', opacity: 0 },
+  ], { duration: 800, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => s.remove(), () => s.remove());
+}
+
+/** Gold light rays bursting from a point (a successful steal). */
+function rays(app, at, delay) {
+  if (reduced()) return;
+  const r = document.createElement('div');
+  r.className = 'fx-rays';
+  r.style.left = `${at.x}px`;
+  r.style.top = `${at.y}px`;
+  layer(app).append(r);
+  r.animate([
+    { transform: 'translate(-50%,-50%) scale(.2) rotate(0)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1) rotate(40deg)', opacity: .9, offset: 0.3 },
+    { transform: 'translate(-50%,-50%) scale(1.3) rotate(90deg)', opacity: 0 },
+  ], { duration: 1000, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => r.remove(), () => r.remove());
+}
+
+__done("src/ui/fx.js", { runFx, coinRain });
 })();
 
 // ---- src/main.js
@@ -3392,10 +3581,18 @@ let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let saveGame, loadGame, clearSave, loadRecord, saveRecord; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord } = m));
 let updateRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, vaultHaul } = m));
 let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, helpOverlay } = m));
-let runFx; __imp("src/ui/fx.js", m => ({ runFx } = m));
+let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
 let setMood, resumeMusic, toggleMusic, musicButton; __imp("src/ui/music.js", m => ({ setMood, resumeMusic, toggleMusic, musicButton } = m));
 let clock; __imp("src/ui/screens.js", m => ({ clock } = m));
 let play, unlockAudio, toggleMute, soundButton; __imp("src/ui/sound.js", m => ({ play, unlockAudio, toggleMute, soundButton } = m));
+/** The in-game menu: sound, music, undo, help, and back to the title (the run is saved). */
+const menuHtml = () => `<div class="overlay info-overlay" role="dialog" aria-label="Menu"><div class="panel info-panel menu-panel">
+  <header class="screen-head"><h2>Menu</h2><button class="btn ghost" data-action="close-overlay">Close</button></header>
+  <div class="menu-list">${soundButton()}${musicButton()}${undoButton()}
+    <button class="btn ghost" data-action="help">How it works</button>
+    <button class="btn ghost" data-action="piles">Your cards</button>
+    <button class="btn ghost" data-action="quit">Save and quit to title</button></div></div></div>`;
+
 const app = document.getElementById('app');
 
 let run = null;      // run state (core/run.js)
@@ -3486,6 +3683,9 @@ function startFight() {
     ? `${combat.enemies.map(e => e.name).join(' and ')}. Two at once: tap an enemy to choose who your cards hit.`
     : `${def.name}. ${def.blurb}`;
   ui = { sel: null, target: 0, log };
+  const boss = combat.enemies.some(e => enemyDef(e.defId).boss);
+  const kind = boss ? 'THE VAULT' : run.at && run.map.nodes.find(n => n.id === run.at)?.kind === 'mark' ? 'A MARK' : 'A JOB';
+  ui.fx = [{ kind: 'banner', text: kind, sub: combat.enemies.map(e => e.name).join(' & '), tone: boss ? 'boss' : 'intro', ms: 1500 }];
 }
 
 /** For testing: ?job=hound,cutpurse makes the first Job that fight. */
@@ -3521,6 +3721,7 @@ function render() {
   if (keepScroll != null) { const el = app.querySelector('.screen'); if (el) el.scrollTop = keepScroll; }
   lastScreen = run.screen;
   setMood(moodFor());
+  if (ui.fx?.length) { const list = ui.fx; ui.fx = null; requestAnimationFrame(() => runFx(app, list)); }
 }
 
 /** Spin the three tumblers, stop them one by one, then open the door on the haul. */
@@ -3546,25 +3747,10 @@ function crackVault(btn) {
     vault.classList.add('open');
     vault.querySelector('.haul').hidden = false;
     btn.remove();
-    coinRain(run.haul.jackpot ? 60 : 30);
+    coinRain(app, run.haul.jackpot ? 80 : 40);
+    if (run.haul.jackpot) runFx(app, [{ kind: 'banner', text: 'JACKPOT!', sub: run.haul.treasure.name, tone: 'good', ms: 2200 }]);
+    else runFx(app, [{ kind: 'banner', text: 'CRACKED!', sub: run.haul.treasure.name, tone: 'good', ms: 1800 }]);
   }, () => {});
-}
-
-/** Gold coins tumbling down the screen. */
-function coinRain(n) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const layer = document.createElement('div');
-  layer.className = 'fx-layer';
-  app.append(layer);
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement('i');
-    c.className = 'coin-drop';
-    c.style.left = `${Math.random() * 100}%`;
-    layer.append(c);
-    c.animate([{ transform: 'translateY(-40px) rotateY(0)', opacity: 1 }, { transform: `translateY(${innerHeight + 40}px) rotateY(${720 + Math.random() * 720}deg)`, opacity: .9 }],
-      { duration: 1600 + Math.random() * 1400, delay: Math.random() * 900, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' });
-  }
-  setTimeout(() => layer.remove(), 4200);
 }
 
 /** Which music fits the moment. */
@@ -3635,8 +3821,9 @@ function describe(events) {
         break;
       case 'enemyPlay': out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
       case 'steal':
-        floats.push({ to: ev.enemy, text: ev.success ? 'Stolen!' : 'Caught!', cls: ev.success ? 'stamp good' : 'stamp bad' });
         fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId });
+        fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: cardDef(ev.cardId).name, tone: 'good' }
+          : { kind: 'banner', text: 'CAUGHT!', sub: `rolled ${ev.roll}, needed under ${ev.chance}`, tone: 'bad' });
         sounds.add(ev.success ? 'steal' : 'caught');
         out.push(ev.success
           ? `<span class="good">Stole ${cardDef(ev.cardId).name}!</span> (rolled ${ev.roll}, needed under ${ev.chance})`
@@ -3655,7 +3842,7 @@ function describe(events) {
         if (ev.target === 'player') { ui.hitPlayer = true; out.push(`<span class="bad">Bleed −${ev.amount} HP</span>`); }
         else out.push(`${combat.enemies[ev.target].name} bleeds for ${ev.amount}.`);
         break;
-      case 'phase': floats.push({ to: ev.enemy, text: `Phase ${combat.enemies[ev.enemy].phase + 1}!`, cls: 'stamp bad' }); sounds.add('caught'); out.push(`<span class="bad">${ev.text}</span> New pocket, alert cleared.`); break;
+      case 'phase': fx.push({ kind: 'banner', text: `PHASE ${combat.enemies[ev.enemy].phase + 1}!`, sub: 'The Magistrate gets serious', tone: 'boss', ms: 1800 }); sounds.add('caught'); out.push(`<span class="bad">${ev.text}</span> New pocket, alert cleared.`); break;
       case 'trinket': out.push(`<span class="good">${trinketDef(ev.id).name}!</span>`); break;
       case 'hidden': fx.push({ kind: 'status', to: 'player', status: 'hidden' }); out.push('You slip into the shadows.'); break;
       case 'hiddenDodge': out.push('Hidden — the blow only grazes you.'); break;
@@ -3663,10 +3850,16 @@ function describe(events) {
         if (ev.amount) floats.push({ to: ev.target, text: `+${ev.amount}`, cls: 'shield' });
         sounds.add('block');
         break;
-      case 'defeated': fx.push({ kind: 'defeated', enemy: ev.enemy }); sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
-      case 'newTurn': out.push('Your turn.'); break;
+      case 'defeated': fx.push({ kind: 'defeated', enemy: ev.enemy });
+        if (combat.enemies.some((e, k) => k !== ev.enemy && e.hp > 0)) fx.push({ kind: 'banner', text: 'DOWN!', sub: combat.enemies[ev.enemy].name, tone: 'good', ms: 1000 }); sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
+      case 'newTurn': fx.push({ kind: 'banner', text: 'Your turn', tone: 'turn', ms: 900 }); out.push('Your turn.'); break;
+      case 'won': fx.push({ kind: 'banner', text: 'CLEAN GETAWAY!', sub: 'The job is done', tone: 'good', ms: 1800 }, { kind: 'coins', n: 36 }); break;
+      case 'lost': fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: 'Wren goes down', tone: 'bad', ms: 2000 }); break;
     }
   }
+  // Numbers fly in the full-screen fx layer, so nothing is clipped by a panel.
+  const per = {};
+  for (const f of floats) { const k = String(f.to); fx.push({ kind: 'number', to: f.to, text: f.text, cls: f.cls, n: (per[k] = (per[k] ?? -1) + 1) }); }
   return out.join(' ');
 }
 
@@ -3688,8 +3881,6 @@ function apply(result, kind) {
     ui.newUid = combat.hand.find(c => !before.has(c.uid))?.uid;
   }
   render();
-  runFx(app, ui.fx);
-  ui.fx = null;
   // Loudest first: a fight's events can hold several; play at most two.
   const order = ['caught', 'steal', 'play-strike', 'play-guard', 'play-trick', 'play-loot', 'hurt', 'down', 'hit', 'block'];
   order.filter(n => ui.sounds?.has(n)).slice(0, 2).forEach((n, k) => setTimeout(() => play(n), k * 140));
@@ -3709,8 +3900,10 @@ app.addEventListener('click', ev => {
   const action = el.dataset.action;
   const index = Number(el.dataset.index);
   switch (action) {
-    case 'mute': toggleMute(); return run ? render() : showTitle();
-    case 'music': toggleMusic(); return run ? render() : showTitle();
+    case 'mute': toggleMute(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
+    case 'music': toggleMusic(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
+    case 'menu': ui.menu = true; ui.overlay = menuHtml(); return render();
+    case 'quit': ui = {}; return showTitle();
     case 'new-run': return startRun();
     case 'crack': return crackVault(el);
     case 'continue': return continueRun();
@@ -3785,17 +3978,19 @@ app.addEventListener('click', ev => {
     case 'toggle-undo':
       undoOn = !undoOn;
       try { localStorage.setItem(UNDO_KEY, undoOn ? '1' : '0'); } catch { /* ignore */ }
+      if (ui.menu) ui.overlay = menuHtml();
       return run ? render() : showTitle();
     case 'explain': ui.sel = { kind: 'explain', kw: el.dataset.kw }; return render();
     case 'piles':
+      ui.menu = false;
       ui.overlay = run.screen === 'fight' ? pilesOverlay('Your cards', [
         { title: 'Draw pile (shuffled, order hidden)', ids: combat.draw.map(c => c.id) },
         { title: 'Discard pile', ids: combat.discard.map(c => c.id) },
         { title: 'Whole deck this fight', ids: [...combat.draw, ...combat.hand, ...combat.discard].map(c => c.id) },
       ]) : pilesOverlay('Your deck', [{ title: 'Deck', ids: run.deck }]);
       return render();
-    case 'help': ui.overlay = helpOverlay(); return render();
-    case 'close-overlay': ui.overlay = null; return render();
+    case 'help': ui.menu = false; ui.overlay = helpOverlay(); return render();
+    case 'close-overlay': ui.overlay = null; ui.menu = false; return render();
     case 'secret-upgrade': {
       run = hideoutSecret(run);
       play('secret');
