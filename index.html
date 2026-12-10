@@ -529,6 +529,17 @@ button.foe-head {
 .treasures { color: var(--coin); font-size: 14px; margin: 0; }
 .haul[hidden] { display: none; }
 
+/* ---------- Hand styles: choosing what to discard ---------- */
+.hand-style { display: grid; gap: 4px; justify-items: center; max-width: 34ch; margin: 0 auto; text-align: center; }
+.hand-style .meta { margin: 0; font-size: 14px; color: var(--muted); }
+.hand.discarding .card { box-shadow: 0 0 0 2px #ff6a5a55, 0 6px 14px #0007; }
+.card.tossing { transform: translateY(6px) rotate(-3deg); filter: grayscale(.8) brightness(.7); }
+.card.tossing::before {
+  content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; z-index: 1;
+  font-size: 40px; font-weight: 700; color: #ff6a5a; text-shadow: 0 2px 6px #000;
+}
+.discard-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
 </style>
 </head>
 <body>
@@ -1229,6 +1240,12 @@ const PLAYER_MAX_HP = 60;
 const ENERGY_PER_TURN = 3;
 const HAND_SIZE = 5;
 const STEALS_PER_TURN = 1;
+/**
+ * Hand styles (spec §4.1). keep5: up to 5 unplayed cards stay (you pick what to discard past
+ * 5), then top up to 5. big: keep up to 10; draw up to 5, or 1 if you hold 5 or more.
+ * classic: discard every unplayed card, then draw 5.
+ */
+const HAND_RULES = ['keep5', 'big', 'classic'];
 /** In a fight against two or more enemies, each starts with this share of its HP. */
 const GROUP_HP_SCALE = 0.6;
 
@@ -1244,8 +1261,9 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1 }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic' }) {
   const state = {
+    handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
     rng: createRng(seed),
     nextUid: 1,
     turn: 1,
@@ -1326,12 +1344,23 @@ function playCard(state, handIndex, targetIndex = firstAlive(state)) {
   return { state: s, events };
 }
 
-function endTurn(state) {
+/** How many cards must be picked for discard before this turn can end (keep5 only). */
+function discardNeeded(state) {
+  return state.handRule === 'keep5' ? Math.max(0, state.hand.length - HAND_SIZE) : 0;
+}
+
+/** @param {string[]} [toss] uids to discard, when keep5 leaves more than 5 cards */
+function endTurn(state, toss = []) {
   if (state.phase !== 'player') return refused(state, 'The fight is over.');
+  const need = discardNeeded(state);
+  const picked = new Set(toss.filter(u => state.hand.some(c => c.uid === u)));
+  if (need && picked.size !== need) return refused(state, `Choose ${need} card${need === 1 ? '' : 's'} to discard.`);
   const s = structuredClone(state);
   const events = [{ type: 'endTurn' }];
-  s.discard.push(...s.hand);
-  s.hand = [];
+  const rule = s.handRule ?? 'classic';
+  const out = rule === 'classic' ? s.hand : s.hand.filter(c => picked.has(c.uid));
+  s.discard.push(...out);
+  s.hand = rule === 'classic' ? [] : s.hand.filter(c => !picked.has(c.uid));
   tickStatuses(s.player, 'player', events);
   checkEnd(s, events);
   if (s.phase !== 'player') return { state: s, events };
@@ -1358,7 +1387,7 @@ function endTurn(state) {
   s.player.block = 0;
   s.player.energy = s.player.maxEnergy;
   s.player.stealsLeft = s.player.stealsPerTurn;
-  drawCards(s, HAND_SIZE);
+  drawCards(s, rule === 'big' && s.hand.length >= HAND_SIZE ? 1 : Math.max(0, HAND_SIZE - s.hand.length));
   events.push({ type: 'newTurn', turn: s.turn });
   return { state: s, events };
 }
@@ -1401,7 +1430,7 @@ function firstAlive(state) {
   return Math.max(0, state.enemies.findIndex(e => e.hp > 0));
 }
 
-__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, playCard, endTurn, checkEnd, revealsCards, firstAlive });
+__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
 })();
 
 // ---- src/core/steal.js
@@ -1940,10 +1969,10 @@ const HIDEOUT_HEAL = 0.3;
 const RARITY_WEIGHT = { common: 6, uncommon: 3, rare: 1 };
 
 /** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'over' */
-function newRun(seed) {
+function newRun(seed, handRule = 'keep5') {
   const rng = createRng(seed);
   return {
-    seed, rng,
+    seed, rng, handRule,
     map: generateMap(rng), at: null, floor: 0, path: [],
     hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, gold: 0,
     deck: [...STARTER_DECK],
@@ -2038,7 +2067,7 @@ function startRunFight(run, enemyIds) {
   run.pendingFight = null;
   const seed = nextInt(run.rng, 2 ** 31);
   const power = atKind(run, 'vault') ? 1 : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1);
-  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power });
+  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic' });
 }
 
 function finishFight(run, combat) {
@@ -2267,6 +2296,10 @@ function helpOverlay() {
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
     <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
+    <h3 class="sub">Hand styles (pick on the title screen)</h3><ul class="help-list">
+      <li><b>Keep 5</b> Unplayed cards stay. Over 5 at the end of a turn, you pick what to discard. You draw back up to 5.</li>
+      <li><b>Big hand</b> Keep up to 10. Under 5 you draw up to 5; with 5 or more you draw just 1.</li>
+      <li><b>Classic</b> Discard every unplayed card; draw 5 fresh ones.</li></ul>
     <h3 class="sub">Stealing</h3><ul class="help-list">
       <li>Tap a card in an enemy’s pocket to see the exact odds, then Pickpocket.</li>
       <li>Steal its <b>Next</b> card and it loses its turn.</li>
@@ -2290,7 +2323,7 @@ __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardK
 // Pure HTML builders for the combat screen. All text here comes from our own data files.
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let intentCard, intentDamage; __imp("src/core/combat.js", m => ({ intentCard, intentDamage } = m));
+let intentCard, intentDamage, discardNeeded; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
@@ -2370,6 +2403,14 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
 
 function inspectorHtml(s, ui) {
   const sel = ui.sel;
+  if (ui.discarding) {
+    const need = discardNeeded(s);
+    const n = ui.discarding.length;
+    return `<h3 class="big-name display">Too many cards</h3>
+      <p class="big-text">You can keep 5. Tap ${need} card${need === 1 ? '' : 's'} to discard (${n} of ${need} chosen).</p>
+      <div class="discard-btns"><button class="btn ghost" data-action="discard-cancel">Back</button>
+      <button class="btn" data-action="discard-go" ${n === need ? '' : 'disabled'}>Discard and end turn</button></div>`;
+  }
   if (sel?.kind === 'hand') {
     const card = s.hand[sel.index];
     const d = cardDef(card.id);
@@ -2406,7 +2447,7 @@ function combatHtml(s, ui, run) {
   const p = s.player;
   const hand = s.hand.map((c, i) => cardHtml(c, {
     action: 'hand', attrs: `data-index="${i}"`,
-    classes: `${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardDef(c.id).cost > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
+    classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardDef(c.id).cost > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
   })).join('');
   const pips = Array.from({ length: Math.max(p.maxEnergy, p.energy) }, (_, i) => `<i class="${i < p.energy ? 'on' : ''}"></i>`).join('');
   const canSteal = p.stealsLeft > 0 ? 'Steal ready' : 'Stolen this turn';
@@ -2431,7 +2472,7 @@ function combatHtml(s, ui, run) {
         ${p.block ? `<span class="blk">${p.block}</span>` : `<span class="piles">${canSteal}</span>`}
       </div>
     </section>
-    <section class="hand row ${s.hand.length > 5 ? 'many' : ''}" aria-label="Your hand, ${s.hand.length} cards">${hand}</section>
+    <section class="hand row ${s.hand.length > 5 ? 'many' : ''} ${ui.discarding ? 'discarding' : ''}" aria-label="Your hand, ${s.hand.length} cards">${hand}</section>
     <section class="bar">
       <span class="bar-left">
         <button class="mini" data-action="piles" aria-label="See your cards: ${s.draw.length} to draw, ${s.discard.length} discarded">Cards <small>${s.draw.length}·${s.discard.length}</small></button>
@@ -2440,7 +2481,7 @@ function combatHtml(s, ui, run) {
       <span class="piles">Floor ${run?.floor ?? 1} · Turn ${s.turn} · <span class="purse">${run?.gold ?? 0}g</span>${p.sleight ? ` · next steal +${p.sleight}%` : ''}</span>
       <span class="bar-right">
         ${ui.canUndo ? '<button class="mini undo" data-action="undo" aria-label="Undo the last card you played">Undo</button>' : ''}
-        <button class="btn ghost" data-action="end">End turn</button>
+        <button class="btn ghost" data-action="end">${discardNeeded(s) ? `End turn (keep 5)` : 'End turn'}</button>
       </span>
     </section>
   </div>`;
@@ -3336,7 +3377,7 @@ __done("src/ui/fx.js", { runFx });
 (() => {
 // Wires core rules to the screen. Holds the run, the current fight, and UI-only state
 // (selection, last log line); re-renders after every action.
-let playCard, endTurn, firstAlive, revealsCards; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards } = m));
+let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES } = m));
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
 let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
@@ -3367,6 +3408,17 @@ let undoOn = true;
 try { undoOn = localStorage.getItem(UNDO_KEY) !== '0'; } catch { /* private mode */ }
 const undoButton = () => `<button class="btn ghost sound-btn" data-action="toggle-undo" aria-pressed="${undoOn}">Undo: ${undoOn ? 'on' : 'off'}</button>`;
 
+// Hand style for new runs (spec §4.1), chosen on the title screen.
+const HAND_KEY = 'rogues-thieves-hand';
+const HAND_NAMES = { keep5: 'Keep 5', big: 'Big hand', classic: 'Classic' };
+const HAND_WHAT = {
+  keep5: 'Unplayed cards stay. Over 5 at the end of a turn, you pick what to discard. You draw back up to 5.',
+  big: 'Unplayed cards stay, up to 10. Under 5 you draw up to 5; with 5 or more you draw 1.',
+  classic: 'Every unplayed card is discarded at the end of a turn. You draw 5 fresh cards.',
+};
+let handRule = 'keep5';
+try { const h = localStorage.getItem(HAND_KEY); if (HAND_RULES.includes(h)) handRule = h; } catch { /* private mode */ }
+
 const newSeed = () => (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
 
 function showTitle() {
@@ -3390,6 +3442,10 @@ function showTitle() {
       ${saved ? `<button class="btn" data-action="continue">Continue run${saved.run.floor ? ` (floor ${saved.run.floor})` : ''}</button>` : ''}
       <button class="btn ${saved ? 'ghost' : ''}" data-action="new-run">${saved ? 'New run' : 'Start a run'}</button>
     </div>
+    <div class="hand-style">
+      <button class="btn ghost" data-action="hand-style" aria-label="Hand style: ${HAND_NAMES[handRule]}. Tap to change.">Hand: ${HAND_NAMES[handRule]}</button>
+      <p class="meta">${HAND_WHAT[handRule]}</p>
+    </div>
     <div class="screen-foot" style="justify-content:center">${soundButton()}${musicButton()}${undoButton()}</div>
   </section>`;
 }
@@ -3404,7 +3460,7 @@ function recordLine() {
 }
 
 function startRun() {
-  run = { ...newRun(newSeed()), startedAt: Date.now() };
+  run = { ...newRun(newSeed(), handRule), startedAt: Date.now() };
   // For testing: ?trinkets=velvet_gloves,garrote starts the run holding those.
   for (const id of new URLSearchParams(location.search).get('trinkets')?.split(',') ?? []) {
     if (TRINKETS[id]) run = gainTrinket(run, id);
@@ -3616,6 +3672,7 @@ function describe(events) {
 
 /** kind: 'play' may be undone (if it showed no new cards); anything else clears the undo list. */
 function apply(result, kind) {
+  ui.discarding = null;
   const prev = combat;
   const before = new Set(combat.hand.map(c => c.uid));
   combat = result.state;
@@ -3698,9 +3755,18 @@ app.addEventListener('click', ev => {
     }
     // --- fight ---
     case 'hand':
+      if (ui.discarding) {
+        const uid = combat.hand[index]?.uid;
+        const at = ui.discarding.indexOf(uid);
+        if (at >= 0) ui.discarding.splice(at, 1);
+        else if (uid && ui.discarding.length < discardNeeded(combat)) ui.discarding.push(uid);
+        play('tap');
+        return render();
+      }
       if (ui.sel?.kind === 'hand' && ui.sel.index === index) return apply(playCard(combat, index, ui.target), 'play');
       ui.sel = { kind: 'hand', index }; return render();
     case 'pocket': {
+      ui.discarding = null;
       const enemy = Number(el.dataset.enemy);
       if (ui.sel?.kind === 'pocket' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index), 'steal');
       ui.sel = { kind: 'pocket', enemy, index }; return render();
@@ -3740,7 +3806,19 @@ app.addEventListener('click', ev => {
     case 'hideout-leave': run = leaveHideout(run); return render();
     case 'target': ui.target = Number(el.dataset.enemy); return render();
     case 'steal': return ui.sel?.kind === 'pocket' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index), 'steal') : undefined;
-    case 'end': return apply(endTurn(combat), 'end');
+    case 'end':
+      if (discardNeeded(combat) && combat.phase === 'player') { ui.discarding = []; ui.sel = null; return render(); }
+      return apply(endTurn(combat), 'end');
+    case 'discard-cancel': ui.discarding = null; return render();
+    case 'discard-go': {
+      const toss = ui.discarding ?? [];
+      ui.discarding = null;
+      return apply(endTurn(combat, toss), 'end');
+    }
+    case 'hand-style':
+      handRule = HAND_RULES[(HAND_RULES.indexOf(handRule) + 1) % HAND_RULES.length];
+      try { localStorage.setItem(HAND_KEY, handRule); } catch { /* ignore */ }
+      return showTitle();
     case 'finish':
       run = finishFight(run, combat);
       ui = { decisions: run.loot.map(() => 'keep'), rewardSel: null };
