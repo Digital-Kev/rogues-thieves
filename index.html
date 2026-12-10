@@ -668,6 +668,9 @@ button.foe-head {
 }
 .fx-wash.shadow { background: radial-gradient(ellipse at center, #0000 20%, #050810dd 100%); }
 
+/* Help text never sits under the scrollbar. */
+.info-body { scrollbar-gutter: stable; padding-right: 4px; }
+
 </style>
 </head>
 <body>
@@ -2358,6 +2361,9 @@ __done("src/ui/art.js", { thiefSvg, enemySvg });
 // Touch first: everything here is shown on tap (in the inspector or an overlay); the
 // title attributes are only an extra for mouse hover.
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+// Prices and amounts come from the same constants the game uses, so the help can't drift.
+let CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP; __imp("src/core/fence.js", m => ({ CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP } = m));
+let FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL } = m));
 /** Keyword → what it means. Order is the order notes are listed in. */
 const KEYWORDS = {
   Block: 'Soaks up damage before HP. It goes away at the start of your next turn.',
@@ -2420,10 +2426,32 @@ function helpOverlay() {
   const types = Object.values(TYPE_INFO).map(([n, c, w]) => `<li><b>${n}</b> (${c} top) ${w}</li>`).join('');
   const rar = Object.values(RARITY_INFO).map(r => `<li>${r}</li>`).join('');
   const kw = Object.entries(KEYWORDS).map(([k, v]) => `<li><b>${cap(k)}</b> ${v}</li>`).join('');
+  const by = p => `${p.common} / ${p.uncommon} / ${p.rare}`;
   return overlay('How it works', `
+    <h3 class="sub">Your run</h3><ul class="help-list">
+      <li>You are Wren, a thief, climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
+      <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
+      <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh.</li>
+      <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
+    <h3 class="sub">Stops on the map</h3><ul class="help-list">
+      <li><b>Job</b> A fight against one or two enemies. Win to earn ${GOLD_PER_JOB[0]}–${GOLD_PER_JOB[1]} gold and pick a new card.</li>
+      <li><b>Mark</b> A tougher enemy (from floor 5) carrying rarer cards to steal. Win for ${GOLD_PER_MARK[0]}–${GOLD_PER_MARK[1]} gold and a free Trinket.</li>
+      <li><b>Fence</b> The thieves’ shop, where stolen goods are bought and sold. Spend gold on cards (${by(CARD_PRICE)} by rarity) or Trinkets (${by(TRINKET_PRICE)}). Pay to remove a weak card from your deck (${REMOVE_BASE} gold, then ${REMOVE_STEP} more each time; once per visit). Or sell stolen cards for gold (${by(FENCE_PRICE)}).</li>
+      <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave.</li>
+      <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
+      <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault and end the run rich.</li></ul>
+    <h3 class="sub">After a fight</h3><ul class="help-list">
+      <li><b>Sort the loot:</b> for each card you stole, <b>Keep in deck</b> to use it in later fights, or sell it to the fence for gold right away.</li>
+      <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
     <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
+    <h3 class="sub">Options</h3><ul class="help-list">
+      <li><b>Continue run</b> picks up your saved run. The game saves after every move. <b>New run</b> starts over.</li>
+      <li><b>Hand</b> picks a hand style (below). It applies to the next new run.</li>
+      <li><b>Sound</b> and <b>Music</b> turn sound effects and music on or off.</li>
+      <li><b>Undo</b> shows an Undo button in fights, to take back cards you just played this turn. It can’t take back a steal, ending your turn, or a card that drew new cards.</li>
+      <li>The <b>☰ Menu</b> in fights and on the map has all of these, this help, your cards, and Save and quit.</li></ul>
     <h3 class="sub">Hand styles (pick on the title screen)</h3><ul class="help-list">
       <li><b>Keep 5</b> Unplayed cards stay. Over 5 at the end of a turn, you pick what to discard. You draw back up to 5.</li>
       <li><b>Big hand</b> Keep up to 10. Under 5 you draw up to 5; with 5 or more you draw just 1.</li>
@@ -3171,7 +3199,7 @@ const NODE_INFO = {
   job: ['Job', 'A fight against one or two marks.'],
   mark: ['Mark', 'An elite target with rarer cards. Always drops a Trinket.'],
   hideout: ['Hideout', 'Rest to heal 30% of your HP, or upgrade a card.'],
-  fence: ['Fence', 'Buy cards and Trinkets, remove a card, sell stolen cards.'],
+  fence: ['Fence', 'The thieves’ shop. Buy cards and Trinkets, remove a card, sell stolen cards.'],
   rumor: ['Rumor', 'A street scene with a choice. Some choices are gambles.'],
   vault: ['Vault', 'The Magistrate’s vault. The end of the run.'],
 };
@@ -3898,7 +3926,8 @@ function showTitle() {
       <p class="meta">${HAND_WHAT[handRule]}</p>
     </div>
     <div class="screen-foot" style="justify-content:center">${soundButton()}${musicButton()}${undoButton()}</div>
-  </section>`;
+    <div class="screen-foot" style="justify-content:center"><button class="btn ghost" data-action="help">How it works</button></div>
+  </section>${ui.overlay ?? ''}`;
 }
 
 function recordLine() {
@@ -4247,8 +4276,8 @@ app.addEventListener('click', ev => {
         { title: 'Whole deck this fight', ids: [...combat.draw, ...combat.hand, ...combat.discard].map(c => c.id) },
       ]) : pilesOverlay('Your deck', [{ title: 'Deck', ids: run.deck }]);
       return render();
-    case 'help': ui.menu = false; ui.overlay = helpOverlay(); return render();
-    case 'close-overlay': ui.overlay = null; ui.menu = false; return render();
+    case 'help': ui.menu = false; ui.overlay = helpOverlay(); return run ? render() : showTitle();
+    case 'close-overlay': ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
     case 'secret-upgrade': {
       run = hideoutSecret(run);
       play('secret');
