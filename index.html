@@ -57,8 +57,14 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 button:focus-visible, .card:focus-visible { outline: 3px solid var(--coin); outline-offset: 2px; }
 h1, h2, .display { font-family: "Alegreya SC", Georgia, serif; font-weight: 700; letter-spacing: .01em; }
 
+/* Tablets and big screens: the whole game is scaled up (the layout is phone-first). */
+:root { --z: 1; }
+@media (min-width: 700px) and (min-height: 860px) { :root { --z: 1.3; } }
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 1099px) { :root { --z: 1.15; } }
+@media (min-width: 1000px) and (min-height: 1100px) { :root { --z: 1.5; } }
 #app {
-  height: 100dvh;
+  zoom: var(--z);
+  height: calc(100dvh / var(--z));
   padding: calc(8px + var(--safe-t)) calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
   max-width: 980px; margin: 0 auto;
 }
@@ -601,6 +607,33 @@ button.foe-head {
   transform: translate(-50%, -50%) rotate(3deg); background: linear-gradient(90deg, transparent, #000c 15%, #000c 85%, transparent);
 }
 .fx-banner.turn::before { height: 120%; background: linear-gradient(90deg, transparent, #0009 25%, #0009 75%, transparent); }
+
+/* ---------- Full-screen strikes ---------- */
+.fx-wash.white { background: radial-gradient(ellipse at center, #ffffffcc, #ffffff55 60%, #ffffff22); }
+.fx-blade {
+  position: fixed; width: 300vmax; height: 16px; border-radius: 50%; will-change: transform, opacity;
+  background: linear-gradient(90deg, transparent 0%, #ffffff55 30%, #fff 48%, #fff 52%, #ffffff55 70%, transparent 100%);
+  box-shadow: 0 0 18px #fff, 0 0 46px #ffb3a8;
+}
+.fx-blade.enemy {
+  height: 20px;
+  background: linear-gradient(90deg, transparent 0%, #ff3b2b66 30%, #ffd0c8 48%, #ffd0c8 52%, #ff3b2b66 70%, transparent 100%);
+  box-shadow: 0 0 20px #ff3b2b, 0 0 60px #ff2b1f;
+}
+.fx-shock { position: fixed; width: 40px; height: 40px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 24px #fff, inset 0 0 18px #ffb3a8; }
+.fx-shock.enemy { border-color: #ff6a5a; box-shadow: 0 0 24px #ff3b2b, inset 0 0 18px #ff3b2b; }
+
+/* Flying cards and numbers scale with the screen (the fx layer is not zoomed). */
+.fx-card { width: clamp(100px, 22vmin, 210px); min-height: clamp(70px, 15vmin, 150px); font-size: clamp(11px, 2.2vmin, 18px); padding: 10px 8px 8px; border-radius: 12px; }
+.fx-card b { font-size: clamp(13px, 2.8vmin, 24px); }
+.fx-number { font-size: clamp(52px, 10vmin, 110px); }
+.fx-number.shield { font-size: clamp(40px, 8vmin, 84px); }
+.fx-number.blocked { font-size: clamp(34px, 7vmin, 72px); }
+.fx-bit { width: clamp(8px, 1.4vmin, 14px); height: clamp(8px, 1.4vmin, 14px); }
+.fx-bigshield { width: clamp(220px, 40vmin, 420px); height: clamp(250px, 46vmin, 480px); }
+.fx-rays { width: clamp(420px, 80vmin, 900px); height: clamp(420px, 80vmin, 900px); }
+.fx-blade { width: 130vmax; height: clamp(22px, 4vmin, 42px); }
+.fx-blade.enemy { height: clamp(26px, 4.6vmin, 48px); }
 
 </style>
 </head>
@@ -3288,7 +3321,7 @@ function runFx(app, list) {
   if (!list?.length) return;
   let delay = 0;
   for (const fx of list) {
-    try { delay = (HANDLERS[fx.kind]?.(app, fx, delay) ?? delay); } catch { /* visuals only */ }
+    try { delay = (HANDLERS[fx.kind]?.(app, fx, delay) ?? delay); } catch (e) { console.warn("fx", fx.kind, e); /* visuals only */ }
   }
 }
 
@@ -3296,9 +3329,12 @@ const foeEl = (app, i) => app.querySelectorAll('.foes .foe')[i];
 const meEl = app => app.querySelector('.me');
 const targetEl = (app, to) => (to === 'player' ? meEl(app) : foeEl(app, to));
 
-function layer(app) {
-  let l = app.querySelector('.fx-layer');
-  if (!l) { l = document.createElement('div'); l.className = 'fx-layer'; l.setAttribute('aria-hidden', 'true'); app.append(l); }
+/** The full-screen effects layer. It lives on <body>, outside the (possibly zoomed) game,
+ *  so effects cover the whole screen, line up with getBoundingClientRect, and keep playing
+ *  when the game redraws. */
+function layer() {
+  let l = document.body.querySelector(':scope > .fx-layer');
+  if (!l) { l = document.createElement('div'); l.className = 'fx-layer'; l.setAttribute('aria-hidden', 'true'); document.body.append(l); }
   return l;
 }
 
@@ -3444,7 +3480,7 @@ const HANDLERS = {
       { transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(.35) rotate(${aimed ? 14 : -6}deg)`, opacity: 0 },
     ], { duration: 620, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
     const land = delay + 520;
-    if (d.type === 'strike') { flashClass(foeEl(app, fx.target), 'fx-slash', 520, land); bigSlash(app, foeEl(app, fx.target), land); }
+    if (d.type === 'strike') { flashClass(foeEl(app, fx.target), 'fx-slash', 520, land); strikeScreen(app, foeEl(app, fx.target), land); }
     else if (d.type === 'guard') { flashClass(meEl(app), 'fx-shield', 800, land); bigShield(app, meEl(app), land); burst(app, meEl(app), 'blue', { delay: land, count: 14 }); wash(app, 'blue', land, 500); }
     else if (d.type === 'trick') { flashClass(meEl(app), 'fx-sparkle', 800, land); burst(app, meEl(app), 'violet', { delay: land, count: 22 }); wash(app, 'violet', land, 600); }
     else { flashClass(aimed ? foeEl(app, fx.target) : meEl(app), 'fx-gold', 800, land); burst(app, aimed ? foeEl(app, fx.target) : meEl(app), 'gold', { delay: land }); }
@@ -3454,19 +3490,33 @@ const HANDLERS = {
   /** Damage went through: the struck side shakes and throws sparks. */
   hit(app, fx, delay) {
     const el = targetEl(app, fx.to);
-    setTimeout(() => shake(el, 0, fx.to === 'player' ? 8 : 6), delay);
-    burst(app, el, 'red', { delay, count: Math.min(24, 6 + fx.amount) });
-    if (fx.to === 'player') { wash(app, 'red', delay, 500); quake(app, delay, Math.min(14, 4 + fx.amount)); }
-    else if (fx.amount >= 8) quake(app, delay, 6);
+    if (fx.to === 'player') {
+      // An enemy's blow: it lunges, then red claws tear across the whole screen at Wren.
+      const from = fx.from != null ? foeEl(app, fx.from) : null;
+      lunge(from, el, delay);
+      const land = delay + (from ? 240 : 0);
+      setTimeout(() => shake(el, 0, 10), land);
+      strikeScreen(app, el, land, 'enemy', fx.amount >= 10);
+      burst(app, el, 'red', { delay: land, count: Math.min(28, 8 + fx.amount) });
+      return land + 380;
+    }
+    setTimeout(() => shake(el, 0, 8), delay);
+    burst(app, el, 'red', { delay, count: Math.min(28, 8 + fx.amount) });
+    if (fx.amount >= 8) quake(app, delay, 8);
     return delay + 120;
   },
 
   /** Fully blocked: a blue ring and a clang of sparks, no shake. */
   blocked(app, fx, delay) {
     const el = targetEl(app, fx.to);
-    flashClass(el, 'fx-shield', 700, delay);
-    burst(app, el, 'blue', { delay, count: 8 });
-    return delay + 120;
+    const from = fx.from != null ? foeEl(app, fx.from) : null;
+    lunge(from, el, delay);
+    const land = delay + (from ? 240 : 0);
+    flashClass(el, 'fx-shield', 700, land);
+    bigShield(app, el, land);
+    wash(app, 'blue', land, 450);
+    burst(app, el, 'blue', { delay: land, count: 14 });
+    return land + (from ? 300 : 120);
   },
 
   /** A steal: on success the card flies from the pocket into your hand in a trail of coins. */
@@ -3513,19 +3563,65 @@ const HANDLERS = {
   },
 };
 
-/** A bright slash right across the screen, through the target. */
-function bigSlash(app, el, delay) {
-  if (!el || reduced()) return;
+/**
+ * A full-screen strike: three claw slashes burst out from the target across the whole
+ * screen, with a white impact flash, a shockwave ring, red wash and a screen shake.
+ * side: 'player' (Wren attacks, pale blades) or 'enemy' (an enemy hits Wren, red blades).
+ */
+function strikeScreen(app, el, delay, side = 'player', heavy = false) {
+  if (!el) return;
   const c = centre(el);
-  const s = document.createElement('div');
-  s.className = 'fx-bigslash';
-  s.style.top = `${c.y}px`;
-  layer(app).append(s);
-  s.animate([
-    { transform: 'translateY(-50%) rotate(-24deg) scaleX(0)', opacity: 1, transformOrigin: 'left' },
-    { transform: 'translateY(-50%) rotate(-24deg) scaleX(1)', opacity: 1, offset: 0.4, transformOrigin: 'left' },
-    { transform: 'translateY(-50%) rotate(-24deg) scaleX(1)', opacity: 0, transformOrigin: 'left' },
-  ], { duration: 420, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => s.remove(), () => s.remove());
+  wash(app, 'white', delay, 260);
+  wash(app, 'red', delay + 60, side === 'enemy' ? 700 : 450);
+  if (reduced()) return;
+  // Three claw marks tear diagonally across the middle of the whole screen.
+  const mid = { x: innerWidth / 2, y: innerHeight / 2 };
+  const angle = Math.atan2(innerHeight, innerWidth) * 180 / Math.PI * (side === 'enemy' ? 1 : -1);
+  const gap = Math.max(34, Math.min(innerWidth, innerHeight) * 0.09);
+  [-gap, 0, gap].forEach((off, k) => {
+    const b = document.createElement('div');
+    b.className = `fx-blade ${side}`;
+    b.style.left = `${mid.x}px`;
+    b.style.top = `${mid.y}px`;
+    layer(app).append(b);
+    const t = `translate(-50%,-50%) rotate(${angle}deg) translateY(${off}px)`;
+    // The cut sweeps along the blade (clip-path), then the mark thins away.
+    const from = side === 'enemy' ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+    b.animate([
+      { transform: t, clipPath: from, opacity: 1 },
+      { transform: t, clipPath: 'inset(0 0 0 0)', opacity: 1, offset: 0.3 },
+      { transform: t, clipPath: 'inset(0 0 0 0)', opacity: 0.9, offset: 0.6 },
+      { transform: `${t} scaleY(.15)`, clipPath: 'inset(0 0 0 0)', opacity: 0 },
+    ], { duration: 640, delay: delay + k * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' })
+      .finished.then(() => b.remove(), () => b.remove());
+  });
+  const ring = document.createElement('div');
+  ring.className = `fx-shock ${side}`;
+  ring.style.left = `${c.x}px`;
+  ring.style.top = `${c.y}px`;
+  layer(app).append(ring);
+  const far = Math.hypot(innerWidth, innerHeight) / 40;
+  ring.animate([
+    { transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 },
+    { transform: `translate(-50%,-50%) scale(${far})`, opacity: 0 },
+  ], { duration: 650, delay: delay + 80, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' })
+    .finished.then(() => ring.remove(), () => ring.remove());
+  quake(app, delay + 60, heavy ? 14 : 9);
+}
+
+/** The attacker lunges toward its target before the blow lands. */
+function lunge(fromEl, toEl, delay) {
+  if (!fromEl || !toEl || reduced()) return;
+  const a = centre(fromEl);
+  const b = centre(toEl);
+  const dx = (b.x - a.x) * 0.12;
+  const dy = (b.y - a.y) * 0.12;
+  fromEl.animate([
+    { transform: 'none' },
+    { transform: `translate(${-dx * 0.3}px, ${-dy * 0.3}px) scale(.97)`, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(1.04)`, offset: 0.6 },
+    { transform: 'none' },
+  ], { duration: 420, delay, easing: 'ease-in-out' });
 }
 
 /** A big glowing shield that swells over Wren. */
@@ -3721,7 +3817,8 @@ function render() {
   if (keepScroll != null) { const el = app.querySelector('.screen'); if (el) el.scrollTop = keepScroll; }
   lastScreen = run.screen;
   setMood(moodFor());
-  if (ui.fx?.length) { const list = ui.fx; ui.fx = null; requestAnimationFrame(() => runFx(app, list)); }
+  // The new screen is already in the DOM, so effects can measure it straight away.
+  if (ui.fx?.length) { const list = ui.fx; ui.fx = null; runFx(app, list); }
 }
 
 /** Spin the three tumblers, stop them one by one, then open the door on the haul. */
@@ -3802,6 +3899,7 @@ function describe(events) {
   const floats = ui.floats = [];
   const sounds = ui.sounds = new Set();
   const fx = ui.fx = [];
+  let attacker = null;   // which enemy is acting, so its blows can lunge at Wren
   for (const ev of events) {
     switch (ev.type) {
       case 'play': {
@@ -3814,12 +3912,13 @@ function describe(events) {
       case 'refused': out.push(ev.reason); break;
       case 'damage':
         floats.push({ to: ev.target, text: ev.amount ? `−${ev.amount}` : 'Blocked', cls: ev.amount ? 'dmg' : 'blocked' });
-        fx.push(ev.amount ? { kind: 'hit', to: ev.target, amount: ev.amount } : { kind: 'blocked', to: ev.target });
+        fx.push(ev.amount ? { kind: 'hit', to: ev.target, amount: ev.amount, from: ev.target === 'player' ? attacker : null }
+          : { kind: 'blocked', to: ev.target, from: ev.target === 'player' ? attacker : null });
         sounds.add(ev.amount ? (ev.target === 'player' ? 'hurt' : 'hit') : 'block');
         if (ev.target === 'player') { ui.hitPlayer = true; out.push(`<span class="bad">−${ev.amount} HP</span>${ev.blocked ? ` (${ev.blocked} blocked)` : ''}`); }
         else { ui.hitEnemy = ev.target; out.push(`Hit ${combat.enemies.length > 1 ? `${combat.enemies[ev.target].name} ` : ''}for ${ev.amount}${ev.blocked ? ` (${ev.blocked} blocked)` : ''}`); }
         break;
-      case 'enemyPlay': out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
+      case 'enemyPlay': attacker = ev.fumbled ? null : ev.enemy; out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
       case 'steal':
         fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId });
         fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: cardDef(ev.cardId).name, tone: 'good' }
