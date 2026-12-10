@@ -401,6 +401,134 @@ button.foe-head {
 .record-news { color: var(--coin); font-weight: 700; margin: 0; }
 .map-key .up-name { color: #8fd08a; }
 
+/* ---------- M7: tools, info, undo, many cards ---------- */
+.mini {
+  min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 0;
+  background: #00000040; color: var(--ink); font-weight: 700; font-size: 15px;
+  box-shadow: inset 0 0 0 1px var(--slate-2);
+}
+.mini small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+.mini.undo { color: var(--coin); box-shadow: inset 0 0 0 1px #e7b94a88; }
+.bar-left, .bar-right { display: flex; gap: 6px; align-items: center; }
+.map-tools { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 4px; }
+.map-tools .sound-btn { margin: 0; }
+.hand.row.many { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; row-gap: 18px; }
+.hand.many .card { min-height: 78px; }
+.hand.many .card .tx { font-size: 12px; }
+.st { cursor: help; }
+.st .q { font-style: normal; opacity: .6; font-size: 11px; margin-left: 2px; }
+.kw-notes { list-style: none; margin: 0; padding: 0; text-align: left; font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+.kw-notes b { color: var(--ink); margin-right: 4px; }
+.inspect .odds.sure { color: #8fd08a; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 6;
+  background: var(--slate-2); color: var(--ink); padding: 12px 18px; border-radius: 14px;
+  box-shadow: 0 10px 30px #000a, inset 0 0 0 1px var(--coin); font-weight: 700;
+  animation: toast 3.2s ease forwards; pointer-events: none; max-width: 90vw; text-align: center;
+}
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 20px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+.info-overlay { place-items: stretch center; }
+.info-panel { max-width: 560px; text-align: left; max-height: calc(100dvh - 40px); grid-template-rows: auto minmax(0, 1fr); padding: 16px; }
+.info-panel h2 { font-size: 26px; }
+.info-body { overflow-y: auto; min-height: 0; }
+.pile-list, .help-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.help-list li { font-size: 15px; color: var(--muted); }
+.help-list b { color: var(--ink); }
+.pile-card {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; align-items: center;
+  background: var(--paper); color: var(--paper-ink); border-radius: 10px; padding: 6px 10px;
+  border-left: 5px solid var(--c, var(--loot)); font-size: 14px;
+}
+.pile-card.t-strike { --c: var(--strike); } .pile-card.t-guard { --c: var(--guard); }
+.pile-card.t-trick { --c: var(--trick); } .pile-card.t-loot { --c: var(--loot); }
+.pile-card .cost { grid-row: span 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #183235; color: var(--lamp); font-weight: 700; }
+.pile-card .kind { font-size: 12px; color: #7a6a55; }
+.pile-card .up-name { color: #2f5d2a; }
+.hideout-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.hideout-choices .secret { box-shadow: inset 0 0 0 2px #b48cff; color: #d9c2ff; }
+
+/* ---------- M7: animations ---------- */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.fx-card {
+  position: fixed; width: 92px; min-height: 64px; padding: 8px 6px 6px; border-radius: 10px;
+  background: var(--paper); color: var(--paper-ink); font-size: 11px; line-height: 1.15;
+  border-top: 5px solid var(--c, var(--loot)); box-shadow: 0 10px 24px #000c, 0 0 0 2px #ffffff22;
+  display: grid; gap: 2px; will-change: transform, opacity;
+}
+.fx-card b { font-size: 13px; }
+.fx-card.t-strike { --c: var(--strike); } .fx-card.t-guard { --c: var(--guard); }
+.fx-card.t-trick { --c: var(--trick); } .fx-card.t-loot { --c: var(--loot); }
+.fx-card.stolen-fly { box-shadow: 0 0 0 3px var(--coin), 0 0 30px #e7b94acc; }
+.fx-bit { position: fixed; width: 8px; height: 8px; border-radius: 50%; will-change: transform, opacity; }
+.fx-bit.red { background: #ff6a5a; box-shadow: 0 0 8px #ff3b2b; }
+.fx-bit.blue { background: #9cc4ff; box-shadow: 0 0 8px #5b8fd0; border-radius: 2px; }
+.fx-bit.violet { background: #d9c2ff; box-shadow: 0 0 10px #9a74c9; width: 6px; height: 6px; }
+.fx-bit.gold { background: #ffe08a; box-shadow: 0 0 10px #e7b94a; }
+.fx-bit.orange { background: #ffb38a; box-shadow: 0 0 8px #ff8a4a; }
+.foe.fx-slash::before {
+  content: ''; position: absolute; inset: 10% -10%; pointer-events: none; z-index: 2;
+  background: linear-gradient(115deg, transparent 44%, #fff 49%, #ffd0c8 51%, transparent 56%);
+  animation: slash .5s ease-out forwards;
+}
+@keyframes slash { from { clip-path: inset(0 100% 0 0); opacity: 1; } 60% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 0; } }
+.fx-shield { box-shadow: inset 0 0 0 3px #9cc4ff, 0 0 26px #5b8fd0aa !important; transition: box-shadow .2s; }
+.fx-sparkle { box-shadow: inset 0 0 0 2px #d9c2ff, 0 0 26px #9a74c9aa !important; }
+.fx-gold { box-shadow: 0 0 0 3px var(--coin), 0 0 30px #e7b94aaa !important; }
+.combat.fx-caught::after, .combat.fx-hurt::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  box-shadow: inset 0 0 90px #ff2b1f; animation: flash .6s ease-out forwards;
+}
+.combat.danger .me { animation: dangerPulse 1.4s ease-in-out infinite; }
+.foe.danger .hp i { animation: hpPulse 1s ease-in-out infinite; }
+@keyframes dangerPulse { 50% { box-shadow: inset 0 0 0 2px #ff3b2b99, 0 0 22px #ff3b2b55; } }
+@keyframes hpPulse { 50% { filter: brightness(1.6); } }
+/* Loot sorting: cards deal in, and the choice answers back. */
+.loot-row { animation: dealIn .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.loot-row:nth-child(2) { animation-delay: .12s; } .loot-row:nth-child(3) { animation-delay: .24s; } .loot-row:nth-child(4) { animation-delay: .36s; }
+@keyframes dealIn { from { opacity: 0; transform: translateY(24px) rotate(-4deg) scale(.9); } to { opacity: 1; transform: none; } }
+.pill.pop { animation: pop .35s ease-out; }
+@keyframes pop { 40% { transform: scale(1.12); } }
+.loot-row.kept .card { animation: keepGlow .7s ease-out; }
+.loot-row.fenced .card { animation: fenceSlide .6s ease-out; }
+@keyframes keepGlow { 30% { box-shadow: 0 0 0 3px #8fd08a, 0 0 26px #8fd08aaa; transform: translateY(-6px); } }
+@keyframes fenceSlide { 40% { transform: translateX(14px) rotate(4deg); filter: sepia(1) brightness(1.2); } }
+.loot-row.fenced .card { filter: grayscale(.6) brightness(.85); }
+.reward-row .card { animation: dealIn .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.reward-row .card:nth-child(2) { animation-delay: .1s; } .reward-row .card:nth-child(3) { animation-delay: .2s; }
+/* Arriving at the Hideout (lamp warms up) and a Rumor (fog lifts). */
+.hideout-screen.enter { animation: lampOn 1s ease-out; }
+@keyframes lampOn { 0% { opacity: 0; filter: brightness(.2) sepia(1); } 50% { opacity: 1; filter: brightness(.7) sepia(.6); } 100% { filter: none; } }
+.rumor-screen.enter { animation: fogLift 1.1s ease-out; }
+@keyframes fogLift { 0% { opacity: 0; filter: blur(10px) grayscale(1); transform: scale(1.04); } 60% { opacity: 1; filter: blur(2px) grayscale(.4); } 100% { filter: none; transform: none; } }
+.fence-screen.enter { animation: dealIn .5s ease-out; }
+.deck-grid .card.sel { animation: pop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .loot-row, .reward-row .card, .hideout-screen.enter, .rumor-screen.enter, .fence-screen.enter,
+  .combat.danger .me, .foe.danger .hp i, .foe.fx-slash::before, .pill.pop, .loot-row .card { animation: none; }
+}
+
+/* ---------- M7: the Vault (win screen) ---------- */
+.vault { display: grid; gap: 14px; justify-items: center; }
+.vault-door {
+  width: min(320px, 90%); padding: 18px; border-radius: 24px; display: grid; gap: 14px; justify-items: center;
+  background: radial-gradient(circle at 50% 35%, #3a3a3a, #141414 70%); box-shadow: inset 0 0 0 4px #5a4a22, inset 0 0 0 9px #1b1b1b, inset 0 0 0 11px #e7b94a55, 0 20px 50px #000c;
+}
+.reels { display: flex; gap: 10px; }
+.reel { width: 64px; height: 64px; overflow: hidden; border-radius: 12px; background: #0b0b0b; box-shadow: inset 0 6px 10px #000, inset 0 -6px 10px #000, 0 0 0 2px #5a4a22; }
+.strip { display: grid; }
+.strip span { height: 64px; display: grid; place-items: center; font-size: 36px; }
+.vault.open .vault-door { box-shadow: inset 0 0 0 4px var(--coin), inset 0 0 40px #e7b94a55, 0 0 60px #e7b94a66; }
+.vault.jackpot.open .vault-door { animation: jackpotGlow 1.2s ease-in-out infinite alternate; }
+@keyframes jackpotGlow { to { box-shadow: inset 0 0 0 4px #fff2b8, inset 0 0 60px #e7b94aaa, 0 0 90px #e7b94acc; } }
+.haul { display: grid; gap: 6px; animation: dealIn .6s ease-out both; }
+.haul .treasure { font-family: "Alegreya SC", serif; font-size: 28px; color: var(--coin); margin: 0; }
+.haul .treasure span { display: block; font-family: inherit; font-size: 16px; color: var(--muted); }
+.jackpot-tag { margin: 0; font-weight: 700; color: #fff2b8; letter-spacing: .05em; animation: pop .5s ease-out 2; }
+.coin-drop { position: absolute; top: 0; width: 18px; height: 18px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff6c9, var(--coin) 60%, #9c7a24); box-shadow: 0 0 8px #e7b94a99; }
+.treasures { color: var(--coin); font-size: 14px; margin: 0; }
+.haul[hidden] { display: none; }
+
 </style>
 </head>
 <body>
@@ -607,6 +735,16 @@ const CARDS = {
   },
 
   // --- Reward cards (offered after fights) ---
+  second_wind: {
+    name: 'Second Wind', type: 'trick', cost: 0, rarity: 'uncommon',
+    text: 'Gain 1 energy. Draw 1 card.',
+    effects: [{ type: 'energy', amount: 1 }, { type: 'draw', amount: 1 }],
+  },
+  quick_hands: {
+    name: 'Quick Hands', type: 'strike', cost: 1, rarity: 'common',
+    text: 'Deal 4 damage. Gain 1 energy.',
+    effects: [{ type: 'damage', amount: 4 }, { type: 'energy', amount: 1 }],
+  },
   twin_daggers: {
     name: 'Twin Daggers', type: 'strike', cost: 1, rarity: 'common',
     text: 'Deal 4 damage twice.',
@@ -826,6 +964,8 @@ const sleight = amount => ({ type: 'sleight', amount });
 const hidden = { type: 'hidden', amount: 1 };
 
 const UPGRADES = {
+  second_wind: { text: 'Gain 2 energy. Draw 1 card.', effects: [{ type: 'energy', amount: 2 }, draw(1)] },
+  quick_hands: { text: 'Deal 7 damage. Gain 1 energy.', effects: [dmg(7), { type: 'energy', amount: 1 }] },
   jab: { text: 'Deal 9 damage.', effects: [dmg(9)] },
   duck: { text: 'Gain 8 Block.', effects: [blk(8)] },
   distraction: { text: 'Your next steal gets +35%. Draw 1 card.', effects: [sleight(35), draw(1)] },
@@ -994,6 +1134,8 @@ __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY
 //   jobGold          more gold after every won fight
 //   sellBonus        share added to Fence sell prices (0.5 = +50%)
 //   healAfterFight   HP healed after every won fight
+//   hideoutUpgrades  extra card upgrades per Hideout visit
+//   upgradeHeal      share of max HP healed with each Hideout upgrade
 
 const TRINKETS = {
   velvet_gloves: {
@@ -1043,6 +1185,14 @@ const TRINKETS = {
   thieves_ledger: {
     name: 'Thieves’ Ledger', rarity: 'rare', text: 'Start each fight with 1 extra energy.',
     combatStart: [{ type: 'energy', amount: 1 }],
+  },
+  medic_bag: {
+    name: 'Field Medic’s Bag', rarity: 'common', text: 'Each upgrade at the Hideout also heals 10% of your max HP.',
+    upgradeHeal: 0.1,
+  },
+  tinkers_kit: {
+    name: 'Tinker’s Kit', rarity: 'uncommon', text: 'Upgrade 2 cards at each Hideout instead of 1.',
+    hideoutUpgrades: 1,
   },
   garrote: {
     name: 'Garrote', rarity: 'rare', text: 'After a successful steal, deal 5 damage to that enemy.',
@@ -1239,11 +1389,19 @@ function checkEnd(s, events) {
   }
 }
 
+/**
+ * Did going from before to after show Wren cards she hadn't seen (a draw or a reshuffle)?
+ * Such a play can't be undone: undo would let her peek at the draw pile.
+ */
+function revealsCards(before, after) {
+  return after.draw.length !== before.draw.length || after.rng.s !== before.rng.s;
+}
+
 function firstAlive(state) {
   return Math.max(0, state.enemies.findIndex(e => e.hp > 0));
 }
 
-__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, playCard, endTurn, checkEnd, firstAlive });
+__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, playCard, endTurn, checkEnd, revealsCards, firstAlive });
 })();
 
 // ---- src/core/steal.js
@@ -1261,12 +1419,12 @@ const ALERT_PENALTY = 15;
 const CAUGHT_DAMAGE = 3;
 const STEAL_COST = 0;
 const MIN_CHANCE = 5;
-const MAX_CHANCE = 95;
+const MAX_CHANCE = 100;
 const HIDDEN_BONUS = 30;
 
 /**
  * The steal chance and every part of it, for the roll and for the screen (spec §10: shown
- * odds are the real odds). parts sum to the raw chance; chance is that clamped to 5–95.
+ * odds are the real odds). parts sum to the raw chance; chance is that clamped to 5–100.
  * @returns {{chance:number, parts:{label:string, amount:number}[]}}
  */
 function stealOdds(state, enemyIndex, pocketIndex) {
@@ -1288,7 +1446,7 @@ function stealOdds(state, enemyIndex, pocketIndex) {
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
 }
 
-/** Success chance in whole percent, 5–95. */
+/** Success chance in whole percent, 5–100. */
 function stealChance(state, enemyIndex, pocketIndex) {
   return stealOdds(state, enemyIndex, pocketIndex).chance;
 }
@@ -1811,20 +1969,50 @@ function chooseNode(run, id) {
   r.screen = NODE_SCREEN[node.kind];
   if (node.kind === 'fence') r.shop = stockFence(r);
   if (node.kind === 'rumor') startRumor(r);
+  if (node.kind === 'hideout') r.hideout = { upgradesLeft: 1 + trinketSum(r.trinkets, 'hideoutUpgrades'), done: [], secret: null };
   return r;
 }
 
+/** Leave the Hideout early (after using some of a Tinker's Kit visit). */
+function leaveHideout(run) {
+  return run.screen === 'hideout' ? { ...structuredClone(run), screen: 'map' } : run;
+}
+
 function rest(run) {
-  if (run.screen !== 'hideout') return run;
+  if (run.screen !== 'hideout' || run.hideout?.done?.length) return run;
   const r = structuredClone(run);
   r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * HIDEOUT_HEAL));
   r.screen = 'map';
   return r;
 }
 
+/** Upgrade one card at the Hideout. Leaves once the visit's upgrades are used (Tinker's Kit gives 2). */
 function hideoutUpgrade(run, index) {
   if (run.screen !== 'hideout' || !canUpgrade(run, index)) return run;
-  return { ...upgradeCard(run, index), screen: 'map' };
+  const r = upgradeCard(run, index);
+  const h = r.hideout ?? { upgradesLeft: 1, done: [] };
+  const left = h.upgradesLeft - 1;
+  r.hideout = { ...h, upgradesLeft: left, done: [...(h.done ?? []), index] };
+  r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * trinketSum(r.trinkets, 'upgradeHeal')));
+  if (left <= 0) r.screen = 'map';
+  return r;
+}
+
+/** The secret upgrade: two random cards upgraded, sight unseen, and the visit ends. */
+function hideoutSecret(run) {
+  if (run.screen !== 'hideout' || run.hideout?.done?.length) return run;
+  const r = structuredClone(run);
+  const picked = [];
+  for (let k = 0; k < 2; k++) {
+    const options = r.deck.map((_, i) => i).filter(i => canUpgrade(r, i));
+    if (!options.length) break;
+    const i = options[nextInt(r.rng, options.length)];
+    r.deck[i] = `${r.deck[i]}+`;
+    picked.push(r.deck[i]);
+  }
+  r.hideout = { ...(r.hideout ?? {}), upgradesLeft: 0, secret: picked };
+  r.screen = 'map';
+  return r;
 }
 
 /** Which enemies the next Job is against. Advances the run's RNG after the first fight. */
@@ -1951,7 +2139,7 @@ function pickRewards(rng, n) {
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, HIDEOUT_HEAL, newRun, chooseNode, rest, hideoutUpgrade, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/ui/art.js
@@ -2007,6 +2195,96 @@ const enemySvg = (id, def) => thiefSvg(def.colors[0], def.colors[1], '#f3d27a', 
 __done("src/ui/art.js", { thiefSvg, enemySvg });
 })();
 
+// ---- src/ui/info.js
+(() => {
+// Plain-words explanations: keywords, card types, rarity, and the card viewer overlays.
+// Touch first: everything here is shown on tap (in the inspector or an overlay); the
+// title attributes are only an extra for mouse hover.
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+/** Keyword → what it means. Order is the order notes are listed in. */
+const KEYWORDS = {
+  Block: 'Soaks up damage before HP. It goes away at the start of your next turn.',
+  Exposed: 'Takes 50% more damage. Drops by 1 at the end of its owner’s turn.',
+  Weak: 'Deals 25% less damage. Drops by 1 at the end of its owner’s turn.',
+  Bleed: 'Loses that much HP at the end of its turn (Block doesn’t help), then drops by 1.',
+  Hidden: 'Your next steal gets +30%, and the next hit on you is halved.',
+  energy: 'You get 3 each turn to pay card costs (the number in the corner). Unspent energy is lost.',
+  steal: 'Pickpocketing is free, once a turn. Higher odds from Sleight, Hidden and Trinkets; lower from Guard and Alert.',
+  Draw: 'Take cards from your draw pile into your hand (up to 10). When it runs out, your discard pile is shuffled in.',
+};
+
+const TYPE_INFO = {
+  strike: ['Strike', 'red', 'Attacks: deal damage to your target.'],
+  guard: ['Guard', 'blue', 'Defence: gain Block or protect yourself.'],
+  trick: ['Trick', 'purple', 'Thief’s tricks: energy, cards, and better steal odds.'],
+  loot: ['Loot', 'gold', 'Stolen from an enemy’s pocket. Keep it or sell it to the Fence.'],
+};
+
+const RARITY_INFO = {
+  starter: 'Starter: one of the cards you begin with.',
+  common: 'Common: offered often.',
+  uncommon: 'Uncommon: offered now and then.',
+  rare: 'Rare: seldom offered, and the hardest to steal.',
+};
+
+/** Notes for every keyword a card's text mentions, for the inspector. */
+function keywordNotes(text) {
+  const t = text.toLowerCase();
+  return Object.entries(KEYWORDS)
+    .filter(([k]) => t.includes(k.toLowerCase()))
+    .map(([k, v]) => `<li><b>${cap(k)}</b> ${v}</li>`).join('');
+}
+
+/** "Strike · Common" line for a card. */
+function cardKind(id) {
+  const d = cardDef(id);
+  const rarity = d.rarity && d.rarity !== 'none' ? ` · ${cap(d.rarity)}` : '';
+  return `${TYPE_INFO[d.type]?.[0] ?? cap(d.type)}${rarity}`;
+}
+
+/** Full-screen list of card piles: [{title, ids: string[]}]. Tap Close (data-action="close-overlay"). */
+function pilesOverlay(title, groups) {
+  const body = groups.map(g => {
+    const counts = new Map();
+    for (const id of g.ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const rows = [...counts].sort(([a], [b]) => cardDef(a).name.localeCompare(cardDef(b).name)).map(([id, n]) => {
+      const d = cardDef(id);
+      return `<li class="pile-card t-${d.type}"><span class="cost">${d.cost}</span>
+        <b class="${id.endsWith('+') ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b>
+        <span class="kind">${cardKind(id)}</span><span>${d.text}</span></li>`;
+    }).join('');
+    return `<h3 class="sub">${g.title} (${g.ids.length})</h3>${rows ? `<ul class="pile-list">${rows}</ul>` : '<p class="meta">Empty.</p>'}`;
+  }).join('');
+  return overlay(title, body);
+}
+
+/** How the game works, in short: card types, rarity, statuses, stealing. */
+function helpOverlay() {
+  const types = Object.values(TYPE_INFO).map(([n, c, w]) => `<li><b>${n}</b> (${c} top) ${w}</li>`).join('');
+  const rar = Object.values(RARITY_INFO).map(r => `<li>${r}</li>`).join('');
+  const kw = Object.entries(KEYWORDS).map(([k, v]) => `<li><b>${cap(k)}</b> ${v}</li>`).join('');
+  return overlay('How it works', `
+    <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
+    <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
+    <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
+    <h3 class="sub">Stealing</h3><ul class="help-list">
+      <li>Tap a card in an enemy’s pocket to see the exact odds, then Pickpocket.</li>
+      <li>Steal its <b>Next</b> card and it loses its turn.</li>
+      <li>Caught: you lose 3 HP and that enemy goes on Alert (−15% per Alert).</li>
+      <li>Enough bonuses make a steal certain (100%).</li></ul>`);
+}
+
+function overlay(title, body) {
+  return `<div class="overlay info-overlay" role="dialog" aria-label="${title}"><div class="panel info-panel">
+    <header class="screen-head"><h2>${title}</h2><button class="btn ghost" data-action="close-overlay">Close</button></header>
+    <div class="info-body">${body}</div></div></div>`;
+}
+
+const cap = t => t[0].toUpperCase() + t.slice(1);
+
+__done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardKind, pilesOverlay, helpOverlay });
+})();
+
 // ---- src/ui/combat-view.js
 (() => {
 // Pure HTML builders for the combat screen. All text here comes from our own data files.
@@ -2015,6 +2293,7 @@ let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let intentCard, intentDamage; __imp("src/core/combat.js", m => ({ intentCard, intentDamage } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
+let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
 
 function hpBar(hp, max) {
@@ -2026,13 +2305,16 @@ const STATUS_INFO = {
   weak: ['Weak', 'deals 25% less damage'],
   bleed: ['Bleed', 'loses this much HP at end of turn'],
 };
+/** A status badge: hover shows the meaning; a tap explains it in the middle panel. */
+const badge = (key, name, what, label) =>
+  `<span class="st st-${key}" role="button" tabindex="0" data-action="explain" data-kw="${name}" title="${name}: ${what}">${label} <i class="q">?</i></span>`;
 
 /** Small status badges, with the meaning spelled out for screen readers and long-press. */
 function statusBadges(who, hidden = false) {
   const out = Object.entries(STATUS_INFO)
     .filter(([k]) => who.statuses?.[k] > 0)
-    .map(([k, [name, what]]) => `<span class="st st-${k}" title="${name}: ${what}">${name} ${who.statuses[k]}</span>`);
-  if (hidden) out.push(`<span class="st st-hidden" title="Hidden: next steal +30%, next hit halved">Hidden</span>`);
+    .map(([k, [name, what]]) => badge(k, name, what, `${name} ${who.statuses[k]}`));
+  if (hidden) out.push(badge('hidden', 'Hidden', 'next steal +30%, next hit halved', 'Hidden'));
   return out.length ? `<div class="sts">${out.join('')}</div>` : '';
 }
 
@@ -2066,7 +2348,7 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
   const head = duo
     ? `<button class="foe-head" data-action="target" data-enemy="${i}" aria-pressed="${targeted}" aria-label="${def.name}: make this your target">`
     : `<div class="foe-head">`;
-  return `<section class="foe ${ui.hitEnemy === i ? 'hit' : ''} ${targeted ? 'targeted' : ''}" aria-label="${def.name}">
+  return `<section class="foe ${ui.hitEnemy === i ? 'hit' : ''} ${targeted ? 'targeted' : ''} ${e.hp <= e.maxHp * 0.3 ? 'danger' : ''}" aria-label="${def.name}">
     ${targeted ? '<span class="target-tag">Target</span>' : ''}
     ${floatsHtml(ui, i)}
     ${head}
@@ -2094,7 +2376,8 @@ function inspectorHtml(s, ui) {
     const ok = d.cost <= s.player.energy;
     return `<h3 class="big-name display">${d.name}</h3>
       <p class="big-text">${d.text}</p>
-      <div class="meta">${card.stolenFrom ? `Stolen from ${enemyDef(card.stolenFrom).name}` : cap(d.type)} · costs ${d.cost} energy</div>
+      <div class="meta">${cardKind(card.id)}${card.stolenFrom ? ` · stolen from ${enemyDef(card.stolenFrom).name}` : ''} · costs ${d.cost} energy</div>
+      ${notes(d.text)}
       ${aimsAtFoe(d) && aliveCount(s) > 1 ? `<div class="meta aim">Target: <b>${s.enemies[ui.target].name}</b> · tap an enemy to switch</div>` : ''}
       <div><button class="btn" data-action="play" ${ok ? '' : 'disabled'}>${ok ? 'Play card' : 'Not enough energy'}</button></div>`;
   }
@@ -2107,9 +2390,14 @@ function inspectorHtml(s, ui) {
     const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
     return `<h3 class="big-name display">${d.name}</h3>
       <p class="big-text">${d.text}</p>
-      <div class="odds">${chance}%</div>
+      <div class="meta">${cardKind(card.id)} · costs ${d.cost} energy when you play it</div>
+      ${notes(d.text)}
+      <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
       <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
+  }
+  if (sel?.kind === 'explain') {
+    return `<h3 class="big-name display">${sel.kw}</h3><ul class="kw-notes">${keywordNotes(sel.kw)}</ul>`;
   }
   return `<p class="log">${ui.log || 'Tap a card in your hand to play it, or a card in the enemy’s pocket to steal it.'}</p>`;
 }
@@ -2131,7 +2419,7 @@ function combatHtml(s, ui, run) {
     if (e.hp > 0 && !e.fumbled && intentCard(e).effects.some(f => f.type === 'damage')) hiddenLeft = false;
     return html;
   }).join('');
-  return `<div class="combat">
+  return `<div class="combat ${p.hp <= p.maxHp * 0.3 ? 'danger' : ''}">
     <div class="foes ${duo ? 'duo' : ''}">${foes}</div>
     <section class="inspect" aria-live="polite">${inspectorHtml(s, ui)}</section>
     <section class="me ${ui.hitPlayer ? 'hit' : ''}" aria-label="Wren">
@@ -2143,16 +2431,22 @@ function combatHtml(s, ui, run) {
         ${p.block ? `<span class="blk">${p.block}</span>` : `<span class="piles">${canSteal}</span>`}
       </div>
     </section>
-    <section class="hand row" aria-label="Your hand">${hand}</section>
+    <section class="hand row ${s.hand.length > 5 ? 'many' : ''}" aria-label="Your hand, ${s.hand.length} cards">${hand}</section>
     <section class="bar">
-      <span class="piles">Draw ${s.draw.length}</span>
+      <span class="bar-left">
+        <button class="mini" data-action="piles" aria-label="See your cards: ${s.draw.length} to draw, ${s.discard.length} discarded">Cards <small>${s.draw.length}·${s.discard.length}</small></button>
+        <button class="mini" data-action="help" aria-label="How it works">?</button>
+      </span>
       <span class="piles">Floor ${run?.floor ?? 1} · Turn ${s.turn} · <span class="purse">${run?.gold ?? 0}g</span>${p.sleight ? ` · next steal +${p.sleight}%` : ''}</span>
-      <button class="btn ghost" data-action="end">End turn</button>
+      <span class="bar-right">
+        ${ui.canUndo ? '<button class="mini undo" data-action="undo" aria-label="Undo the last card you played">Undo</button>' : ''}
+        <button class="btn ghost" data-action="end">End turn</button>
+      </span>
     </section>
   </div>`;
 }
 
-const cap = t => t[0].toUpperCase() + t.slice(1);
+const notes = text => { const n = keywordNotes(text); return n ? `<ul class="kw-notes">${n}</ul>` : ''; };
 
 /** One-shot floating numbers and stamps (−7, Stolen!, Caught!) for this redraw only. */
 function floatsHtml(ui, who) {
@@ -2174,6 +2468,7 @@ let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let fencePrice, canUpgrade, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, HIDEOUT_HEAL } = m));
+let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let nodeById, FLOORS; __imp("src/core/map.js", m => ({ nodeById, FLOORS } = m));
 let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost, canSell, MIN_DECK } = m));
 let canChoose, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ canChoose, describeOps, rumorChance } = m));
@@ -2191,14 +2486,14 @@ function fightEndHtml(combat, run) {
   </div></div>`;
 }
 
-function lootHtml(run, decisions) {
+function lootHtml(run, decisions, flash = null) {
   const rows = run.loot.map((c, i) => {
     const keep = decisions[i] !== 'fence';
-    return `<div class="loot-row">
+    return `<div class="loot-row ${flash === i ? (keep ? 'kept' : 'fenced') : ''}" ${flash != null ? 'style="animation:none"' : ''}>
       ${cardHtml({ ...c, uid: 'l' + i }, { action: 'none' })}
       <div class="choice" role="group" aria-label="${cardDef(c.id).name}">
-        <button class="pill ${keep ? 'on' : ''}" data-action="keep" data-index="${i}" aria-pressed="${keep}">Keep in deck</button>
-        <button class="pill ${keep ? '' : 'on'}" data-action="fence" data-index="${i}" aria-pressed="${!keep}">Fence for ${fencePrice(c.id, run)} gold</button>
+        <button class="pill ${keep ? 'on' : ''} ${flash === i && keep ? 'pop' : ''}" data-action="keep" data-index="${i}" aria-pressed="${keep}">Keep in deck</button>
+        <button class="pill ${keep ? '' : 'on'} ${flash === i && !keep ? 'pop' : ''}" data-action="fence" data-index="${i}" aria-pressed="${!keep}">Fence for ${fencePrice(c.id, run)} gold</button>
         <span class="src">Lifted from ${enemyDef(c.stolenFrom).name}</span>
       </div>
     </div>`;
@@ -2234,7 +2529,8 @@ function overHtml(run) {
   const where = run.floor ? `floor ${run.floor} of ${FLOORS}` : 'the first street';
   const head = run.won
     ? `<h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
-       <p class="lead">The Magistrate’s vault is empty, and Wren is long gone.</p>`
+       <p class="lead">The Magistrate’s keys are yours. One door left.</p>
+       ${run.haul ? vaultHtml(run) : ''}`
     : `<h2 class="display" style="font-size:40px;margin:0">Run over</h2>
        <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}.</p>`;
   return `<section class="screen center">
@@ -2251,27 +2547,36 @@ function overHtml(run) {
   </section>`;
 }
 
-/** Hideout: rest, or pick a card to upgrade (sel = deck index being considered). */
+/** Hideout: rest, upgrade cards (sel = deck index being considered), or the secret upgrade. */
 function hideoutHtml(run, sel) {
   const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * HIDEOUT_HEAL));
+  const h = run.hideout ?? { upgradesLeft: 1, done: [] };
+  const started = h.done?.length > 0;
   const cards = run.deck.map((id, i) => ({ id, i })).filter(({ i }) => canUpgrade(run, i));
   const grid = cards.map(({ id, i }) => cardHtml({ id, uid: 'h' + i }, {
     action: 'pick-up', attrs: `data-index="${i}"`, classes: sel === i ? 'sel' : '',
   })).join('');
-  const preview = sel != null
+  const preview = sel != null && run.deck[sel]
     ? `<div class="up-bar">
         <p><b class="up-name">${cardDef(`${run.deck[sel]}+`).name}</b> ${cardDef(`${run.deck[sel]}+`).text}
           <span class="meta">Now: ${cardDef(run.deck[sel]).text}</span></p>
         <button class="btn" data-action="upgrade">Upgrade</button>
       </div>`
     : '';
-  return `<section class="screen">
+  const extras = [
+    trinketSum(run.trinkets, 'hideoutUpgrades') ? 'Tinker’s Kit: upgrade 2 cards' : '',
+    trinketSum(run.trinkets, 'upgradeHeal') ? 'Field Medic’s Bag: each upgrade heals 10%' : '',
+  ].filter(Boolean).join(' · ');
+  return `<section class="screen hideout-screen">
     <header class="screen-head"><h2>The hideout</h2><span class="map-stats">HP ${run.hp} / ${run.maxHp}</span></header>
-    <p class="lead">A safe room above a tannery. Do one thing before you head out.</p>
-    <div class="screen-foot" style="justify-content:flex-start">
+    <p class="lead">A safe room above a tannery. ${started ? `${h.upgradesLeft} more upgrade${h.upgradesLeft === 1 ? '' : 's'} before you go.` : 'Do one thing before you head out.'}</p>
+    ${extras ? `<p class="meta">${extras}</p>` : ''}
+    ${started ? `<div class="screen-foot" style="justify-content:flex-start"><button class="btn ghost" data-action="hideout-leave">Leave now</button></div>` : `
+    <div class="hideout-choices">
       <button class="btn" data-action="rest" ${heal > 0 ? '' : 'disabled'}>${heal > 0 ? `Rest: heal ${heal} HP` : 'Already at full HP'}</button>
-    </div>
-    <h3 class="sub">Or upgrade a card <span class="meta">(tap one to compare)</span></h3>
+      <button class="btn ghost secret" data-action="secret-upgrade" ${cards.length ? '' : 'disabled'}>Secret upgrade: 2 random cards</button>
+    </div>`}
+    <h3 class="sub">${started ? 'Upgrade another card' : `Or upgrade ${h.upgradesLeft > 1 ? `${h.upgradesLeft} cards` : 'a card'}`} <span class="meta">(tap one to compare)</span></h3>
     ${cards.length ? `<div class="deck-grid">${grid}</div>` : '<p class="meta">Every card is already upgraded.</p>'}
     ${preview}
   </section>`;
@@ -2290,7 +2595,7 @@ function rumorHtml(run) {
     return `<button class="pill rumor-choice ${picked ? 'on' : ''}" data-action="rumor-choice" data-index="${i}" ${ok && !res ? '' : 'disabled'}>
       <b>${c.label}</b><span>${cap(what)}${ok ? '' : ` (needs ${c.requires.gold} gold)`}</span></button>`;
   }).join('');
-  return `<section class="screen">
+  return `<section class="screen rumor-screen">
     <header class="screen-head"><h2>${rumor.title}</h2><span class="purse">${run.gold} gold</span></header>
     <p class="lead rumor-text">${rumor.text}</p>
     <div class="choice">${choices}</div>
@@ -2353,7 +2658,7 @@ function fenceHtml(run, mode = 'buy', sel = null) {
         <button class="btn" data-action="fence-do">${remove ? `Remove ${cost}g` : `Sell ${fencePrice(run.deck[sel.index], run)}g`}</button></div>`;
     }
   }
-  return `<section class="screen">
+  return `<section class="screen fence-screen">
     <header class="screen-head"><h2>The fence</h2><span class="purse">${run.gold} gold</span></header>
     <p class="lead">Old Mags buys anything and sells most things. No questions.</p>
     <div class="tabs" role="group" aria-label="Fence">${tabs}</div>
@@ -2361,6 +2666,36 @@ function fenceHtml(run, mode = 'buy', sel = null) {
     <div class="screen-foot"><button class="btn ghost" data-action="fence-leave">Leave</button></div>
     ${bar}
   </section>`;
+}
+
+const svg = body => `<svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#e7b94a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const GLYPH = {
+  Dagger: svg('<path d="M20 4 L24 22 L20 26 L16 22 Z" fill="#cfe3df" stroke="#cfe3df"/><path d="M12 26 H28 M20 26 V35"/>'),
+  Coin: svg('<circle cx="20" cy="20" r="13" fill="#e7b94a33"/><path d="M20 13 V27 M16 16 H22 a3 3 0 0 1 0 4 H18 a3 3 0 0 0 0 4 H24"/>'),
+  Key: svg('<circle cx="13" cy="20" r="6"/><path d="M19 20 H34 M29 20 V25 M33 20 V24"/>'),
+  Skull: svg('<path d="M9 19 a11 11 0 0 1 22 0 v5 h-4 v5 h-14 v-5 h-4 z" fill="#cfe3df22" stroke="#cfe3df"/><circle cx="15.5" cy="19" r="2.5" fill="#cfe3df"/><circle cx="24.5" cy="19" r="2.5" fill="#cfe3df"/>'),
+  Eye: svg('<path d="M4 20 Q20 6 36 20 Q20 34 4 20 Z"/><circle cx="20" cy="20" r="5" fill="#e7b94a"/>'),
+  Crown: svg('<path d="M7 29 L5 12 L13 19 L20 9 L27 19 L35 12 L33 29 Z" fill="#e7b94a55"/><path d="M8 33 H32"/>'),
+};
+const SPIN = ['Coin', 'Skull', 'Key', 'Eye', 'Dagger', 'Crown', 'Coin', 'Eye', 'Skull', 'Key', 'Crown', 'Dagger'];
+
+/** The vault door: three tumbler reels and the haul behind them (main.js spins them). */
+function vaultHtml(run) {
+  const h = run.haul;
+  const reels = h.reels.map((sym, i) => {
+    const strip = run.cracked ? [sym] : [...SPIN.slice(i * 3), ...SPIN.slice(0, i * 3), sym];
+    return `<div class="reel"><div class="strip">${strip.map(x => `<span aria-hidden="true">${GLYPH[x]}</span>`).join('')}</div></div>`;
+  }).join('');
+  return `<div class="vault ${run.cracked ? 'open' : ''} ${h.jackpot ? 'jackpot' : ''}">
+    <div class="vault-door"><div class="reels" aria-label="${run.cracked ? h.reels.join(', ') : 'Three locked tumblers'}">${reels}</div>
+      ${run.cracked ? '' : '<button class="btn crack" data-action="crack">Crack the vault</button>'}</div>
+    <div class="haul" ${run.cracked ? '' : 'hidden'}>
+      ${h.jackpot ? '<p class="jackpot-tag">Three of a kind! Jackpot!</p>' : ''}
+      <p class="treasure">${h.treasure.name} <span>worth ${h.treasure.worth}g</span></p>
+      <p class="meta">Total haul: <b class="purse">${h.total}g</b> · They’ll call you <b>${h.title}</b></p>
+      <p class="meta">Every 4 cards you steal gives the last tumbler another chance to match.</p>
+    </div>
+  </div>`;
 }
 
 __done("src/ui/screens.js", { fightEndHtml, lootHtml, rewardHtml, overHtml, hideoutHtml, rumorHtml, clock, fenceHtml });
@@ -2378,6 +2713,8 @@ let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch { /* private mode */ }
 
 const isMuted = () => muted;
+/** The shared AudioContext, once a tap has unlocked it (music.js uses it too). */
+const audioCtx = () => ctx;
 
 function toggleMute() {
   muted = !muted;
@@ -2445,6 +2782,21 @@ const SOUNDS = {
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, { at: i * 0.13, dur: 0.3, type: 'triangle', vol: 0.15 })); },
   lose() { [392, 330, 262].forEach((f, i) => tone(f, { at: i * 0.2, dur: 0.35, type: 'sine', vol: 0.15 })); },
   tap() { tone(880, { dur: 0.035, type: 'sine', vol: 0.05 }); },
+  // Card plays, one voice per card type.
+  'play-strike'() { noise({ dur: 0.16, freq: 1800, vol: 0.2, q: 0.6 }); tone(300, { at: 0.02, dur: 0.12, type: 'sawtooth', vol: 0.05, slide: -200 }); },
+  'play-guard'() { tone(520, { dur: 0.25, type: 'triangle', vol: 0.1 }); tone(780, { at: 0.03, dur: 0.3, type: 'sine', vol: 0.07 }); noise({ dur: 0.06, freq: 4000, vol: 0.08, q: 4 }); },
+  'play-trick'() { [988, 1319, 1568, 1976].forEach((f, i) => tone(f, { at: i * 0.045, dur: 0.12, type: 'sine', vol: 0.06 })); },
+  'play-loot'() { tone(1175, { dur: 0.1, type: 'triangle', vol: 0.1 }); tone(1568, { at: 0.06, dur: 0.16, type: 'triangle', vol: 0.09 }); noise({ dur: 0.12, freq: 3000, vol: 0.08 }); },
+  // Shops and the take.
+  keep() { tone(660, { dur: 0.12, type: 'triangle', vol: 0.1 }); tone(880, { at: 0.08, dur: 0.18, type: 'triangle', vol: 0.09 }); },
+  sell() { [1568, 1319, 1760, 1480, 1976].forEach((f, i) => tone(f, { at: i * 0.05, dur: 0.09, type: 'triangle', vol: 0.08 })); },
+  buy() { noise({ dur: 0.05, freq: 2500, vol: 0.15, q: 2 }); tone(1047, { at: 0.04, dur: 0.1, type: 'square', vol: 0.04 }); tone(1568, { at: 0.12, dur: 0.3, type: 'triangle', vol: 0.12 }); },
+  upgrade() { [0, 0.14, 0.28].forEach((at, i) => { noise({ at, dur: 0.05, freq: 5000, vol: 0.14, q: 6 }); tone(1400 + i * 200, { at, dur: 0.2, type: 'triangle', vol: 0.07 }); }); tone(784, { at: 0.42, dur: 0.5, type: 'sine', vol: 0.1 }); },
+  heal() { [392, 494, 587, 784].forEach((f, i) => tone(f, { at: i * 0.09, dur: 0.5, type: 'sine', vol: 0.07 })); },
+  secret() { [523, 740, 932, 1175, 1480].forEach((f, i) => tone(f, { at: i * 0.11, dur: 0.6, type: 'sine', vol: 0.06 })); noise({ at: 0.5, dur: 0.4, freq: 6000, vol: 0.05, q: 1 }); },
+  whoosh() { noise({ dur: 0.35, freq: 700, vol: 0.12, q: 0.4 }); },
+  jackpot() { for (let i = 0; i < 14; i++) tone(1200 + (i % 5) * 180, { at: i * 0.06, dur: 0.12, type: 'triangle', vol: 0.07 }); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: 0.9 + i * 0.1, dur: 0.6, type: 'triangle', vol: 0.11 })); },
+  tumbler() { noise({ dur: 0.04, freq: 3500, vol: 0.2, q: 8 }); tone(180, { dur: 0.06, type: 'square', vol: 0.05 }); },
 };
 
 /** @param {keyof typeof SOUNDS} name */
@@ -2453,11 +2805,184 @@ function play(name) {
   try { SOUNDS[name](); } catch { /* audio is a nicety; never break the game */ }
 }
 
-/** The on/off button (data-action="mute"); main.js handles the tap. */
+/** The on/off buttons (data-action="mute" / "music"); main.js handles the tap. */
 const soundButton = () =>
   `<button class="btn ghost sound-btn" data-action="mute" aria-pressed="${!muted}">Sound: ${muted ? 'off' : 'on'}</button>`;
 
-__done("src/ui/sound.js", { isMuted, toggleMute, unlockAudio, play, soundButton });
+__done("src/ui/sound.js", { isMuted, audioCtx, toggleMute, unlockAudio, play, soundButton });
+})();
+
+// ---- src/ui/music.js
+(() => {
+// Background music, synthesized live with Web Audio (no files). A tiny step sequencer plays
+// one of a few moods; switching mood crossfades. Muted separately from sound effects, and
+// remembered in localStorage. UI only: never touches game rules.
+let audioCtx; __imp("src/ui/sound.js", m => ({ audioCtx } = m));
+const KEY = 'rogues-thieves-music';
+let on = true;
+try { on = localStorage.getItem(KEY) !== '0'; } catch { /* private mode */ }
+
+const midi = n => 440 * 2 ** ((n - 69) / 12);
+
+/**
+ * Moods. Each has a tempo (steps per minute: a step is an 8th note) and a function from the
+ * step number to the notes that start on it: [midi, length in steps, voice, volume].
+ */
+const MOODS = {
+  // The city at night: slow D minor, soft plucks over a low drone.
+  map: { bpm: 150, len: 32, step(i) {
+    const out = [];
+    if (i % 16 === 0) out.push([38, 16, 'pad', 0.05], [45, 16, 'pad', 0.035]);
+    const mel = [62, null, 65, null, 69, null, 67, 65, 64, null, 62, null, 60, null, 62, null];
+    const n = mel[i % 16];
+    if (n && (i < 16 || i % 4 !== 2)) out.push([n + (i >= 16 && i % 8 === 4 ? 12 : 0), 2, 'pluck', 0.05]);
+    return out;
+  } },
+  // A fight: driving bass ostinato in A minor, a muted clock tick, sparse stabs.
+  fight: { bpm: 220, len: 16, step(i) {
+    const bass = [45, 45, 57, 45, 48, 45, 55, 45, 45, 45, 57, 45, 52, 50, 48, 47];
+    const out = [[bass[i], 1, 'bass', 0.07]];
+    if (i % 2 === 0) out.push([96, 0.2, 'tick', 0.025]);
+    if (i === 0 || i === 6) out.push([69, 2, 'stab', 0.03], [72, 2, 'stab', 0.025]);
+    return out;
+  } },
+  // Danger: someone is nearly dead. A heartbeat, tremolo strings, a tritone that won't resolve.
+  danger: { bpm: 260, len: 16, step(i) {
+    const out = [];
+    if (i === 0 || i === 2 || i === 8 || i === 10) out.push([33, 1, 'thump', i % 8 === 0 ? 0.16 : 0.1]);
+    if (i % 2 === 0) out.push([i < 8 ? 63 : 64, 1, 'trem', 0.03], [i < 8 ? 69 : 70, 1, 'trem', 0.025]);
+    if (i === 12) out.push([81, 3, 'stab', 0.03]);
+    return out;
+  } },
+  // Sorting the take: lighter, a lute-like dance in F major.
+  loot: { bpm: 200, len: 16, step(i) {
+    const mel = [65, 69, 72, 69, 70, 74, 72, 69, 67, 70, 72, 70, 69, 65, 67, 72];
+    const out = [[mel[i], 1.5, 'pluck', 0.06]];
+    if (i % 4 === 0) out.push([i % 8 === 0 ? 41 : 48, 4, 'bass', 0.05]);
+    return out;
+  } },
+  // A rare card: whole-tone bells and a shimmering pad.
+  mystic: { bpm: 120, len: 16, step(i) {
+    const bells = [72, 76, 78, 82, 84, 82, 78, 76];
+    const out = [];
+    if (i % 2 === 0) out.push([bells[(i / 2) % 8], 3, 'bell', 0.04]);
+    if (i % 8 === 0) out.push([48, 8, 'pad', 0.04], [54, 8, 'pad', 0.03], [58, 8, 'pad', 0.025]);
+    return out;
+  } },
+  // The vault is open: a sly, swaggering victory loop.
+  vault: { bpm: 240, len: 16, step(i) {
+    const mel = [69, 72, 76, 81, 79, 76, 72, 74, 76, null, 72, 69, 71, 72, 74, 76];
+    const out = [];
+    if (mel[i]) out.push([mel[i], 1, 'bell', 0.05]);
+    if (i % 4 === 0) out.push([[45, 41, 43, 40][i / 4], 4, 'bass', 0.06]);
+    if (i % 2 === 1) out.push([96, 0.2, 'tick', 0.02]);
+    return out;
+  } },
+};
+
+let wanted = null;    // the mood the game asked for last
+let mood = null;      // current mood name
+let bus = null;       // gain node for the current mood
+let timer = null;
+let nextTime = 0;
+let stepNo = 0;
+
+function voice(c, out, note, start, len, kind, vol) {
+  const f = midi(note);
+  const end = start + len;
+  const g = c.createGain();
+  g.connect(out);
+  const osc = (type, freq = f, detune = 0) => {
+    const o = c.createOscillator();
+    o.type = type; o.frequency.value = freq; o.detune.value = detune;
+    o.connect(g); o.start(start); o.stop(end + 0.6);
+    return o;
+  };
+  g.gain.setValueAtTime(0.0001, start);
+  switch (kind) {
+    case 'pad':
+      osc('sine'); osc('triangle', f, 7);
+      g.gain.exponentialRampToValueAtTime(vol, start + len * 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, end + 0.5);
+      break;
+    case 'pluck': case 'bell':
+      osc(kind === 'bell' ? 'sine' : 'triangle'); if (kind === 'bell') osc('sine', f * 2.01).detune.value = 0;
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + (kind === 'bell' ? 1.4 : 0.5));
+      break;
+    case 'bass': case 'thump':
+      osc(kind === 'thump' ? 'sine' : 'triangle');
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + (kind === 'thump' ? 0.25 : len * 0.95));
+      break;
+    case 'tick':
+      osc('square');
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.03);
+      break;
+    case 'stab': case 'trem':
+      osc('sawtooth');
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      break;
+  }
+}
+
+function tick() {
+  const c = audioCtx();
+  if (!c || !bus || !mood) return;
+  const m = MOODS[mood];
+  const stepDur = 60 / m.bpm;
+  while (nextTime < c.currentTime + 0.25) {
+    for (const [note, len, kind, vol] of m.step(stepNo % m.len)) voice(c, bus, note, nextTime, len * stepDur, kind, vol);
+    nextTime += stepDur;
+    stepNo++;
+  }
+}
+
+/** Switch to a mood (or null for silence), crossfading. Safe to call every render. */
+function setMood(name) {
+  wanted = name;
+  const c = audioCtx();
+  const want = on ? name : null;
+  if (want === mood && (bus || !want)) return;
+  if (!c) { mood = null; return; }
+  if (bus) {
+    const old = bus;
+    old.gain.setTargetAtTime(0.0001, c.currentTime, 0.25);
+    setTimeout(() => old.disconnect(), 1500);
+    bus = null;
+  }
+  mood = want;
+  if (!want) { clearInterval(timer); timer = null; return; }
+  bus = c.createGain();
+  bus.gain.value = 0.0001;
+  bus.gain.setTargetAtTime(1, c.currentTime, 0.4);
+  bus.connect(c.destination);
+  nextTime = c.currentTime + 0.1;
+  stepNo = 0;
+  if (!timer) timer = setInterval(tick, 90);
+}
+
+const musicOn = () => on;
+
+/** After the first tap unlocks audio, start whatever mood the screen wanted. */
+function resumeMusic() {
+  if (mood !== wanted || !bus) { mood = '-'; setMood(wanted); }
+}
+
+function toggleMusic() {
+  on = !on;
+  try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ }
+  mood = '-';            // force setMood to act
+  setMood(wanted);
+  return on;
+}
+
+const musicButton = () =>
+  `<button class="btn ghost sound-btn" data-action="music" aria-pressed="${on}">Music: ${on ? 'on' : 'off'}</button>`;
+
+__done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicButton });
 })();
 
 // ---- src/ui/map-view.js
@@ -2466,6 +2991,7 @@ __done("src/ui/sound.js", { isMuted, toggleMute, unlockAudio, play, soundButton 
 let FLOORS, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
+let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 const ROW = 78;        // px per floor
 const PAD = 34;        // px above the top floor and below the bottom one
@@ -2506,7 +3032,11 @@ function mapHtml(run) {
     </header>
     <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.</p>
     <div class="map-keys">
-      ${soundButton()}
+      <div class="map-tools">
+        <button class="mini" data-action="piles">Cards (${run.deck.length})</button>
+        <button class="mini" data-action="help" aria-label="How it works">?</button>
+        ${soundButton()}${musicButton()}
+      </div>
       <details class="map-key"><summary>What the spots mean</summary><ul>${key}</ul></details>
       <details class="map-key"><summary>Your deck (${run.deck.length})</summary><ul>${deckList(run.deck)}</ul></details>
       ${run.trinkets.length ? `<details class="map-key"><summary>Trinkets (${run.trinkets.length})</summary><ul>${
@@ -2580,8 +3110,8 @@ __done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord
 // ---- src/core/record.js
 (() => {
 // The player's record across runs: runs played, wins, best floor, fastest win.
-// Pure: the UI loads and saves it (src/ui/save.js).
-
+// Pure: the UI loads and saves it (src/ui/save.js). Also the Vault's haul after a win.
+let createRng, nextInt; __imp("src/core/rng.js", m => ({ createRng, nextInt } = m));
 /** @returns {{runs:number, wins:number, bestFloor:number, fastestWin:number|null}} */
 const emptyRecord = () => ({ runs: 0, wins: 0, bestFloor: 0, fastestWin: null });
 
@@ -2600,22 +3130,215 @@ function updateRecord(record, run) {
   if (run.floor > r.bestFloor) { r.bestFloor = run.floor; news.push('floor'); }
   if (run.won) {
     r.wins++;
+    if (run.haul?.treasure?.name) r.treasures = [...(Array.isArray(r.treasures) ? r.treasures : []), run.haul.treasure.name];
     const ms = run.startedAt != null && run.endedAt != null ? run.endedAt - run.startedAt : null;
     if (ms != null && (r.fastestWin === null || ms < r.fastestWin)) { r.fastestWin = ms; news.push('fastest'); }
   }
   return { record: r, news };
 }
 
-__done("src/core/record.js", { emptyRecord, updateRecord });
+// ---- The Vault's haul: three tumbler reels, like a thieves' slot machine (cosmetic). ----
+const VAULT_SYMBOLS = ['Dagger', 'Coin', 'Key', 'Skull', 'Eye', 'Crown'];
+/** Treasures by tier: what two or three matching reels (or none) find in the vault. */
+const TREASURES = [
+  [{ name: 'Tarnished Locket', worth: 60 }, { name: 'Bag of Copper', worth: 80 }, { name: 'Silver Snuffbox', worth: 120 }],
+  [{ name: 'Ruby Ring', worth: 300 }, { name: 'Gilded Dice', worth: 350 }, { name: 'Pearl Brooch', worth: 420 }],
+  [{ name: 'The Magistrate’s Seal', worth: 1000 }, { name: 'Crown of the Rookeries', worth: 1500 }, { name: 'Heart of the Vault', worth: 2000 }],
+];
+const TITLES = [
+  [0, 'Lucky Amateur'], [5, 'Pickpocket'], [10, 'Cutpurse'], [15, 'Second-Storey Cat'], [20, 'Shadow of the City'], [28, 'Prince of Thieves'],
+];
+
+/**
+ * The vault's haul for a won run, seeded by the run so it can't be re-rolled by reloading.
+ * @returns {{reels:string[], jackpot:boolean, treasure:{name:string, worth:number}, title:string, total:number}}
+ */
+function vaultHaul(run) {
+  const rng = createRng((run.seed ^ 0x5eed) >>> 0);
+  const reels = [0, 1, 2].map(() => VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)]);
+  // Every 4 cards stolen gives the third reel one more chance to match the first.
+  for (let k = 0; k < Math.floor((run.cardsStolen ?? 0) / 4) && reels[2] !== reels[0]; k++) {
+    reels[2] = VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)];
+  }
+  const matches = Math.max(...VAULT_SYMBOLS.map(s => reels.filter(r => r === s).length));
+  const tier = TREASURES[matches - 1];
+  const treasure = tier[nextInt(rng, tier.length)];
+  const title = TITLES.filter(([n]) => (run.cardsStolen ?? 0) >= n).pop()[1];
+  return { reels, jackpot: matches === 3, treasure, title, total: treasure.worth + (run.gold ?? 0) };
+}
+
+__done("src/core/record.js", { emptyRecord, updateRecord, VAULT_SYMBOLS, vaultHaul });
+})();
+
+// ---- src/ui/fx.js
+(() => {
+// One-shot animations layered over the freshly drawn screen (Web Animations API).
+// main.js collects fx while describing events, then calls runFx after the redraw.
+// Purely visual: nothing here reads or changes game rules. Reduced motion skips movement.
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** @param {HTMLElement} app @param {object[]} list */
+function runFx(app, list) {
+  if (!list?.length) return;
+  let delay = 0;
+  for (const fx of list) {
+    try { delay = (HANDLERS[fx.kind]?.(app, fx, delay) ?? delay); } catch { /* visuals only */ }
+  }
+}
+
+const foeEl = (app, i) => app.querySelectorAll('.foes .foe')[i];
+const meEl = app => app.querySelector('.me');
+const targetEl = (app, to) => (to === 'player' ? meEl(app) : foeEl(app, to));
+
+function layer(app) {
+  let l = app.querySelector('.fx-layer');
+  if (!l) { l = document.createElement('div'); l.className = 'fx-layer'; l.setAttribute('aria-hidden', 'true'); app.append(l); }
+  return l;
+}
+
+function centre(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+}
+
+/** A small parchment card that lives in the fx layer. */
+function ghost(app, id, cls = '') {
+  const d = cardDef(id);
+  const g = document.createElement('div');
+  g.className = `fx-card t-${d.type} ${cls}`;
+  g.innerHTML = `<b>${d.name}</b><span>${d.text}</span>`;
+  layer(app).append(g);
+  return g;
+}
+
+function burst(app, el, cls, { delay = 0, count = 10 } = {}) {
+  if (!el) return;
+  const c = centre(el);
+  for (let k = 0; k < count; k++) {
+    const p = document.createElement('i');
+    p.className = `fx-bit ${cls}`;
+    p.style.left = `${c.x}px`;
+    p.style.top = `${c.y}px`;
+    layer(app).append(p);
+    const a = (Math.PI * 2 * k) / count + Math.random() * 0.5;
+    const r = 30 + Math.random() * Math.min(80, c.w / 2);
+    p.animate([
+      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.2 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.3)`, opacity: 0 },
+    ], { duration: 650, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).finished.then(() => p.remove(), () => p.remove());
+  }
+}
+
+function shake(el, delay = 0, strength = 6) {
+  el?.animate([
+    { transform: 'translateX(0)' }, { transform: `translateX(-${strength}px) rotate(-.6deg)` },
+    { transform: `translateX(${strength}px) rotate(.6deg)` }, { transform: `translateX(-${strength / 2}px)` }, { transform: 'translateX(0)' },
+  ], { duration: 360, delay, easing: 'ease-out' });
+}
+
+function flashClass(el, cls, ms = 700, delay = 0) {
+  if (!el) return;
+  setTimeout(() => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }, delay);
+}
+
+const HANDLERS = {
+  /** A card played: it is slapped down mid-table, then flies at its target with its type's flourish. */
+  play(app, fx, delay) {
+    const d = cardDef(fx.id);
+    const mid = app.querySelector('.inspect');
+    if (!mid) return delay;
+    const from = centre(mid);
+    const aimed = d.type === 'strike' || (fx.target != null && fx.aims);
+    const to = centre((aimed ? foeEl(app, fx.target) : meEl(app)) ?? mid);
+    const g = ghost(app, fx.id, 'played');
+    g.style.left = `${from.x}px`;
+    g.style.top = `${from.y}px`;
+    const still = reduced();
+    g.animate(still ? [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-50%) scale(.5) rotate(-8deg)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.12) rotate(2deg)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(.35) rotate(${aimed ? 14 : -6}deg)`, opacity: 0 },
+    ], { duration: 620, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+    const land = delay + 520;
+    if (d.type === 'strike') { flashClass(foeEl(app, fx.target), 'fx-slash', 520, land); }
+    else if (d.type === 'guard') { flashClass(meEl(app), 'fx-shield', 800, land); burst(app, meEl(app), 'blue', { delay: land, count: 8 }); }
+    else if (d.type === 'trick') { flashClass(meEl(app), 'fx-sparkle', 800, land); burst(app, meEl(app), 'violet', { delay: land, count: 12 }); }
+    else { flashClass(aimed ? foeEl(app, fx.target) : meEl(app), 'fx-gold', 800, land); burst(app, aimed ? foeEl(app, fx.target) : meEl(app), 'gold', { delay: land }); }
+    return land;
+  },
+
+  /** Damage went through: the struck side shakes and throws sparks. */
+  hit(app, fx, delay) {
+    const el = targetEl(app, fx.to);
+    setTimeout(() => shake(el, 0, fx.to === 'player' ? 8 : 6), delay);
+    burst(app, el, 'red', { delay, count: Math.min(14, 4 + fx.amount) });
+    if (fx.to === 'player' && fx.amount >= 8) flashClass(app.querySelector('.combat'), 'fx-hurt', 600, delay);
+    return delay + 120;
+  },
+
+  /** Fully blocked: a blue ring and a clang of sparks, no shake. */
+  blocked(app, fx, delay) {
+    const el = targetEl(app, fx.to);
+    flashClass(el, 'fx-shield', 700, delay);
+    burst(app, el, 'blue', { delay, count: 8 });
+    return delay + 120;
+  },
+
+  /** A steal: on success the card flies from the pocket into your hand in a trail of coins. */
+  steal(app, fx, delay) {
+    const foe = foeEl(app, fx.enemy);
+    if (!fx.success) {
+      setTimeout(() => shake(foe, 0, 9), delay);
+      flashClass(app.querySelector('.combat'), 'fx-caught', 650, delay);
+      burst(app, foe, 'red', { delay, count: 12 });
+      return delay + 200;
+    }
+    const dest = app.querySelector('.hand .card.new') ?? app.querySelector('.hand');
+    if (!foe || !dest) return delay;
+    const a = centre(foe.querySelector('.row') ?? foe);
+    const b = centre(dest);
+    const g = ghost(app, fx.cardId, 'stolen-fly');
+    g.style.left = `${a.x}px`;
+    g.style.top = `${a.y}px`;
+    g.animate(reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-50%) scale(.8)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.25) rotate(-6deg)', opacity: 1, offset: 0.25 },
+      { transform: `translate(calc(-50% + ${(b.x - a.x) * 0.5}px), calc(-50% + ${(b.y - a.y) * 0.5 - 60}px)) scale(1.05) rotate(8deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(.6) rotate(0)`, opacity: 0 },
+    ], { duration: 900, delay, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+    burst(app, foe, 'gold', { delay, count: 14 });
+    burst(app, dest, 'gold', { delay: delay + 820, count: 10 });
+    flashClass(dest, 'fx-gold', 900, delay + 820);
+    return delay + 300;
+  },
+
+  /** Hidden / Sleight / statuses: a quick themed sparkle where it lands. */
+  status(app, fx, delay) {
+    const el = targetEl(app, fx.to);
+    burst(app, el, fx.status === 'bleed' ? 'red' : fx.status === 'weak' ? 'blue' : fx.status === 'hidden' ? 'violet' : 'orange', { delay: delay + 200, count: 8 });
+    return delay;
+  },
+
+  defeated(app, fx, delay) {
+    const el = foeEl(app, fx.enemy);
+    burst(app, el, 'gold', { delay: delay + 150, count: 18 });
+    return delay;
+  },
+};
+
+__done("src/ui/fx.js", { runFx });
 })();
 
 // ---- src/main.js
 (() => {
 // Wires core rules to the screen. Holds the run, the current fight, and UI-only state
 // (selection, last log line); re-renders after every action.
-let playCard, endTurn, firstAlive; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive } = m));
+let playCard, endTurn, firstAlive, revealsCards; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards } = m));
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
-let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade } = m));
+let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
@@ -2626,7 +3349,10 @@ let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, fi
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let saveGame, loadGame, clearSave, loadRecord, saveRecord; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord } = m));
-let updateRecord; __imp("src/core/record.js", m => ({ updateRecord } = m));
+let updateRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, vaultHaul } = m));
+let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, helpOverlay } = m));
+let runFx; __imp("src/ui/fx.js", m => ({ runFx } = m));
+let setMood, resumeMusic, toggleMusic, musicButton; __imp("src/ui/music.js", m => ({ setMood, resumeMusic, toggleMusic, musicButton } = m));
 let clock; __imp("src/ui/screens.js", m => ({ clock } = m));
 let play, unlockAudio, toggleMute, soundButton; __imp("src/ui/sound.js", m => ({ play, unlockAudio, toggleMute, soundButton } = m));
 const app = document.getElementById('app');
@@ -2635,10 +3361,17 @@ let run = null;      // run state (core/run.js)
 let combat = null;   // current fight (core/combat.js)
 let ui = {};
 
+// Undo (on by default, for learning): take back card plays that didn't show new cards.
+const UNDO_KEY = 'rogues-thieves-undo';
+let undoOn = true;
+try { undoOn = localStorage.getItem(UNDO_KEY) !== '0'; } catch { /* private mode */ }
+const undoButton = () => `<button class="btn ghost sound-btn" data-action="toggle-undo" aria-pressed="${undoOn}">Undo: ${undoOn ? 'on' : 'off'}</button>`;
+
 const newSeed = () => (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
 
 function showTitle() {
   run = combat = null;
+  setMood('map');
   lastScreen = lastGold = null;
   const saved = loadGame();
   app.innerHTML = `<section class="title-screen">
@@ -2657,7 +3390,7 @@ function showTitle() {
       ${saved ? `<button class="btn" data-action="continue">Continue run${saved.run.floor ? ` (floor ${saved.run.floor})` : ''}</button>` : ''}
       <button class="btn ${saved ? 'ghost' : ''}" data-action="new-run">${saved ? 'New run' : 'Start a run'}</button>
     </div>
-    <div class="screen-foot" style="justify-content:center">${soundButton()}</div>
+    <div class="screen-foot" style="justify-content:center">${soundButton()}${musicButton()}${undoButton()}</div>
   </section>`;
 }
 
@@ -2666,7 +3399,8 @@ function recordLine() {
   if (!r?.runs) return '';
   const bits = [`Runs ${r.runs}`, `Wins ${r.wins}`, `Best floor ${r.bestFloor}`];
   if (r.fastestWin != null) bits.push(`Fastest win ${clock(r.fastestWin)}`);
-  return `<p class="record">${bits.join(' · ')}</p>`;
+  const loot = Array.isArray(r.treasures) && r.treasures.length ? `<p class="treasures">Vault treasures: ${r.treasures.join(', ')}</p>` : '';
+  return `<p class="record">${bits.join(' · ')}</p>${loot}`;
 }
 
 function startRun() {
@@ -2713,6 +3447,7 @@ function render() {
   if (run.screen === 'over') {
     if (run.endedAt == null) {
       run.endedAt = Date.now();
+      if (run.won) run.haul = vaultHaul(run);
       const { record, news } = updateRecord(loadRecord(), run);
       saveRecord(record);
       run.recordNews = news;
@@ -2729,19 +3464,88 @@ function render() {
   ui.floats = undefined;
   if (keepScroll != null) { const el = app.querySelector('.screen'); if (el) el.scrollTop = keepScroll; }
   lastScreen = run.screen;
+  setMood(moodFor());
+}
+
+/** Spin the three tumblers, stop them one by one, then open the door on the haul. */
+function crackVault(btn) {
+  if (run.cracked) return;
+  btn.disabled = true;
+  btn.textContent = 'Turning the tumblers…';
+  const strips = [...app.querySelectorAll('.vault .strip')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  play('whoosh');
+  const done = strips.map((strip, i) => {
+    const cells = strip.children.length;
+    const h = strip.firstElementChild.getBoundingClientRect().height;
+    const dur = still ? 10 : 1400 + i * 700;
+    for (let k = 1; k <= 6 + i * 3; k++) setTimeout(() => play('tumbler'), (dur / (7 + i * 3)) * k);
+    return strip.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-(cells - 1) * h}px)` }],
+      { duration: dur, easing: 'cubic-bezier(.15,.6,.25,1)', fill: 'forwards' }).finished;
+  });
+  Promise.all(done).then(() => {
+    run.cracked = true;
+    play(run.haul.jackpot ? 'jackpot' : 'win');
+    const vault = app.querySelector('.vault');
+    vault.classList.add('open');
+    vault.querySelector('.haul').hidden = false;
+    btn.remove();
+    coinRain(run.haul.jackpot ? 60 : 30);
+  }, () => {});
+}
+
+/** Gold coins tumbling down the screen. */
+function coinRain(n) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  layer.className = 'fx-layer';
+  app.append(layer);
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i');
+    c.className = 'coin-drop';
+    c.style.left = `${Math.random() * 100}%`;
+    layer.append(c);
+    c.animate([{ transform: 'translateY(-40px) rotateY(0)', opacity: 1 }, { transform: `translateY(${innerHeight + 40}px) rotateY(${720 + Math.random() * 720}deg)`, opacity: .9 }],
+      { duration: 1600 + Math.random() * 1400, delay: Math.random() * 900, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' });
+  }
+  setTimeout(() => layer.remove(), 4200);
+}
+
+/** Which music fits the moment. */
+function moodFor() {
+  switch (run.screen) {
+    case 'fight': {
+      if (combat.phase !== 'player') return combat.phase === 'won' ? 'loot' : null;
+      const low = who => who.hp > 0 && who.hp <= who.maxHp * 0.3;
+      return low(combat.player) || combat.enemies.some(low) ? 'danger' : 'fight';
+    }
+    case 'loot': case 'reward': {
+      const ids = run.screen === 'loot' ? run.loot.map(c => c.id) : run.rewards;
+      return run.newTrinket || ids.some(id => cardDef(id).rarity === 'rare') ? 'mystic' : 'loot';
+    }
+    case 'over': return run.won ? 'vault' : null;
+    default: return 'map';
+  }
 }
 
 function draw() {
+  drawScreen();
+  if (ui.toast) { app.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${ui.toast}</div>`); ui.toast = null; }
+  if (ui.overlay) app.insertAdjacentHTML('beforeend', ui.overlay);
+}
+
+function drawScreen() {
   switch (run.screen) {
     case 'map':
       app.innerHTML = mapHtml(run);
       app.querySelector('.node.open, .node.here')?.scrollIntoView({ block: 'center' });
       return;
     case 'fight':
+      ui.canUndo = undoOn && combat.phase === 'player' && ui.undo?.length > 0;
       app.innerHTML = combatHtml(combat, ui, run) + (combat.phase === 'player' ? '' : fightEndHtml(combat, run));
       ui.hitEnemy = ui.hitPlayer = ui.newUid = undefined;
       return;
-    case 'loot': app.innerHTML = lootHtml(run, ui.decisions ?? []); return;
+    case 'loot': app.innerHTML = lootHtml(run, ui.decisions ?? [], ui.lootFlash); ui.lootFlash = null; return;
     case 'reward': app.innerHTML = rewardHtml(run, ui.rewardSel); return;
     case 'hideout': app.innerHTML = hideoutHtml(run, ui.upSel); return;
     case 'rumor': app.innerHTML = rumorHtml(run); return;
@@ -2755,11 +3559,20 @@ function describe(events) {
   const out = [];
   const floats = ui.floats = [];
   const sounds = ui.sounds = new Set();
+  const fx = ui.fx = [];
   for (const ev of events) {
     switch (ev.type) {
+      case 'play': {
+        const d = cardDef(ev.cardId);
+        const aims = d.effects.some(f => f.type === 'damage' || (f.type === 'status' && f.target === 'foe'));
+        fx.push({ kind: 'play', id: ev.cardId, target: ui.target, aims });
+        sounds.add(`play-${d.type}`);
+        break;
+      }
       case 'refused': out.push(ev.reason); break;
       case 'damage':
         floats.push({ to: ev.target, text: ev.amount ? `−${ev.amount}` : 'Blocked', cls: ev.amount ? 'dmg' : 'blocked' });
+        fx.push(ev.amount ? { kind: 'hit', to: ev.target, amount: ev.amount } : { kind: 'blocked', to: ev.target });
         sounds.add(ev.amount ? (ev.target === 'player' ? 'hurt' : 'hit') : 'block');
         if (ev.target === 'player') { ui.hitPlayer = true; out.push(`<span class="bad">−${ev.amount} HP</span>${ev.blocked ? ` (${ev.blocked} blocked)` : ''}`); }
         else { ui.hitEnemy = ev.target; out.push(`Hit ${combat.enemies.length > 1 ? `${combat.enemies[ev.target].name} ` : ''}for ${ev.amount}${ev.blocked ? ` (${ev.blocked} blocked)` : ''}`); }
@@ -2767,6 +3580,7 @@ function describe(events) {
       case 'enemyPlay': out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
       case 'steal':
         floats.push({ to: ev.enemy, text: ev.success ? 'Stolen!' : 'Caught!', cls: ev.success ? 'stamp good' : 'stamp bad' });
+        fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId });
         sounds.add(ev.success ? 'steal' : 'caught');
         out.push(ev.success
           ? `<span class="good">Stole ${cardDef(ev.cardId).name}!</span> (rolled ${ev.roll}, needed under ${ev.chance})`
@@ -2775,6 +3589,7 @@ function describe(events) {
       case 'caught': ui.hitPlayer = true; floats.push({ to: 'player', text: `−${ev.damage}`, cls: 'dmg' }); out.push(`<span class="bad">−${ev.damage} HP</span>, it’s on alert.`); break;
       case 'fumble': out.push('That was its next move: it loses its turn.'); break;
       case 'status': {
+        fx.push({ kind: 'status', to: ev.target, status: ev.status });
         const who = ev.target === 'player' ? 'You are' : `${combat.enemies[ev.target].name} is`;
         out.push(`${who} ${ev.status === 'bleed' ? 'bleeding' : ev.status} (${ev.amount}).`);
         break;
@@ -2786,22 +3601,29 @@ function describe(events) {
         break;
       case 'phase': floats.push({ to: ev.enemy, text: `Phase ${combat.enemies[ev.enemy].phase + 1}!`, cls: 'stamp bad' }); sounds.add('caught'); out.push(`<span class="bad">${ev.text}</span> New pocket, alert cleared.`); break;
       case 'trinket': out.push(`<span class="good">${trinketDef(ev.id).name}!</span>`); break;
-      case 'hidden': out.push('You slip into the shadows.'); break;
+      case 'hidden': fx.push({ kind: 'status', to: 'player', status: 'hidden' }); out.push('You slip into the shadows.'); break;
       case 'hiddenDodge': out.push('Hidden — the blow only grazes you.'); break;
       case 'block':
         if (ev.amount) floats.push({ to: ev.target, text: `+${ev.amount}`, cls: 'shield' });
         sounds.add('block');
         break;
-      case 'defeated': sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
+      case 'defeated': fx.push({ kind: 'defeated', enemy: ev.enemy }); sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
       case 'newTurn': out.push('Your turn.'); break;
     }
   }
   return out.join(' ');
 }
 
-function apply(result) {
+/** kind: 'play' may be undone (if it showed no new cards); anything else clears the undo list. */
+function apply(result, kind) {
+  const prev = combat;
   const before = new Set(combat.hand.map(c => c.uid));
   combat = result.state;
+  const refusedOnly = result.events.every(e => e.type === 'refused');
+  if (!refusedOnly) {
+    if (kind === 'play' && !revealsCards(prev, combat)) ui.undo = [...(ui.undo ?? []), { combat: prev, target: ui.target }];
+    else ui.undo = [];
+  }
   ui.sel = null;
   if (!(combat.enemies[ui.target]?.hp > 0)) ui.target = firstAlive(combat);
   ui.log = describe(result.events);
@@ -2809,15 +3631,17 @@ function apply(result) {
     ui.newUid = combat.hand.find(c => !before.has(c.uid))?.uid;
   }
   render();
+  runFx(app, ui.fx);
+  ui.fx = null;
   // Loudest first: a fight's events can hold several; play at most two.
-  const order = ['caught', 'steal', 'hurt', 'down', 'hit', 'block'];
+  const order = ['caught', 'steal', 'play-strike', 'play-guard', 'play-trick', 'play-loot', 'hurt', 'down', 'hit', 'block'];
   order.filter(n => ui.sounds?.has(n)).slice(0, 2).forEach((n, k) => setTimeout(() => play(n), k * 140));
 }
 
 // iOS allows audio only after a tap.
 // iOS counts only touchend / click (not a touch pointerdown) as a gesture that may start
 // audio, so try on all three; unlockAudio is safe to call again.
-for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, unlockAudio, { capture: true, passive: true });
+for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { unlockAudio(); resumeMusic(); }, { capture: true, passive: true });
 
 app.addEventListener('click', ev => {
   const el = ev.target.closest('[data-action]');
@@ -2829,7 +3653,9 @@ app.addEventListener('click', ev => {
   const index = Number(el.dataset.index);
   switch (action) {
     case 'mute': toggleMute(); return run ? render() : showTitle();
+    case 'music': toggleMusic(); return run ? render() : showTitle();
     case 'new-run': return startRun();
+    case 'crack': return crackVault(el);
     case 'continue': return continueRun();
     // --- map and nodes ---
     case 'node':
@@ -2851,36 +3677,79 @@ app.addEventListener('click', ev => {
     }
     case 'fence-do': {
       const { kind, index: i } = ui.fenceSel ?? {};
+      const was = run;
       if (kind === 'card') run = buyCard(run, i);
       else if (kind === 'trinket') run = buyTrinket(run, i);
       else if (kind === 'deck') run = ui.fenceMode === 'remove' ? removeCard(run, i) : sellCard(run, i);
+      if (run !== was) { play(kind === 'deck' ? (ui.fenceMode === 'remove' ? 'whoosh' : 'sell') : 'buy'); lastGold = run.gold; }
       ui.fenceSel = null;
       return render();
     }
     case 'fence-leave': run = leaveFence(run); ui = {}; return render();
-    case 'rest': run = rest(run); return render();
+    case 'rest': run = rest(run); play('heal'); ui.toast = 'You sleep, and patch yourself up.'; return render();
     case 'pick-up': ui.upSel = ui.upSel === index ? null : index; return render();
-    case 'upgrade': run = hideoutUpgrade(run, ui.upSel); ui.upSel = null; return render();
+    case 'upgrade': {
+      const id = run.deck[ui.upSel];
+      run = hideoutUpgrade(run, ui.upSel);
+      ui.upSel = null;
+      play('upgrade');
+      if (run.screen === 'map' && id) ui.toast = `${cardDef(`${id}+`).name} is ready.`;
+      return render();
+    }
     // --- fight ---
     case 'hand':
-      if (ui.sel?.kind === 'hand' && ui.sel.index === index) return apply(playCard(combat, index, ui.target));
+      if (ui.sel?.kind === 'hand' && ui.sel.index === index) return apply(playCard(combat, index, ui.target), 'play');
       ui.sel = { kind: 'hand', index }; return render();
     case 'pocket': {
       const enemy = Number(el.dataset.enemy);
-      if (ui.sel?.kind === 'pocket' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index));
+      if (ui.sel?.kind === 'pocket' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index), 'steal');
       ui.sel = { kind: 'pocket', enemy, index }; return render();
     }
-    case 'play': return ui.sel?.kind === 'hand' ? apply(playCard(combat, ui.sel.index, ui.target)) : undefined;
+    case 'play': return ui.sel?.kind === 'hand' ? apply(playCard(combat, ui.sel.index, ui.target), 'play') : undefined;
+    case 'undo': {
+      const last = ui.undo?.pop();
+      if (!last || combat.phase !== 'player') return;
+      combat = last.combat;
+      ui.target = last.target;
+      ui.sel = null;
+      ui.log = 'Taken back. Try something else.';
+      play('tap');
+      return render();
+    }
+    case 'toggle-undo':
+      undoOn = !undoOn;
+      try { localStorage.setItem(UNDO_KEY, undoOn ? '1' : '0'); } catch { /* ignore */ }
+      return run ? render() : showTitle();
+    case 'explain': ui.sel = { kind: 'explain', kw: el.dataset.kw }; return render();
+    case 'piles':
+      ui.overlay = run.screen === 'fight' ? pilesOverlay('Your cards', [
+        { title: 'Draw pile (shuffled, order hidden)', ids: combat.draw.map(c => c.id) },
+        { title: 'Discard pile', ids: combat.discard.map(c => c.id) },
+        { title: 'Whole deck this fight', ids: [...combat.draw, ...combat.hand, ...combat.discard].map(c => c.id) },
+      ]) : pilesOverlay('Your deck', [{ title: 'Deck', ids: run.deck }]);
+      return render();
+    case 'help': ui.overlay = helpOverlay(); return render();
+    case 'close-overlay': ui.overlay = null; return render();
+    case 'secret-upgrade': {
+      run = hideoutSecret(run);
+      play('secret');
+      const got = run.hideout?.secret ?? [];
+      ui.toast = got.length ? `Secret upgrade: ${got.map(id => cardDef(id).name).join(' and ')}.` : 'Nothing left to upgrade.';
+      return render();
+    }
+    case 'hideout-leave': run = leaveHideout(run); return render();
     case 'target': ui.target = Number(el.dataset.enemy); return render();
-    case 'steal': return ui.sel?.kind === 'pocket' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index)) : undefined;
-    case 'end': return apply(endTurn(combat));
+    case 'steal': return ui.sel?.kind === 'pocket' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index), 'steal') : undefined;
+    case 'end': return apply(endTurn(combat), 'end');
     case 'finish':
       run = finishFight(run, combat);
       ui = { decisions: run.loot.map(() => 'keep'), rewardSel: null };
       return render();
     // --- loot ---
     case 'keep': case 'fence':
-      ui.decisions[index] = action; return render();
+      ui.decisions[index] = action; ui.lootFlash = index;
+      play(action === 'fence' ? 'sell' : 'keep');
+      return render();
     case 'loot-done':
       run = resolveLoot(run, ui.decisions); return render();
     // --- reward ---
