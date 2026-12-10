@@ -146,7 +146,7 @@ button.foe-head {
 .card.compact {
   min-height: 44px; padding: 4px 6px 4px 32px; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: center;
 }
-.card.compact .tx { display: none; }
+.card.compact .tx { font-size: 12px; line-height: 1.15; }
 .card.compact .cost { top: 50%; left: 4px; transform: translateY(-50%); }
 .card.compact .nm { font-size: 13px; }
 .card.compact.is-intent::after { top: -8px; }
@@ -1149,7 +1149,8 @@ function intentDamage(state, enemyIndex, hidden = state.player.hidden) {
     for (let h = 0; h < (fx.hits ?? 1); h++) {
       let dmg = Math.floor(fx.amount * (e.power ?? 1));
       if (e.statuses.weak > 0) dmg *= WEAK_MULT;
-      if (state.player.statuses.exposed > 0) dmg *= EXPOSED_MULT;
+      // Wren's statuses drop by 1 at the end of her turn, before enemies act.
+      if (state.player.statuses.exposed > 1) dmg *= EXPOSED_MULT;
       if (hidden) { dmg *= HIDDEN_MULT; hidden = false; }
       total += Math.floor(dmg);
     }
@@ -2127,7 +2128,7 @@ function combatHtml(s, ui, run) {
   let hiddenLeft = p.hidden;
   const foes = s.enemies.map((e, i) => {
     const html = enemyHtml(s, e, i, ui, { duo, hiddenLeft, targeted: many && ui.target === i });
-    if (e.hp > 0 && intentCard(e).effects.some(f => f.type === 'damage')) hiddenLeft = false;
+    if (e.hp > 0 && !e.fumbled && intentCard(e).effects.some(f => f.type === 'damage')) hiddenLeft = false;
     return html;
   }).join('');
   return `<div class="combat">
@@ -2869,9 +2870,9 @@ app.addEventListener('click', ev => {
       if (ui.sel?.kind === 'pocket' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index));
       ui.sel = { kind: 'pocket', enemy, index }; return render();
     }
-    case 'play': return apply(playCard(combat, ui.sel.index, ui.target));
+    case 'play': return ui.sel?.kind === 'hand' ? apply(playCard(combat, ui.sel.index, ui.target)) : undefined;
     case 'target': ui.target = Number(el.dataset.enemy); return render();
-    case 'steal': return apply(pickpocket(combat, ui.sel.enemy, ui.sel.index));
+    case 'steal': return ui.sel?.kind === 'pocket' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index)) : undefined;
     case 'end': return apply(endTurn(combat));
     case 'finish':
       run = finishFight(run, combat);
