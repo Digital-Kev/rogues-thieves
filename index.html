@@ -635,6 +635,22 @@ button.foe-head {
 .fx-blade { width: 130vmax; height: clamp(22px, 4vmin, 42px); }
 .fx-blade.enemy { height: clamp(26px, 4.6vmin, 48px); }
 
+/* ---------- Caught alarm and knockouts ---------- */
+.fx-beam {
+  position: fixed; top: -6vh; width: 44vmax; height: 150vh; transform-origin: 50% 0;
+  background: linear-gradient(180deg, #fff1ecee, #ff8a7a77 40%, transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); mix-blend-mode: screen; filter: blur(2px);
+}
+.fx-beam.l { left: calc(12% - 22vmax); }
+.fx-beam.r { left: calc(88% - 22vmax); }
+.fx-portrait { position: fixed; width: clamp(150px, 42vmin, 360px); aspect-ratio: 1; filter: drop-shadow(0 0 30px #e7b94a); }
+.fx-portrait svg { width: 100%; height: 100%; display: block; }
+.fx-cross {
+  position: fixed; width: clamp(200px, 56vmin, 480px); height: clamp(18px, 3.6vmin, 34px); border-radius: 40%;
+  background: linear-gradient(90deg, transparent, #ff3b2b 12%, #ffd0c8 50%, #ff3b2b 88%, transparent);
+  box-shadow: 0 0 22px #ff2b1f, 0 0 60px #ff2b1f88;
+}
+
 </style>
 </head>
 <body>
@@ -3525,7 +3541,8 @@ const HANDLERS = {
     if (!fx.success) {
       setTimeout(() => shake(foe, 0, 12), delay);
       flashClass(app.querySelector('.combat'), 'fx-caught', 650, delay);
-      burst(app, foe, 'red', { delay, count: 12 });
+      burst(app, foe, 'red', { delay, count: 16 });
+      alarm(app, delay);
       return delay + 200;
     }
     const dest = app.querySelector('.hand .card.new') ?? app.querySelector('.hand');
@@ -3558,7 +3575,8 @@ const HANDLERS = {
   defeated(app, fx, delay) {
     const el = foeEl(app, fx.enemy);
     burst(app, el, 'gold', { delay: delay + 150, count: 30 });
-    quake(app, delay + 100, 8);
+    quake(app, delay + 100, 10);
+    knockout(app, el, delay + 150);
     return delay;
   },
 };
@@ -3622,6 +3640,66 @@ function lunge(fromEl, toEl, delay) {
     { transform: `translate(${dx}px, ${dy}px) scale(1.04)`, offset: 0.6 },
     { transform: 'none' },
   ], { duration: 420, delay, easing: 'ease-in-out' });
+}
+
+/** Caught: red alarm strobes and two searchlights sweep the whole screen. */
+function alarm(app, delay) {
+  wash(app, 'red', delay, 380);
+  wash(app, 'red', delay + 420, 380);
+  if (reduced()) return;
+  for (const side of ['l', 'r']) {
+    const b = document.createElement('div');
+    b.className = `fx-beam ${side}`;
+    layer(app).append(b);
+    const sw = side === 'l' ? [-38, 30, -10] : [38, -30, 10];
+    b.animate([
+      { transform: `rotate(${sw[0]}deg)`, opacity: 0 },
+      { transform: `rotate(${sw[1]}deg)`, opacity: 1, offset: 0.45 },
+      { transform: `rotate(${sw[2]}deg)`, opacity: 0 },
+    ], { duration: 1100, delay, easing: 'ease-in-out', fill: 'both' }).finished.then(() => b.remove(), () => b.remove());
+  }
+}
+
+/** An enemy goes down: its portrait leaps to the middle of the screen, swells, gets a red
+ *  cross slashed over it and bursts into gold. */
+function knockout(app, el, delay) {
+  const art = el?.querySelector('.portrait svg');
+  if (!art) return;
+  wash(app, 'gold', delay + 250, 900);
+  if (reduced()) return;
+  const a = centre(el.querySelector('.portrait'));
+  const mid = { x: innerWidth / 2, y: innerHeight / 2 };
+  const p = document.createElement('div');
+  p.className = 'fx-portrait';
+  p.append(art.cloneNode(true));
+  p.style.left = `${mid.x}px`;
+  p.style.top = `${mid.y}px`;
+  layer(app).append(p);
+  const dx = a.x - mid.x, dy = a.y - mid.y;
+  p.animate([
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`, opacity: 0, filter: 'brightness(1)' },
+    { transform: 'translate(-50%,-50%) scale(1.15) rotate(-4deg)', opacity: 1, offset: 0.25, filter: 'brightness(1)' },
+    { transform: 'translate(-50%,-50%) scale(1) rotate(3deg)', opacity: 1, offset: 0.55, filter: 'brightness(.6) grayscale(.6)' },
+    { transform: 'translate(-50%,-50%) scale(1.5) rotate(18deg)', opacity: 0, filter: 'brightness(2) grayscale(1)' },
+  ], { duration: 1300, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).finished.then(() => p.remove(), () => p.remove());
+  // The cross: two red slashes stamped over the face.
+  [-45, 45].forEach((deg, k) => {
+    const x = document.createElement('div');
+    x.className = 'fx-cross';
+    x.style.left = `${mid.x}px`;
+    x.style.top = `${mid.y}px`;
+    layer(app).append(x);
+    const t = `translate(-50%,-50%) rotate(${deg}deg)`;
+    x.animate([
+      { transform: t, clipPath: 'inset(0 100% 0 0)', opacity: 1 },
+      { transform: t, clipPath: 'inset(0 0 0 0)', opacity: 1, offset: 0.25 },
+      { transform: t, clipPath: 'inset(0 0 0 0)', opacity: 1, offset: 0.6 },
+      { transform: `${t} scale(1.3)`, clipPath: 'inset(0 0 0 0)', opacity: 0 },
+    ], { duration: 900, delay: delay + 420 + k * 130, easing: 'ease-out', fill: 'both' }).finished.then(() => x.remove(), () => x.remove());
+  });
+  rays(app, mid, delay + 700);
+  burst(app, { getBoundingClientRect: () => ({ left: mid.x - 120, top: mid.y - 120, width: 240, height: 240 }) }, 'gold', { delay: delay + 900, count: 36 });
+  quake(app, delay + 470, 12);
 }
 
 /** A big glowing shield that swells over Wren. */
