@@ -702,6 +702,27 @@ button.foe-head {
 .pack h4 { margin: 8px 0 0; font-size: 14px; color: var(--lamp); }
 .fx-mat { position: fixed; font-size: 40px; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 12px #e7b94acc); }
 
+/* ---------- M9: caves and treasures ---------- */
+.node.k-crack { background: #3a3430; box-shadow: inset 0 0 0 2px #8a7a6a; }
+.node.k-cave { background: #2b2433; }
+.node.k-vein { background: #2f3a2b; }
+.node.k-cache { background: #3f3420; }
+.node.k-chest { background: #4a3520; }
+.node.in-cave { min-width: 64px; box-shadow: inset 0 0 0 2px #b48cff88; }
+.node.in-cave.open { box-shadow: 0 0 0 3px #b48cff, 0 0 18px #b48cff88; }
+.map-lines line.cave-line { stroke: #b48cff66; }
+.map-lines line.cave-line.lit { stroke: #b48cff; }
+.treasure {
+  display: grid; justify-items: center; gap: 6px; text-align: center;
+  margin: 12px auto; padding: 18px 16px; max-width: 420px; border-radius: 16px;
+  background: radial-gradient(circle at 50% 30%, #e7b94a22, #0005 70%); box-shadow: inset 0 0 0 2px #e7b94a55;
+}
+.treasure .t-icon { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 16px #e7b94a99); }
+.treasure b { font-size: 22px; color: var(--lamp); }
+.treasure .t-text { color: var(--ink); max-width: 34ch; }
+.treasure.recipe { box-shadow: inset 0 0 0 2px #c08a4a88; }
+.find-screen .screen-foot { justify-content: center; gap: 10px; flex-wrap: wrap; }
+
 </style>
 </head>
 <body>
@@ -895,7 +916,19 @@ const RECIPES = {
   torch: { name: 'Torch', cost: { cloth: 1, powder: 1 }, makes: { item: 'torch' } },
   lockpick: { name: 'Lockpick', cost: { iron: 1 }, makes: { item: 'lockpick' } },
   smoke_bomb: { name: 'Smoke Bomb', cost: { cloth: 2, powder: 1 }, makes: { card: 'smoke_bomb' } },
+  // Found in caves, caches and chests (spec §12.3). They make crafted-only cards.
+  caltrops: { name: 'Caltrops', cost: { iron: 2 }, makes: { card: 'caltrops' } },
+  grappling_hook: { name: 'Grappling Hook', cost: { iron: 1, hide: 1, cloth: 1 }, makes: { card: 'grappling_hook' } },
+  poisoned_blade: { name: 'Poisoned Blade', cost: { iron: 1, powder: 1 }, makes: { card: 'poisoned_blade' } },
+  flash_powder: { name: 'Flash Powder', cost: { powder: 2 }, makes: { card: 'flash_powder' } },
+  leather_armor: { name: 'Leather Armour', cost: { hide: 2 }, makes: { card: 'leather_armor' } },
+  jeweled_dagger: { name: 'Jewelled Dagger', cost: { iron: 1, gem: 1 }, makes: { card: 'jeweled_dagger' } },
+  decoy: { name: 'Decoy', cost: { cloth: 2, hide: 1 }, makes: { card: 'decoy' } },
+  iron_knuckles: { name: 'Iron Knuckles', cost: { iron: 2, hide: 1 }, makes: { card: 'iron_knuckles' } },
 };
+
+/** Recipes you can find (everything you don't start with). */
+const FOUND_RECIPES = Object.keys(RECIPES).filter(id => !['torch', 'lockpick', 'smoke_bomb'].includes(id));
 
 /** Every thief knows these from the start. */
 const STARTING_RECIPES = ['torch', 'lockpick', 'smoke_bomb'];
@@ -924,7 +957,7 @@ const MODS = {
   },
 };
 
-__done("src/data/crafting.js", { ITEMS, RECIPES, STARTING_RECIPES, MODS });
+__done("src/data/crafting.js", { ITEMS, RECIPES, FOUND_RECIPES, STARTING_RECIPES, MODS });
 })();
 
 // ---- src/data/cards.js
@@ -1242,6 +1275,60 @@ function parseCardId(id) {
 
 const joinId = ({ base, up, mod }) => `${base}${up ? '+' : ''}${mod ? `@${mod}` : ''}`;
 
+// Crafted cards (spec §12.3): only made at a Workbench, never offered as rewards or sold.
+Object.assign(CARDS, {
+  caltrops: {
+    name: 'Caltrops', type: 'guard', cost: 1, rarity: 'crafted',
+    text: 'Gain 4 Block. Apply Bleed 3.',
+    effects: [{ type: 'block', amount: 4 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  grappling_hook: {
+    name: 'Grappling Hook', type: 'trick', cost: 0, rarity: 'crafted',
+    text: 'Draw 1 card. You may steal one more time this turn.',
+    effects: [{ type: 'draw', amount: 1 }, { type: 'steals', amount: 1 }],
+  },
+  poisoned_blade: {
+    name: 'Poisoned Blade', type: 'strike', cost: 1, rarity: 'crafted',
+    text: 'Deal 5 damage. Apply Bleed 4 and Weak 1.',
+    effects: [{ type: 'damage', amount: 5 }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  flash_powder: {
+    name: 'Flash Powder', type: 'trick', cost: 1, rarity: 'crafted',
+    text: 'Apply Exposed 2 and Weak 2. Your next steal gets +15%.',
+    effects: [{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }, { type: 'status', status: 'weak', amount: 2, target: 'foe' }, { type: 'sleight', amount: 15 }],
+  },
+  leather_armor: {
+    name: 'Leather Armour', type: 'guard', cost: 2, rarity: 'crafted',
+    text: 'Gain 15 Block.',
+    effects: [{ type: 'block', amount: 15 }],
+  },
+  jeweled_dagger: {
+    name: 'Jewelled Dagger', type: 'strike', cost: 1, rarity: 'crafted',
+    text: 'Deal 10 damage. Your next steal gets +20%.',
+    effects: [{ type: 'damage', amount: 10 }, { type: 'sleight', amount: 20 }],
+  },
+  decoy: {
+    name: 'Decoy', type: 'guard', cost: 1, rarity: 'crafted',
+    text: 'Gain 6 Block. Become Hidden.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'hidden', amount: 1 }],
+  },
+  iron_knuckles: {
+    name: 'Iron Knuckles', type: 'strike', cost: 1, rarity: 'crafted',
+    text: 'Deal 5 damage twice.',
+    effects: [{ type: 'damage', amount: 5, hits: 2 }],
+  },
+});
+Object.assign(UPGRADES, {
+  caltrops: { text: 'Gain 6 Block. Apply Bleed 5.', effects: [blk(6), st('bleed', 5)] },
+  grappling_hook: { text: 'Draw 2 cards. You may steal one more time this turn.', effects: [draw(2), { type: 'steals', amount: 1 }] },
+  poisoned_blade: { text: 'Deal 7 damage. Apply Bleed 6 and Weak 1.', effects: [dmg(7), st('bleed', 6), st('weak', 1)] },
+  flash_powder: { text: 'Apply Exposed 3 and Weak 3. Your next steal gets +20%.', effects: [st('exposed', 3), st('weak', 3), sleight(20)] },
+  leather_armor: { text: 'Gain 20 Block.', effects: [blk(20)] },
+  jeweled_dagger: { text: 'Deal 14 damage. Your next steal gets +25%.', effects: [dmg(14), sleight(25)] },
+  decoy: { text: 'Gain 9 Block. Become Hidden.', effects: [blk(9), hidden] },
+  iron_knuckles: { text: 'Deal 7 damage twice.', effects: [dmg(7, 2)] },
+});
+
 const isUpgraded = id => parseCardId(id).up;
 /** The upgraded id, keeping any mod. */
 const upgradeId = id => joinId({ ...parseCardId(id), up: true });
@@ -1443,7 +1530,7 @@ const TRINKETS = {
     caughtReduce: 2,
   },
   lockpick_set: {
-    name: 'Lockpick Set', rarity: 'uncommon', text: 'After a successful steal, draw 1 card.',
+    name: 'Lockpick Set', rarity: 'uncommon', text: 'After a successful steal, draw 1 card. Opens locked chests for free.', opensChests: true,
     onSteal: [{ type: 'draw', amount: 1 }],
   },
   spiked_bracer: {
@@ -1526,7 +1613,7 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic' }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0 }) {
   const state = {
     handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
     rng: createRng(seed),
@@ -1561,10 +1648,12 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
   state.enemies.forEach((e, i) => {
     const st = enemyDef(enemyIds[i]).stash;
     e.stash = [];
-    for (const chance of st?.chance ?? []) {
+    // Cave fights (spec §12.4) add one sure material.
+    for (const chance of [...(st?.chance ?? []), ...(caveFight && st ? [1] : [])]) {
       if (nextFloat(stashRng) < chance) e.stash.push({ uid: `m${state.nextUid++}`, mat: st.from[nextInt(stashRng, st.from.length)] });
     }
   });
+  if (mapChance && state.enemies[0] && nextFloat(stashRng) < mapChance) state.enemies[0].stash.push({ uid: `m${state.nextUid++}`, mat: 'cave_map' });
   drawCards(state, HAND_SIZE);
   for (const id of trinkets) {
     const fx = trinketDef(id).combatStart;
@@ -1728,9 +1817,12 @@ const MATERIALS = {
   powder: { name: 'Powder', icon: '💥', guard: 0, text: 'Black powder in a twist of paper. Handle gently.' },
   hide: { name: 'Hide', icon: '🐾', guard: 0, text: 'Tough leather. For grips and straps.' },
   gem: { name: 'Gem', icon: '💎', guard: 15, text: 'Rare and well hidden. Worth the trouble.' },
+  // Not a material: a stash find that reveals a hidden cave when the fight is won (spec §12.4).
+  cave_map: { name: 'Cave map', icon: '🗺️', guard: 20, notMaterial: true, text: 'A scrawled map to a hidden cave. Steal it and the cave appears on your map.' },
 };
 
-const MATERIAL_IDS = Object.keys(MATERIALS);
+/** Real materials (for crafting and the pack), without stash-only finds like the cave map. */
+const MATERIAL_IDS = Object.keys(MATERIALS).filter(id => !MATERIALS[id].notMaterial);
 
 function materialDef(id) {
   const def = MATERIALS[id];
@@ -1868,6 +1960,8 @@ __done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, CAUGHT_DAMAGE, STEAL_C
 // Map generation (spec §3.1–3.2). A map is plain data:
 //   { nodes: [{ id, floor, col, cols, kind, next: [ids on floor + 1] }] }
 // col is the node's position on its floor (0 = left), cols the number of nodes there.
+// Caves (spec §12.4): map.caves lists hidden side paths. Cave nodes carry `cave` (their cave's
+// index) and sit in a lane right of the main map; they can't be reached until revealed.
 let nextInt, nextFloat; __imp("src/core/rng.js", m => ({ nextInt, nextFloat } = m));
 const FLOORS = 15;
 const MAX_FENCES = 2;
@@ -1897,7 +1991,46 @@ function generateMap(rng) {
     floors.push(row);
   }
   for (let f = 0; f < FLOORS - 1; f++) link(rng, floors[f], floors[f + 1]);
-  return { nodes: floors.flat() };
+  let after = 0;
+  const caves = CAVES.map((spec, i) => {
+    const c = addCave(rng, floors, spec, i, after);
+    after = c.exitFloor;
+    return c;
+  });
+  return { nodes: [...floors.flat(), ...caves.flatMap(c => c.added)], caves: caves.map(c => c.cave) };
+}
+
+/** Where each cave's entrance can be, how long it runs, and whether a cracked wall marks it. */
+const CAVES = [
+  { from: 3, to: 5, lengths: [2, 3], crack: true },
+  { from: 7, to: 9, lengths: [3, 4], crack: false },
+];
+/** What the stops inside a cave are, by length. */
+const CAVE_LAYOUTS = {
+  2: [['cave', 'cache'], ['vein', 'chest']],
+  3: [['cave', 'vein', 'chest'], ['vein', 'cave', 'cache']],
+  4: [['vein', 'cave', 'cache', 'chest'], ['cave', 'vein', 'cave', 'chest']],
+};
+const LAST_CAVE_EXIT = 13;
+const CAVE_KINDS = ['cave', 'vein', 'cache', 'chest'];
+
+/** A hidden side path from the rightmost node of a floor, rejoining the rightmost node further up. */
+function addCave(rng, floors, spec, index, after) {
+  const from = Math.max(spec.from, after);
+  const floor = from + nextInt(rng, Math.max(1, spec.to - from + 1));
+  // Caves rejoin by floor 13, so the Hideouts on floor 14 stay the last stop before the Vault.
+  const length = Math.min(spec.lengths[nextInt(rng, spec.lengths.length)], LAST_CAVE_EXIT - floor - 1);
+  const layouts = CAVE_LAYOUTS[length];
+  const kinds = layouts[nextInt(rng, layouts.length)];
+  const entrance = floors[floor - 1].at(-1);
+  const exit = floors[floor + length].at(-1);
+  if (spec.crack) entrance.kind = 'crack';
+  const added = kinds.map((kind, k) => ({
+    id: `c${index}s${k}`, floor: floor + 1 + k, col: 99, cols: 1, kind, cave: index, next: [],
+  }));
+  added.forEach((n, k) => { n.next = [k + 1 < added.length ? added[k + 1].id : exit.id]; });
+  entrance.next = [...entrance.next, added[0].id].sort();
+  return { added, exitFloor: floor + length + 1, cave: { entrance: entrance.id, exit: exit.id, nodes: added.map(n => n.id), revealed: false, crack: spec.crack } };
 }
 
 function pickKind(rng, floor, fences, benches) {
@@ -1946,14 +2079,20 @@ function link(rng, lower, upper) {
 /** Node ids the player may move to: floor 1 at the start, otherwise the current node's links. */
 function reachableNodes(map, atId) {
   if (atId == null) return map.nodes.filter(n => n.floor === 1).map(n => n.id);
-  return map.nodes.find(n => n.id === atId)?.next ?? [];
+  return (map.nodes.find(n => n.id === atId)?.next ?? []).filter(id => !isHidden(map, id));
+}
+
+/** Is this node in a cave that hasn't been revealed yet? */
+function isHidden(map, id) {
+  const n = nodeById(map, id);
+  return n?.cave != null && !map.caves?.[n.cave]?.revealed;
 }
 
 function nodeById(map, id) {
   return map.nodes.find(n => n.id === id);
 }
 
-__done("src/core/map.js", { FLOORS, MAX_FENCES, MAX_BENCHES, BENCHES_FROM_FLOOR, MARKS_FROM_FLOOR, HIDEOUTS_FROM_FLOOR, generateMap, reachableNodes, nodeById });
+__done("src/core/map.js", { FLOORS, MAX_FENCES, MAX_BENCHES, BENCHES_FROM_FLOOR, MARKS_FROM_FLOOR, HIDEOUTS_FROM_FLOOR, generateMap, CAVE_KINDS, reachableNodes, isHidden, nodeById });
 })();
 
 // ---- src/core/fence.js
@@ -2038,6 +2177,165 @@ function leaveFence(run) {
 __done("src/core/fence.js", { CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP, MIN_DECK, stockFence, removeCost, buyCard, buyTrinket, removeCard, canSell, sellCard, leaveFence });
 })();
 
+// ---- src/data/treasures.js
+(() => {
+// Treasures (spec §12.5): 12 in four sets of three. Sell one for `value` gold when you find
+// it, or carry it home to the Trophy Wall. Completing a set unlocks something (the Den, M10).
+
+const TREASURE_SETS = {
+  crown_jewels: { name: 'Crown Jewels', unlocks: 'Heat levels 6–10' },
+  guild_seals: { name: 'Guild Seals', unlocks: 'a Den room upgrade' },
+  old_coins: { name: 'Old Coins', unlocks: 'a new Trinket in the pool' },
+  saints_relics: { name: 'Saints’ Relics', unlocks: 'a secret recipe' },
+};
+
+const TREASURES = {
+  crown_ring: { set: 'crown_jewels', name: 'The Coronation Ring', icon: '💍', value: 120, text: 'Last worn by a king who lost his head, and then his ring.' },
+  crown_sceptre: { set: 'crown_jewels', name: 'The Sceptre Head', icon: '🔱', value: 120, text: 'The rest of the sceptre is still in the palace. Probably.' },
+  crown_diadem: { set: 'crown_jewels', name: 'The Pearl Diadem', icon: '👑', value: 120, text: 'The Magistrate kept it in a drawer marked “Evidence”.' },
+  guild_seal_1: { set: 'guild_seals', name: 'Seal of the Locksmiths', icon: '🔏', value: 60, text: 'Stamp a letter with it and doors open.' },
+  guild_seal_2: { set: 'guild_seals', name: 'Seal of the Fences', icon: '⚖️', value: 60, text: 'Proof you paid your cut. Nobody checks the date.' },
+  guild_seal_3: { set: 'guild_seals', name: 'Seal of the Shadows', icon: '🌑', value: 60, text: 'The Guildmaster’s own. He’ll want it back.' },
+  old_coin_1: { set: 'old_coins', name: 'Drowned Crown', icon: '🪙', value: 40, text: 'A coin from the old harbour, green with sea salt.' },
+  old_coin_2: { set: 'old_coins', name: 'Forger’s Mark', icon: '🪙', value: 40, text: 'A fake so good the mint bought it back.' },
+  old_coin_3: { set: 'old_coins', name: 'Plague Penny', icon: '🪙', value: 40, text: 'Nobody would touch it for a hundred years. Now you have.' },
+  relic_bone: { set: 'saints_relics', name: 'Saint Vell’s Knucklebone', icon: '🦴', value: 80, text: 'The city is named after her. Her finger is named after nobody.' },
+  relic_lamp: { set: 'saints_relics', name: 'The Undying Lamp', icon: '🪔', value: 80, text: 'It has burned in the dark for three hundred years without oil.' },
+  relic_bell: { set: 'saints_relics', name: 'The Silent Bell', icon: '🔔', value: 80, text: 'It rang once, they say, the night the river turned.' },
+};
+
+function treasureDef(id) {
+  const def = TREASURES[id];
+  if (!def) throw new Error(`Unknown treasure: ${id}`);
+  return def;
+}
+
+__done("src/data/treasures.js", { TREASURE_SETS, TREASURES, treasureDef });
+})();
+
+// ---- src/core/cave.js
+(() => {
+// Caves and treasures (spec §12.4–12.5). Same rules as run.js: plain data in, a new run out,
+// inputs never mutated, a refused action returns the same run, randomness from run.rng.
+let nextInt, nextFloat; __imp("src/core/rng.js", m => ({ nextInt, nextFloat } = m));
+let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
+let TREASURES, treasureDef; __imp("src/data/treasures.js", m => ({ TREASURES, treasureDef } = m));
+let FOUND_RECIPES; __imp("src/data/crafting.js", m => ({ FOUND_RECIPES } = m));
+let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
+/** Materials a vein can hold (gems are rarer). */
+const VEIN_MATS = ['cloth', 'iron', 'powder', 'hide'];
+const VEIN_GEM_CHANCE = 0.15;
+/** A chest's gold, and what else it may hold. */
+const CHEST_GOLD = [30, 60];
+/** Caves at or above this floor count as deep: their caches can hold Crown Jewels. */
+const DEEP_FLOOR = 8;
+
+/**
+ * Reveal the first hidden cave whose entrance is ahead of the run (or at its floor).
+ * Sets lastReveal to the cave's index, or −1 if none was left.
+ */
+function revealCave(run, index = null) {
+  const r = structuredClone(run);
+  const caves = r.map.caves ?? [];
+  const i = index ?? caves.findIndex(c => !c.revealed && nodeById(r.map, c.entrance).floor >= (r.floor ?? 0));
+  r.lastReveal = i >= 0 && !caves[i].revealed ? i : -1;
+  if (r.lastReveal >= 0) caves[i].revealed = true;
+  return r;
+}
+
+/** At a cracked wall: burn a Torch to open the cave behind it. */
+function useTorch(run) {
+  if (run.screen !== 'crack' || !(run.items?.torch > 0)) return run;
+  const i = (run.map.caves ?? []).findIndex(c => c.entrance === run.at);
+  if (i < 0) return run;
+  const r = revealCave(run, i);
+  r.items = { ...r.items, torch: r.items.torch - 1 };
+  r.screen = 'map';
+  return r;
+}
+
+/** Roll what a vein, cache or chest holds. Mutates the (cloned) run; called by chooseNode. */
+function startFind(r, node) {
+  if (node.kind === 'vein') {
+    const gem = nextFloat(r.rng) < VEIN_GEM_CHANCE;
+    r.find = { kind: 'vein', mat: gem ? 'gem' : VEIN_MATS[nextInt(r.rng, VEIN_MATS.length)], n: gem ? 2 : 2 + nextInt(r.rng, 2) };
+  } else if (node.kind === 'cache') {
+    const recipe = unknownRecipe(r);
+    const sets = node.floor >= DEEP_FLOOR ? ['old_coins', 'saints_relics', 'crown_jewels'] : ['old_coins', 'old_coins', 'saints_relics'];
+    const treasure = pickTreasure(r, [sets[nextInt(r.rng, sets.length)]]) ?? pickTreasure(r, ['old_coins', 'saints_relics']);
+    r.find = recipe && (nextFloat(r.rng) < 0.4 || !treasure) ? { kind: 'cache', recipe } : { kind: 'cache', treasure, gold: treasure ? 0 : 40 };
+  } else if (node.kind === 'chest') {
+    const gold = CHEST_GOLD[0] + nextInt(r.rng, CHEST_GOLD[1] - CHEST_GOLD[0] + 1);
+    const roll = nextInt(r.rng, 3);
+    const recipe = unknownRecipe(r);
+    const treasure = pickTreasure(r, ['guild_seals', 'saints_relics']);
+    const extra = roll === 0 && recipe ? { recipe } : roll === 1 && treasure ? { treasure } : { mat: 'gem', n: 2 };
+    r.find = { kind: 'chest', gold, ...extra, opened: false };
+  }
+  r.screen = 'find';
+}
+
+/** A treasure from these sets that the run doesn't already hold, or null. Uses run.rng when it has one. */
+function pickTreasure(run, sets) {
+  const held = new Set([...(run.treasures ?? []), ...(run.collected ?? [])]);
+  const pool = Object.keys(TREASURES).filter(id => sets.includes(TREASURES[id].set) && !held.has(id));
+  if (!pool.length) return null;
+  return pool[run.rng ? nextInt(run.rng, pool.length) : 0];
+}
+
+function unknownRecipe(r) {
+  const pool = FOUND_RECIPES.filter(id => !(r.recipes ?? []).includes(id));
+  return pool.length ? pool[nextInt(r.rng, pool.length)] : null;
+}
+
+/** Can the run open a locked chest? A Lockpick (used up) or the Lockpick Set Trinket. */
+const canOpenChest = run => trinketSum(run.trinkets, 'opensChests') > 0 || (run.items?.lockpick ?? 0) > 0;
+
+/**
+ * Act on a find (or a cracked wall):
+ * 'take' a vein or an opened chest's goods · 'sell' or 'keep' a treasure · 'learn' a recipe ·
+ * 'open' a chest · 'leave'.
+ */
+function resolveFind(run, action) {
+  if (action === 'leave' && (run.screen === 'find' || run.screen === 'crack')) {
+    return { ...structuredClone(run), screen: 'map', find: null };
+  }
+  if (run.screen !== 'find' || !run.find) return run;
+  const f = run.find;
+  const r = structuredClone(run);
+  r.materials = { ...(r.materials ?? {}) };
+  const done = () => { r.find = null; r.screen = 'map'; return r; };
+  if (f.kind === 'chest' && !f.opened) {
+    if (action !== 'open' || !canOpenChest(run)) return run;
+    if (!trinketSum(r.trinkets, 'opensChests')) r.items = { ...r.items, lockpick: r.items.lockpick - 1 };
+    r.gold += f.gold;
+    r.find = { ...f, opened: true };
+    return r;
+  }
+  if (f.treasure && (action === 'sell' || action === 'keep')) {
+    if (action === 'sell') r.gold += treasureDef(f.treasure).value;
+    else r.treasures = [...(r.treasures ?? []), f.treasure];
+    return done();
+  }
+  if (f.recipe && action === 'learn') {
+    r.recipes = [...new Set([...(r.recipes ?? []), f.recipe])];
+    r.foundRecipes = [...new Set([...(r.foundRecipes ?? []), f.recipe])];
+    return done();
+  }
+  if (action === 'take' && f.mat) {
+    r.materials[f.mat] = (r.materials[f.mat] ?? 0) + f.n;
+    return done();
+  }
+  if (action === 'take' && f.kind === 'cache' && f.gold) {
+    r.gold += f.gold;
+    return done();
+  }
+  return run;
+}
+
+__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind });
+})();
+
 // ---- src/data/rumors.js
 (() => {
 // Rumors (events, spec §3.2): a short scene and 2–3 choices. Plain data run by src/core/rumor.js.
@@ -2047,6 +2345,14 @@ __done("src/core/fence.js", { CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STE
 //                     { upgrade: 'random' } { fight: [enemyIds] }
 
 const RUMORS = {
+  sewer_map: {
+    title: 'The Sewer Rat',
+    text: 'A grinning boy in a flooded doorway waves a damp scrap of paper. “Map to the old cellars, mister. Twenty gold. Nobody’s been down there in years.”',
+    choices: [
+      { label: 'Buy the map', requires: { gold: 20 }, ops: [{ gold: -20 }, { cave: 'reveal' }] },
+      { label: 'Send him off', ops: [] },
+    ],
+  },
   drunk_noble: {
     title: 'The Sleeping Noble',
     text: 'A nobleman snores on a bench outside the opera, purse strings loose.',
@@ -2161,6 +2467,7 @@ __done("src/data/rumors.js", { RUMORS });
 // a refused choice returns the same run, all randomness from run.rng.
 let nextFloat, nextInt; __imp("src/core/rng.js", m => ({ nextFloat, nextInt } = m));
 let gainTrinket, canUpgrade, upgradeCard; __imp("src/core/run.js", m => ({ gainTrinket, canUpgrade, upgradeCard } = m));
+let revealCave; __imp("src/core/cave.js", m => ({ revealCave } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let TRINKETS, trinketDef; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketDef } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
@@ -2236,6 +2543,9 @@ function applyOps(r, ops) {
         Object.assign(r, upgradeCard(r, i));
         lines.push(`${cardDef(r.deck[i]).name} upgraded.`);
       }
+    } else if ('cave' in op) {
+      Object.assign(r, revealCave(r));
+      lines.push(r.lastReveal >= 0 ? 'A hidden cave appears on your map.' : 'The map shows caves you already know.');
     } else if ('fight' in op) {
       r.pendingFight = [...op.fight];
       lines.push(`The ${op.fight.map(id => enemyDef(id).name).join(' and the ')} comes at you.`);
@@ -2253,6 +2563,7 @@ function describeOps(ops) {
     if ('card' in op) return `gain ${cardDef(op.card).name}`;
     if ('trinket' in op) return 'a random Trinket';
     if ('upgrade' in op) return 'upgrade a random card';
+    if ('cave' in op) return 'reveal a hidden cave';
     if ('fight' in op) return `fight the ${op.fight.map(id => enemyDef(id).name).join(' and ')}`;
     return '';
   }).join(', ');
@@ -2274,6 +2585,7 @@ let TRINKETS, trinketSum; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinke
 let generateMap, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ generateMap, reachableNodes, nodeById } = m));
 let stockFence; __imp("src/core/fence.js", m => ({ stockFence } = m));
 let startRumor; __imp("src/core/rumor.js", m => ({ startRumor } = m));
+let startFind, revealCave, pickTreasure; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure } = m));
 const STARTER_DECK = ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'];
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
 const GOLD_PER_JOB = [10, 20];
@@ -2283,10 +2595,16 @@ const FLOOR_POWER = 0.05;
 /** From this many wins on, a Job may be a pair of enemies, with this chance. */
 const PAIRS_FROM_WIN = 2;
 const PAIR_CHANCE = 0.35;
-const REWARD_POOL = Object.keys(CARDS).filter(id => ['strike', 'guard', 'trick'].includes(CARDS[id].type) && CARDS[id].rarity !== 'starter');
+const REWARD_POOL = Object.keys(CARDS).filter(id => ['strike', 'guard', 'trick'].includes(CARDS[id].type) && ['common', 'uncommon', 'rare'].includes(CARDS[id].rarity));
+/** Chance a Job enemy carries a cave map while a hidden cave lies ahead. */
+const CAVE_MAP_CHANCE = 0.1;
+/** From the Guild Enforcer, after you beat him. */
+const SEAL_CHANCE = 0.35;
 /** The Hideout heals this share of max HP (spec §3.2). */
 const HIDEOUT_HEAL = 0.3;
 const RARITY_WEIGHT = { common: 6, uncommon: 3, rare: 1 };
+/** Cave fights offer rarer rewards. */
+const CAVE_WEIGHT = { common: 2, uncommon: 3, rare: 2 };
 
 /** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'workbench' | 'over' */
 function newRun(seed, handRule = 'keep5') {
@@ -2303,10 +2621,11 @@ function newRun(seed, handRule = 'keep5') {
     shop: null, removals: 0,
     rumor: null, rumorsSeen: [], pendingFight: null,
     materials: {}, items: {}, recipes: [...STARTING_RECIPES], bench: null,
+    treasures: [], foundRecipes: [], find: null, lastReveal: null, newTreasure: null,
   };
 }
 
-const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor', workbench: 'workbench' };
+const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', cave: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor', workbench: 'workbench', crack: 'crack' };
 
 /** Move to a map node. Returns the same run unchanged if the node isn't reachable from here. */
 function chooseNode(run, id) {
@@ -2317,6 +2636,7 @@ function chooseNode(run, id) {
   r.floor = node.floor;
   r.path.push(id);
   r.screen = NODE_SCREEN[node.kind];
+  if (['vein', 'cache', 'chest'].includes(node.kind)) startFind(r, node);
   if (node.kind === 'fence') r.shop = stockFence(r);
   if (node.kind === 'rumor') startRumor(r);
   if (node.kind === 'workbench') r.bench = { limit: null, used: 0 };
@@ -2389,14 +2709,21 @@ function startRunFight(run, enemyIds) {
   run.pendingFight = null;
   const seed = nextInt(run.rng, 2 ** 31);
   const power = atKind(run, 'vault') ? 1 : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1);
-  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic' });
+  const caveFight = atKind(run, 'cave');
+  const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
+  const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? CAVE_MAP_CHANCE : 0;
+  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance });
 }
 
 function finishFight(run, combat) {
   const r = structuredClone(run);
   r.hp = combat.player.hp;
   r.materials = { ...(r.materials ?? {}) };
-  for (const m of combat.taken ?? []) r.materials[m] = (r.materials[m] ?? 0) + 1;
+  r.lastReveal = null;
+  for (const m of combat.taken ?? []) {
+    if (m === 'cave_map') Object.assign(r, revealCave(r));
+    else r.materials[m] = (r.materials[m] ?? 0) + 1;
+  }
   if (combat.phase === 'lost') {
     r.killedBy = combat.enemies.filter(e => e.hp > 0).map(e => e.name);
     r.screen = 'over';
@@ -2405,6 +2732,8 @@ function finishFight(run, combat) {
   r.fightsWon += 1;
   r.cardsStolen += combat.stolen.length;
   if (atKind(r, 'vault')) {
+    const jewel = pickTreasure(r, ['crown_jewels']);
+    if (jewel) r.treasures = [...(r.treasures ?? []), jewel];
     r.won = true;
     r.screen = 'over';
     return r;
@@ -2421,8 +2750,13 @@ function finishFight(run, combat) {
       r.newTrinket = id;
     }
   }
+  r.newTreasure = null;
+  if (combat.enemies.some(e => e.defId === 'enforcer') && nextFloat(r.rng) < SEAL_CHANCE) {
+    const seal = pickTreasure(r, ['guild_seals']);
+    if (seal) { r.treasures = [...(r.treasures ?? []), seal]; r.newTreasure = seal; }
+  }
   r.loot = combat.stolen.map(c => ({ id: c.id, stolenFrom: c.stolenFrom }));
-  r.rewards = pickRewards(r.rng, 3);
+  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT);
   r.screen = r.loot.length ? 'loot' : 'reward';
   return r;
 }
@@ -2480,19 +2814,19 @@ function upgradeCard(run, index) {
 }
 
 /** n different reward-pool cards, weighted by rarity. Advances rng. */
-function pickRewards(rng, n) {
+function pickRewards(rng, n, weight = RARITY_WEIGHT) {
   const pool = [...REWARD_POOL];
   const out = [];
   while (out.length < n && pool.length) {
-    const total = pool.reduce((t, id) => t + RARITY_WEIGHT[CARDS[id].rarity], 0);
+    const total = pool.reduce((t, id) => t + weight[CARDS[id].rarity], 0);
     let roll = nextFloat(rng) * total;
-    const i = pool.findIndex(id => (roll -= RARITY_WEIGHT[CARDS[id].rarity]) < 0);
+    const i = pool.findIndex(id => (roll -= weight[CARDS[id].rarity]) < 0);
     out.push(pool.splice(i, 1)[0]);
   }
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -2723,6 +3057,11 @@ function helpOverlay() {
       <li><b>Recipes</b> make items (a <b>Torch</b> opens a cracked wall into a cave, a <b>Lockpick</b> opens a locked chest) or new cards. You start knowing Torch, Lockpick and Smoke Bomb.</li>
       <li><b>Mods</b>, one per card: ${Object.values(MODS).map(m => `<b>${m.name}</b> ${m.text.replace(/\.$/, '').toLowerCase()}`).join('; ')}.</li>
       <li>See what you carry in <b>Pack</b> on the map.</li></ul>
+    <h3 class="sub">Caves and treasures</h3><ul class="help-list">
+      <li>Every map hides <b>two caves</b>: side paths on the right of the map that rejoin it further up. You can’t see them until you find a way in:
+        a <b>Crack</b> in a wall (light a Torch there), a <b>cave map</b> (sometimes in an enemy’s stash; steal it and win the fight), or the Sewer Rat <b>rumor</b>.</li>
+      <li>Inside: <b>Cave</b> fights (more materials, rarer card rewards), a <b>Vein</b> of materials, a <b>Cache</b> with a treasure or a recipe, and a locked <b>Chest</b> that needs a Lockpick.</li>
+      <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Sets you complete will unlock things in the Thieves’ Den.</li></ul>
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
     <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
@@ -2891,7 +3230,7 @@ function inspectorHtml(s, ui) {
     const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
     return `<h3 class="big-name display">${md.icon} ${md.name}</h3>
       <p class="big-text">${md.text}</p>
-      <div class="meta">Material · for crafting at a Workbench · taking it costs the enemy no move</div>
+      <div class="meta">${md.notMaterial ? 'Win the fight and a hidden cave appears on your map' : 'Material · for crafting at a Workbench'} · taking it costs the enemy no move</div>
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       <div class="why">${parts.join(' · ')}</div>
       <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
@@ -2971,6 +3310,7 @@ let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, I
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let craftBlocked, modBlocked, shortOf; __imp("src/core/craft.js", m => ({ craftBlocked, modBlocked, shortOf } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
+let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 /** "1 cloth + 1 powder" as icon chips. */
 function costHtml(cost, run) {
   return Object.entries(cost).map(([m, n]) => {
@@ -2993,11 +3333,12 @@ const itemsOwned = run => Object.entries(run.items ?? {}).filter(([, n]) => n > 
 function packHtml(run) {
   const items = itemsOwned(run).map(([id, n]) => `<li><b>${ITEMS[id].icon} ${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}</b> ${ITEMS[id].text}</li>`).join('');
   const recipes = (run.recipes ?? []).map(id => `<li><b>${RECIPES[id].name}</b> ${costHtml(RECIPES[id].cost, run)}</li>`).join('');
-  return `<details class="map-key pack"><summary>Pack: materials and items</summary>
+  return `<details class="map-key pack"><summary>Pack: materials, items${run.treasures?.length ? ', treasures' : ''}</summary>
     ${materialsBar(run)}
     <p class="meta">Steal materials from enemies’ stashes (the icons beside their pocket). Craft at a Workbench or a Hideout.</p>
     ${items ? `<ul>${items}</ul>` : ''}
-    <h4>Recipes you know</h4><ul>${recipes}</ul></details>`;
+    <h4>Recipes you know</h4><ul>${recipes}</ul>
+    ${run.treasures?.length ? `<h4>Treasures to carry home</h4><ul>${run.treasures.map(id => `<li><b>${TREASURES[id].icon} ${TREASURES[id].name}</b> ${TREASURE_SETS[TREASURES[id].set].name}, worth ${TREASURES[id].value} gold</li>`).join('')}</ul>` : ''}</details>`;
 }
 
 /** sel: { mod } while picking a card for a mod. */
@@ -3039,11 +3380,119 @@ function workbenchHtml(run, sel = {}) {
 __done("src/ui/bench-view.js", { costHtml, materialsBar, packHtml, workbenchHtml });
 })();
 
+// ---- src/ui/cave-view.js
+(() => {
+// Cave stops (spec §12.4): veins, caches, chests and cracked walls. Pure HTML builders.
+let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
+let RECIPES, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, ITEMS } = m));
+let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let canOpenChest; __imp("src/core/cave.js", m => ({ canOpenChest } = m));
+let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
+let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
+/** A treasure as a big framed find. */
+function treasureHtml(id) {
+  const t = TREASURES[id];
+  return `<div class="treasure">
+    <span class="t-icon" aria-hidden="true">${t.icon}</span>
+    <b class="display">${t.name}</b>
+    <span class="meta">${TREASURE_SETS[t.set].name} (a set of 3) · worth ${t.value} gold</span>
+    <span class="t-text">${t.text}</span>
+  </div>`;
+}
+
+function recipeHtml(id, run) {
+  const r = RECIPES[id];
+  const what = r.makes.item ? ITEMS[r.makes.item].text : `Makes ${cardDef(r.makes.card).name}: ${cardDef(r.makes.card).text}`;
+  return `<div class="treasure recipe">
+    <span class="t-icon" aria-hidden="true">📜</span>
+    <b class="display">Recipe: ${r.name}</b>
+    <span class="t-text">${what}</span>
+    <span class="meta">Costs ${costHtml(r.cost, run)}</span>
+  </div>`;
+}
+
+/** What's in an opened chest or a cache, with its buttons. */
+function goodsHtml(f, run) {
+  if (f.treasure) {
+    return `${treasureHtml(f.treasure)}
+      <p class="meta">Sell it now for gold, or carry it home for your Trophy Wall. Sets of three unlock things.</p>
+      <div class="screen-foot">
+        <button class="btn ghost" data-action="find" data-do="sell">Sell now: ${TREASURES[f.treasure].value} gold</button>
+        <button class="btn" data-action="find" data-do="keep">Carry it home</button>
+      </div>`;
+  }
+  if (f.recipe) {
+    return `${recipeHtml(f.recipe, run)}
+      <p class="meta">You’ll know it for the rest of the run, and for good once you get home.</p>
+      <div class="screen-foot"><button class="btn" data-action="find" data-do="learn">Learn it</button></div>`;
+  }
+  if (f.mat) {
+    const m = MATERIALS[f.mat];
+    return `<div class="treasure"><span class="t-icon" aria-hidden="true">${m.icon}</span><b class="display">${f.n} ${m.name.toLowerCase()}</b><span class="t-text">${m.text}</span></div>
+      <div class="screen-foot"><button class="btn" data-action="find" data-do="take">Take it</button></div>`;
+  }
+  return `<div class="treasure"><span class="t-icon" aria-hidden="true">🪙</span><b class="display">${f.gold} gold</b></div>
+    <div class="screen-foot"><button class="btn" data-action="find" data-do="take">Take it</button></div>`;
+}
+
+function findHtml(run) {
+  const f = run.find;
+  let title, lead, body;
+  if (f.kind === 'vein') {
+    title = 'A seam in the rock';
+    lead = 'Something glints in the cave wall. It comes loose with a little work.';
+    body = goodsHtml(f, run);
+  } else if (f.kind === 'cache') {
+    title = 'A hidden cache';
+    lead = 'Under a loose flagstone, wrapped in oilcloth, someone left this for later. Later is now.';
+    body = goodsHtml(f, run);
+  } else if (!f.opened) {
+    const set = trinketSum(run.trinkets, 'opensChests') > 0;
+    const picks = run.items?.lockpick ?? 0;
+    title = 'A locked chest';
+    lead = 'Iron-bound and heavy. Whoever hid it down here didn’t want it found.';
+    body = `<div class="treasure"><span class="t-icon" aria-hidden="true">🧰</span><b class="display">Locked</b>
+        <span class="t-text">${set ? 'Your Lockpick Set opens it for free.' : picks ? `Use a Lockpick (you have ${picks}).` : 'You need a Lockpick. Craft one at a Workbench or a Hideout from 1 iron.'}</span></div>
+      <div class="screen-foot">
+        <button class="btn ghost" data-action="find" data-do="leave">Leave it</button>
+        <button class="btn" data-action="find" data-do="open" ${canOpenChest(run) ? '' : 'disabled'}>${canOpenChest(run) ? 'Open it' : 'Needs a Lockpick'}</button>
+      </div>`;
+  } else {
+    title = 'The chest springs open';
+    lead = `Inside: ${f.gold} gold, and something more.`;
+    body = goodsHtml(f, run);
+  }
+  return `<section class="screen find-screen">
+    <header class="screen-head"><h2>${title}</h2><span class="purse">${run.gold} gold</span></header>
+    <p class="lead">${lead}</p>
+    ${body}
+  </section>`;
+}
+
+function crackHtml(run) {
+  const torches = run.items?.torch ?? 0;
+  return `<section class="screen find-screen">
+    <header class="screen-head"><h2>A cracked wall</h2><span class="purse">${run.gold} gold</span></header>
+    <p class="lead">Cold air whistles through a crack in the old brick. There’s a cave behind it, and it’s dark in there.</p>
+    <div class="treasure"><span class="t-icon" aria-hidden="true">🧱</span><b class="display">${torches ? `You have ${torches} Torch${torches > 1 ? 'es' : ''}` : 'You need a Torch'}</b>
+      <span class="t-text">${torches ? 'Light one and the cave opens up as a side path on your map.' : 'Craft one at a Workbench or a Hideout from 1 cloth and 1 powder. Steal those from Cutpurses and Apprentices.'}</span></div>
+    <div class="screen-foot">
+      <button class="btn ghost" data-action="find" data-do="leave">Walk on</button>
+      <button class="btn" data-action="torch" ${torches ? '' : 'disabled'}>${torches ? 'Light a Torch' : 'Needs a Torch'}</button>
+    </div>
+  </section>`;
+}
+
+__done("src/ui/cave-view.js", { treasureHtml, findHtml, crackHtml });
+})();
+
 // ---- src/ui/screens.js
 (() => {
 // Screens between fights: fight-end banner, Loot (Keep or Fence), card reward, run over.
 let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, upgradeId, isUpgraded } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
+let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let fencePrice, canUpgrade, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, HIDEOUT_HEAL } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
@@ -3092,6 +3541,8 @@ function rewardHtml(run, sel) {
     <header class="screen-head"><h2>Word on the street</h2><span class="purse">${run.gold} gold</span></header>
     ${run.newTrinket ? `<div class="trinket-drop"><span class="meta">The Mark dropped a trinket</span>
       <b>${trinketDef(run.newTrinket).name}</b><span>${trinketDef(run.newTrinket).text}</span></div>` : ''}
+    ${run.newTreasure ? `<div class="trinket-drop"><span class="meta">The Enforcer dropped a treasure. It’s in your pack</span>
+      <b>${TREASURES[run.newTreasure].icon} ${TREASURES[run.newTreasure].name}</b><span>${TREASURES[run.newTreasure].text}</span></div>` : ''}
     <p class="lead">A contact offers you a trick of the trade. Take one card, or none.</p>
     <div class="row reward-row">${cards}</div>
     ${sel != null ? `<p class="big-text">${cardDef(run.rewards[sel]).text}</p>` : ''}
@@ -3567,7 +4018,7 @@ __done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicBut
 // ---- src/ui/map-view.js
 (() => {
 // The city map: floors from 1 (bottom) to 15 (the Vault, top). Pure HTML builder.
-let FLOORS, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById } = m));
+let FLOORS, reachableNodes, nodeById, isHidden; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById, isHidden } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
 let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
@@ -3581,27 +4032,37 @@ const NODE_INFO = {
   mark: ['Mark', 'An elite target with rarer cards. Always drops a Trinket.'],
   hideout: ['Hideout', 'Rest to heal 30% of your HP, upgrade a card, or craft one thing.'],
   workbench: ['Workbench', 'Craft items and cards from materials, and fit mods to cards.'],
+  crack: ['Crack', 'A cracked wall. Light a Torch here to open a hidden cave.'],
+  cave: ['Cave', 'A fight in the dark. Enemies carry more materials; rewards are rarer.'],
+  vein: ['Vein', 'A seam of materials to dig out.'],
+  cache: ['Cache', 'A hidden stash: a treasure or a recipe.'],
+  chest: ['Chest', 'A locked chest. Needs a Lockpick.'],
   fence: ['Fence', 'The thieves’ shop. Buy cards and Trinkets, remove a card, sell stolen cards.'],
   rumor: ['Rumor', 'A street scene with a choice. Some choices are gambles.'],
   vault: ['Vault', 'The Magistrate’s vault. The end of the run.'],
 };
 
-const xPct = n => ((n.col + 0.5) / n.cols) * 100;
+/** Revealed caves take a lane on the right; the main map shrinks to make room. */
+let caveLane = false;
+const CAVE_X = 90;
+const xPct = n => n.cave != null ? CAVE_X : ((n.col + 0.5) / n.cols) * (caveLane ? 78 : 100);
 const yPx = n => PAD + (FLOORS - n.floor) * ROW;
 
 function mapHtml(run) {
+  caveLane = (run.map.caves ?? []).some(c => c.revealed);
+  const shown = run.map.nodes.filter(n => !isHidden(run.map, n.id));
   const reach = new Set(reachableNodes(run.map, run.at));
   const path = new Set(run.path);
   const height = PAD * 2 + (FLOORS - 1) * ROW;
-  const lines = run.map.nodes.flatMap(n => n.next.map(id => {
+  const lines = shown.flatMap(n => n.next.filter(id => !isHidden(run.map, id)).map(id => {
     const t = nodeById(run.map, id);
     const lit = (path.has(n.id) && path.has(id)) || (n.id === run.at && reach.has(id));
-    return `<line x1="${xPct(n)}" y1="${yPx(n)}" x2="${xPct(t)}" y2="${yPx(t)}" class="${lit ? 'lit' : ''}"/>`;
+    return `<line x1="${xPct(n)}" y1="${yPx(n)}" x2="${xPct(t)}" y2="${yPx(t)}" class="${lit ? 'lit' : ''} ${n.cave != null || t.cave != null ? 'cave-line' : ''}"/>`;
   })).join('');
-  const nodes = run.map.nodes.map(n => {
+  const nodes = shown.map(n => {
     const [label, what] = NODE_INFO[n.kind];
     const state = n.id === run.at ? 'here' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : '';
-    return `<button class="node k-${n.kind} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
+    return `<button class="node k-${n.kind} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
       data-action="node" data-id="${n.id}" ${reach.has(n.id) ? '' : 'disabled'}
       aria-label="Floor ${n.floor}: ${label}. ${what}${state === 'open' ? ' You can go here.' : ''}">${label}</button>`;
   }).join('');
@@ -3653,7 +4114,7 @@ __done("src/ui/map-view.js", { NODE_INFO, mapHtml });
 // pages), so every call is wrapped and failure just means no save.
 const KEY = 'rogues-thieves-save';
 // Bump when run or fight state gains fields; older saves are then dropped, not crashed on.
-const VERSION = 3;
+const VERSION = 4;
 
 function saveGame(run, combat) {
   try { localStorage.setItem(KEY, JSON.stringify({ v: VERSION, run, combat })); } catch { /* no storage */ }
@@ -4264,6 +4725,8 @@ let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
 let craft, fitMod, hideoutCraft, leaveBench, modBlocked; __imp("src/core/craft.js", m => ({ craft, fitMod, hideoutCraft, leaveBench, modBlocked } = m));
 let workbenchHtml; __imp("src/ui/bench-view.js", m => ({ workbenchHtml } = m));
+let findHtml, crackHtml; __imp("src/ui/cave-view.js", m => ({ findHtml, crackHtml } = m));
+let useTorch, resolveFind; __imp("src/core/cave.js", m => ({ useTorch, resolveFind } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
@@ -4315,7 +4778,7 @@ const newSeed = () => (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
 function showTitle() {
   run = combat = null;
   setMood('map');
-  lastScreen = lastGold = null;
+  lastScreen = lastGold = lastCaves = null;
   const saved = loadGame();
   app.innerHTML = `<section class="title-screen">
     <div class="title-art">${thiefSvg()}</div>
@@ -4391,6 +4854,7 @@ function testJob() {
 }
 
 let lastScreen = null;
+let lastCaves = null;
 let lastGold = null;
 
 function render() {
@@ -4405,6 +4869,12 @@ function render() {
     }
     clearSave();
   } else saveGame(run, run.screen === 'fight' ? combat : null);
+  const caves = (run.map?.caves ?? []).filter(c => c.revealed).length;
+  if (lastCaves != null && caves > lastCaves) {
+    ui.fx = [...(ui.fx ?? []), { kind: 'banner', text: 'HIDDEN CAVE!', sub: 'A new path on your map', tone: 'good', ms: 1800 }];
+    ui.toast ??= 'A hidden cave appears on your map.';
+  }
+  lastCaves = caves;
   // Redrawing the same screen keeps its scroll position (e.g. picking a card low in the Hideout).
   const keepScroll = run.screen === lastScreen ? app.querySelector('.screen')?.scrollTop : null;
   draw();
@@ -4462,6 +4932,7 @@ function moodFor() {
       return run.newTrinket || ids.some(id => cardDef(id).rarity === 'rare') ? 'mystic' : 'loot';
     }
     case 'over': return run.won ? 'vault' : null;
+    case 'find': case 'crack': return 'mystic';
     default: return 'map';
   }
 }
@@ -4486,6 +4957,8 @@ function drawScreen() {
     case 'loot': app.innerHTML = lootHtml(run, ui.decisions ?? [], ui.lootFlash); ui.lootFlash = null; return;
     case 'reward': app.innerHTML = rewardHtml(run, ui.rewardSel); return;
     case 'hideout': app.innerHTML = hideoutHtml(run, ui.upSel); return;
+    case 'find': app.innerHTML = findHtml(run); return;
+    case 'crack': app.innerHTML = crackHtml(run); return;
     case 'workbench':
       app.innerHTML = workbenchHtml(run, { mod: ui.benchMod });
       return;
@@ -4665,6 +5138,16 @@ app.addEventListener('click', ev => {
       const enemy = Number(el.dataset.enemy);
       if (ui.sel?.kind === 'stash' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index, 'stash'), 'steal');
       ui.sel = { kind: 'stash', enemy, index }; play('tap'); return render();
+    }
+    case 'torch': run = useTorch(run); play('upgrade'); return render();
+    case 'find': {
+      const act = el.dataset.do;
+      run = resolveFind(run, act);
+      if (act === 'sell' || act === 'open') play('coin');
+      else if (act !== 'leave') play('keep');
+      if (act === 'keep') ui.toast = 'Into the pack. Carry it home.';
+      if (act === 'learn') ui.toast = 'Recipe learned. Make it at a Workbench.';
+      return render();
     }
     case 'hideout-craft': run = hideoutCraft(run); ui.benchMod = null; return render();
     case 'craft': {
