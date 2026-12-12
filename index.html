@@ -671,6 +671,37 @@ button.foe-head {
 /* Help text never sits under the scrollbar. */
 .info-body { scrollbar-gutter: stable; padding-right: 4px; }
 
+/* ---------- M8: materials and crafting ---------- */
+.node.k-workbench { background: #3b3326; box-shadow: inset 0 0 0 2px #c08a4a; }
+.pocket-label.has-stash { align-items: center; }
+.stash { display: inline-flex; gap: 6px; }
+.mat-chip {
+  min-height: 44px; min-width: 56px; border: 0; border-radius: 999px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  background: #0006; color: var(--lamp); font: inherit; font-size: 18px;
+  box-shadow: inset 0 0 0 2px #c08a4a99;
+}
+.mat-chip b { font-size: 13px; }
+.mat-chip.sel { box-shadow: inset 0 0 0 3px var(--coin), 0 0 12px #e7b94a88; }
+.duo .mat-chip { min-width: 48px; padding: 0 6px; font-size: 16px; }
+.card .cost.cheap { background: #2f5d2a; }
+.card.modded { box-shadow: 0 2px 0 #b9a77e, 0 6px 14px #0007, inset 0 0 0 2px #c08a4a; }
+.mats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.mat { display: inline-grid; grid-template-columns: auto auto; align-items: center; column-gap: 4px; padding: 4px 10px; border-radius: 10px; background: #0005; font-size: 20px; }
+.mat b { font-size: 16px; color: var(--lamp); }
+.mat small { grid-column: 1 / -1; font-size: 11px; color: var(--muted); text-align: center; }
+.mat.none { opacity: .45; }
+.craft-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.pill.craft { display: grid; gap: 4px; text-align: left; min-height: 44px; }
+.pill.craft span { font-size: 13px; color: var(--muted); }
+.pill.craft .costs { color: var(--lamp); }
+.cost-chip { white-space: nowrap; }
+.cost-chip.short { color: #ff8f97; }
+.bench-screen .deck-grid .card[disabled] { filter: saturate(.3) brightness(.75); }
+.hideout-choices .bench { box-shadow: inset 0 0 0 2px #c08a4a; color: #f0c890; }
+.pack h4 { margin: 8px 0 0; font-size: 14px; color: var(--lamp); }
+.fx-mat { position: fixed; font-size: 40px; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 12px #e7b94acc); }
+
 </style>
 </head>
 <body>
@@ -849,8 +880,56 @@ const emptyStatuses = () => ({ exposed: 0, weak: 0, bleed: 0 });
 __done("src/core/effects.js", { EXPOSED_MULT, WEAK_MULT, HIDDEN_MULT, runEffects, dealDamage, tickStatuses, emptyStatuses });
 })();
 
+// ---- src/data/crafting.js
+(() => {
+// Crafting as data (spec §12.3): recipes make an item or a card; mods change one deck card.
+// cost is a map of material id → amount.
+
+/** Items go into the pack and are used outside fights (caves, chests). */
+const ITEMS = {
+  torch: { name: 'Torch', icon: '🔥', text: 'Opens a cracked wall into a cave.' },
+  lockpick: { name: 'Lockpick', icon: '🗝️', text: 'Opens one locked chest.' },
+};
+
+const RECIPES = {
+  torch: { name: 'Torch', cost: { cloth: 1, powder: 1 }, makes: { item: 'torch' } },
+  lockpick: { name: 'Lockpick', cost: { iron: 1 }, makes: { item: 'lockpick' } },
+  smoke_bomb: { name: 'Smoke Bomb', cost: { cloth: 2, powder: 1 }, makes: { card: 'smoke_bomb' } },
+};
+
+/** Every thief knows these from the start. */
+const STARTING_RECIPES = ['torch', 'lockpick', 'smoke_bomb'];
+
+/**
+ * One mod per card. fits: 'damage' (cards that deal damage), 'cost' (cards costing 1+) or
+ * 'any'. damageBonus is added to every damage effect; add is appended to the card's effects;
+ * light makes the first play each fight cost 1 less.
+ */
+const MODS = {
+  serrated: {
+    name: 'Serrated', cost: { iron: 1, hide: 1 }, fits: 'damage',
+    text: 'Also apply Bleed 2.', add: [{ type: 'status', status: 'bleed', amount: 2, target: 'foe' }],
+  },
+  weighted: {
+    name: 'Weighted', cost: { iron: 1 }, fits: 'damage', damageBonus: 2,
+    text: '+2 damage on every hit.',
+  },
+  deep_pockets: {
+    name: 'Deep Pockets', cost: { cloth: 1, gem: 1 }, fits: 'any',
+    text: 'Your next steal gets +10%.', add: [{ type: 'sleight', amount: 10 }],
+  },
+  light: {
+    name: 'Light', cost: { cloth: 1 }, fits: 'cost', light: true,
+    text: 'Costs 1 less the first time you play it each fight.',
+  },
+};
+
+__done("src/data/crafting.js", { ITEMS, RECIPES, STARTING_RECIPES, MODS });
+})();
+
 // ---- src/data/cards.js
 (() => {
+let MODS; __imp("src/data/crafting.js", m => ({ MODS } = m));
 // All cards as data. Effects are run by src/core/effects.js.
 // Effect targets are relative: 'damage' hits the user's foe; everything else helps the user.
 // Enemies ignore effects that only make sense for the player (draw, energy, sleight).
@@ -1151,9 +1230,24 @@ const UPGRADES = {
   sentence: { text: 'Apply Weak 3. Apply Bleed 6.', effects: [st('weak', 3), st('bleed', 6)] },
 };
 
-const isUpgraded = id => id.endsWith('+');
+/**
+ * Deck ids: 'jab', 'jab+' (upgraded), 'jab@weighted' (with a mod), 'jab+@weighted' (both).
+ * @returns {{base:string, up:boolean, mod:string|null}}
+ */
+function parseCardId(id) {
+  const [head, mod = null] = id.split('@');
+  const up = head.endsWith('+') || id.endsWith('+');
+  return { base: head.replace(/\+$/, ''), up, mod: mod ? mod.replace(/\+$/, '') : null };
+}
 
-const upgradedDefs = {};
+const joinId = ({ base, up, mod }) => `${base}${up ? '+' : ''}${mod ? `@${mod}` : ''}`;
+
+const isUpgraded = id => parseCardId(id).up;
+/** The upgraded id, keeping any mod. */
+const upgradeId = id => joinId({ ...parseCardId(id), up: true });
+/** The id with a mod fitted. */
+const withMod = (id, mod) => joinId({ ...parseCardId(id), mod });
+
 
 /** Flail: what an enemy does when its pocket is empty. Not a real card; never stealable. */
 function flailCard(amount) {
@@ -1165,49 +1259,86 @@ function flailCard(amount) {
 }
 
 function cardDef(id) {
-  if (isUpgraded(id)) {
-    if (!upgradedDefs[id]) {
-      const base = cardDef(id.slice(0, -1));
-      upgradedDefs[id] = { ...base, ...UPGRADES[id.slice(0, -1)], name: `${base.name}+` };
-    }
-    return upgradedDefs[id];
+  if (derived[id]) return derived[id];
+  const { base, up, mod } = parseCardId(id);
+  if (mod) {
+    const plain = cardDef(joinId({ base, up, mod: null }));
+    return (derived[id] = applyMod(plain, mod));
+  }
+  if (up) {
+    const plain = cardDef(base);
+    return (derived[id] = { ...plain, ...UPGRADES[base], name: `${plain.name}+` });
   }
   const def = CARDS[id];
   if (!def) throw new Error(`Unknown card: ${id}`);
   return def;
 }
 
-__done("src/data/cards.js", { CARDS, UPGRADES, isUpgraded, flailCard, cardDef });
+const derived = {};
+
+function applyMod(def, modId) {
+  const mod = MODS[modId];
+  if (!mod) throw new Error(`Unknown mod: ${modId}`);
+  let effects = def.effects;
+  let text = def.text;
+  if (mod.damageBonus) {
+    effects = effects.map(fx => fx.type === 'damage' ? { ...fx, amount: fx.amount + mod.damageBonus } : fx);
+    text = text.replace(/Deal (\d+) damage/g, (_, n) => `Deal ${Number(n) + mod.damageBonus} damage`);
+  }
+  if (mod.add) {
+    effects = [...effects, ...mod.add];
+    text = `${text} ${mod.text}`;
+  }
+  if (mod.light) text = `${text} Light: first play costs 1 less.`;
+  return { ...def, name: `${mod.name} ${def.name}`, effects, text, mod: modId, light: !!mod.light };
+}
+
+/** Does this mod fit this card? (One mod per card; see MODS.fits.) */
+function modFits(id, modId) {
+  const def = cardDef(id);
+  const fits = MODS[modId]?.fits;
+  if (fits === 'damage') return def.effects.some(fx => fx.type === 'damage');
+  if (fits === 'cost') return def.cost >= 1;
+  return fits === 'any';
+}
+
+__done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
 })();
 
 // ---- src/data/enemies.js
 (() => {
 // Enemies as data. The pocket is both the enemy's move list (played in order)
-// and the cards the player can steal.
+// and the cards the player can steal. stash: materials it may carry (spec §12.2); each
+// number in chance is one roll to carry a material picked from `from`.
 
 const ENEMIES = {
   cutpurse: {
     name: 'Cutpurse', hp: 40, flail: 4, colors: ['#7d3b34', '#2a1c1a'],
+    stash: { from: ['cloth'], chance: [0.6] },
     pocket: ['rusty_shiv', 'cheap_trick', 'twin_cuts'],
     blurb: 'A twitchy alley thief. Knows the trade, not the craft.',
   },
   watchman: {
     name: 'City Watchman', hp: 44, flail: 5, colors: ['#3d5a7a', '#1a2533'],
+    stash: { from: ['iron'], chance: [0.6] },
     pocket: ['truncheon', 'shield_wall', 'stern_warning'],
     blurb: 'Paid to notice things. Mostly doesn’t.',
   },
   hound: {
     name: 'Alley Hound', hp: 30, flail: 3, colors: ['#6b5a45', '#2b241b'],
+    stash: { from: ['hide'], chance: [0.7] },
     pocket: ['bite', 'snarl', 'pounce'],
     blurb: 'Someone tied a pouch to its collar. Brave of them.',
   },
   card_sharp: {
     name: 'Card Sharp', hp: 36, flail: 4, colors: ['#5d3f73', '#241a2e'],
+    stash: { from: ['cloth'], chance: [0.6] },
     pocket: ['loaded_die', 'bluff', 'marked_deck'],
     blurb: 'Cheats at every game, including this one.',
   },
   apprentice: {
     name: 'Alchemist’s Apprentice', hp: 32, flail: 4, colors: ['#3f6b4e', '#18291e'],
+    stash: { from: ['powder'], chance: [0.7] },
     pocket: ['acid_flask', 'smoke_vial', 'black_tincture'],
     blurb: 'Pockets clink. Some of it is probably dangerous.',
   },
@@ -1215,11 +1346,13 @@ const ENEMIES = {
   // --- Marks (elites, spec §3.2): tougher, rarer pockets, always drop a Trinket ---
   captain: {
     name: 'Captain of the Watch', hp: 70, flail: 6, elite: true, colors: ['#2f4f73', '#c9a227'],
+    stash: { from: ['iron', 'iron', 'cloth'], chance: [1, 0.5] },
     pocket: ['whistle', 'halberd', 'captains_order', 'halberd'],
     blurb: 'Thirty years on the beat. Keeps his purse in his boot.',
   },
   enforcer: {
     name: 'Guild Enforcer', hp: 64, flail: 6, elite: true, colors: ['#4a2f2f', '#111111'],
+    stash: { from: ['iron', 'iron', 'gem'], chance: [1, 0.5] },
     pocket: ['brass_knuckles', 'iron_nerve', 'shakedown'],
     blurb: 'The Guild wants its cut. He’s here to collect yours.',
   },
@@ -1227,6 +1360,7 @@ const ENEMIES = {
   // --- The boss (spec §4.9) ---
   magistrate: {
     name: 'The Magistrate', hp: 130, flail: 8, boss: true, colors: ['#5a1f2b', '#e7b94a'],
+    stash: { from: ['gem'], chance: [1, 0.5] },
     pocket: ['writ', 'gavel', 'bailiffs_guard', 'gavel'],
     // When HP falls to atHp or below (and the hit didn't kill), the pocket is replaced.
     phases: [{
@@ -1361,7 +1495,7 @@ __done("src/data/trinkets.js", { TRINKETS, trinketDef, trinketSum });
 // Combat rules. Every exported action takes a state and returns {state, events};
 // the input state is never mutated. A refused action returns the same state object
 // with a single {type:'refused'} event.
-let createRng, shuffle; __imp("src/core/rng.js", m => ({ createRng, shuffle } = m));
+let createRng, shuffle, nextFloat, nextInt; __imp("src/core/rng.js", m => ({ createRng, shuffle, nextFloat, nextInt } = m));
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
 let runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT; __imp("src/core/effects.js", m => ({ runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT } = m));
 let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded } = m));
@@ -1407,6 +1541,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     draw: [], hand: [], discard: [], exhaust: [],
     enemies: [],
     stolen: [],
+    taken: [],
     trinkets: [...trinkets],
   };
   state.draw = shuffle(state.rng, deck.map(id => makeCard(state, id)));
@@ -1420,6 +1555,15 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
       intent: 0, alert: 0, fumbled: false, down: false, phase: 0, power, flail: def.flail,
       statuses: emptyStatuses(),
     };
+  });
+  // Stashes roll from their own RNG, so adding them left every fight's draws and steals as they were.
+  const stashRng = createRng((seed ^ 0x5bd1e995) >>> 0);
+  state.enemies.forEach((e, i) => {
+    const st = enemyDef(enemyIds[i]).stash;
+    e.stash = [];
+    for (const chance of st?.chance ?? []) {
+      if (nextFloat(stashRng) < chance) e.stash.push({ uid: `m${state.nextUid++}`, mat: st.from[nextInt(stashRng, st.from.length)] });
+    }
   });
   drawCards(state, HAND_SIZE);
   for (const id of trinkets) {
@@ -1457,18 +1601,26 @@ function intentDamage(state, enemyIndex, hidden = state.player.hidden) {
   return total;
 }
 
+/** What a card in a fight costs now: a Light card is 1 cheaper until first played. */
+function cardCost(card) {
+  const def = cardDef(card.id);
+  return Math.max(0, def.cost - (def.light && !card.lightUsed ? 1 : 0));
+}
+
 function playCard(state, handIndex, targetIndex = firstAlive(state)) {
   if (state.phase !== 'player') return refused(state, 'The fight is over.');
   const card = state.hand[handIndex];
   if (!card) return refused(state, 'No such card.');
   const def = cardDef(card.id);
-  if (def.cost > state.player.energy) return refused(state, 'Not enough energy.');
+  const cost = cardCost(card);
+  if (cost > state.player.energy) return refused(state, 'Not enough energy.');
 
   if (!(state.enemies[targetIndex]?.hp > 0)) targetIndex = firstAlive(state);
   const s = structuredClone(state);
   const events = [{ type: 'play', cardId: card.id }];
-  s.player.energy -= def.cost;
+  s.player.energy -= cost;
   const [played] = s.hand.splice(handIndex, 1);
+  if (def.light) played.lightUsed = true;
   runEffects(s, 'player', def.effects, { target: targetIndex, events });
   s.discard.push(played);
   checkEnd(s, events);
@@ -1561,7 +1713,32 @@ function firstAlive(state) {
   return Math.max(0, state.enemies.findIndex(e => e.hp > 0));
 }
 
-__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
+__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, cardCost, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
+})();
+
+// ---- src/data/materials.js
+(() => {
+// Materials as data (spec §12.2). Enemies carry them in a stash beside their pocket cards.
+// guard: steal difficulty in %, like a loot card's guard. Add a material here to add it to
+// the game; enemy stashes and recipes refer to these ids.
+
+const MATERIALS = {
+  cloth: { name: 'Cloth', icon: '🧵', guard: 0, text: 'Scraps and silk. For smoke, wraps and torches.' },
+  iron: { name: 'Iron', icon: '🔩', guard: 0, text: 'Nails, rings and buckles. For blades and picks.' },
+  powder: { name: 'Powder', icon: '💥', guard: 0, text: 'Black powder in a twist of paper. Handle gently.' },
+  hide: { name: 'Hide', icon: '🐾', guard: 0, text: 'Tough leather. For grips and straps.' },
+  gem: { name: 'Gem', icon: '💎', guard: 15, text: 'Rare and well hidden. Worth the trouble.' },
+};
+
+const MATERIAL_IDS = Object.keys(MATERIALS);
+
+function materialDef(id) {
+  const def = MATERIALS[id];
+  if (!def) throw new Error(`Unknown material: ${id}`);
+  return def;
+}
+
+__done("src/data/materials.js", { MATERIALS, MATERIAL_IDS, materialDef });
 })();
 
 // ---- src/core/steal.js
@@ -1574,6 +1751,7 @@ let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, ma
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
 let runEffects; __imp("src/core/effects.js", m => ({ runEffects } = m));
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 const BASE_CHANCE = 60;
 const ALERT_PENALTY = 15;
 const CAUGHT_DAMAGE = 3;
@@ -1587,9 +1765,9 @@ const HIDDEN_BONUS = 30;
  * odds are the real odds). parts sum to the raw chance; chance is that clamped to 5–100.
  * @returns {{chance:number, parts:{label:string, amount:number}[]}}
  */
-function stealOdds(state, enemyIndex, pocketIndex) {
+function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   const enemy = state.enemies[enemyIndex];
-  const card = enemy?.pocket[pocketIndex];
+  const card = enemy?.[from]?.[pocketIndex];
   if (!card) return { chance: 0, parts: [] };
   const p = state.player;
   const parts = [{ label: 'base', amount: BASE_CHANCE }];
@@ -1600,39 +1778,41 @@ function stealOdds(state, enemyIndex, pocketIndex) {
     if (t.stealBonus) parts.push({ label: t.name, amount: t.stealBonus });
     if (t.firstStealBonus && !p.stealsTried) parts.push({ label: t.name, amount: t.firstStealBonus });
   }
-  parts.push({ label: 'guard', amount: -(cardDef(card.id).guard ?? 0) });
+  const guard = from === 'stash' ? materialDef(card.mat).guard : cardDef(card.id).guard ?? 0;
+  parts.push({ label: 'guard', amount: -guard });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
   const raw = parts.reduce((t, x) => t + x.amount, 0);
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
 }
 
 /** Success chance in whole percent, 5–100. */
-function stealChance(state, enemyIndex, pocketIndex) {
-  return stealOdds(state, enemyIndex, pocketIndex).chance;
+function stealChance(state, enemyIndex, pocketIndex, from = 'pocket') {
+  return stealOdds(state, enemyIndex, pocketIndex, from).chance;
 }
 
 /** Why a steal can't happen right now, or null if it can. */
-function stealBlocked(state, enemyIndex, pocketIndex) {
+function stealBlocked(state, enemyIndex, pocketIndex, from = 'pocket') {
   if (state.phase !== 'player') return 'The fight is over.';
   if (state.player.stealsLeft < 1) return 'Already stole this turn.';
   if (state.player.energy < STEAL_COST) return 'Not enough energy.';
   const enemy = state.enemies[enemyIndex];
   if (!enemy || enemy.hp <= 0) return 'No target.';
-  if (!enemy.pocket[pocketIndex]) return 'Nothing to steal.';
+  if (!enemy[from]?.[pocketIndex]) return 'Nothing to steal.';
   return null;
 }
 
-function pickpocket(state, enemyIndex, pocketIndex) {
-  const blocked = stealBlocked(state, enemyIndex, pocketIndex);
+/** from: 'pocket' steals a card (and the move it was); 'stash' steals a material. */
+function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
+  const blocked = stealBlocked(state, enemyIndex, pocketIndex, from);
   if (blocked) return refused(state, blocked);
 
   const s = structuredClone(state);
   const enemy = s.enemies[enemyIndex];
-  const chance = stealChance(s, enemyIndex, pocketIndex);
+  const chance = stealChance(s, enemyIndex, pocketIndex, from);
   const roll = nextFloat(s.rng) * 100;
   const success = roll < chance;
-  const target = enemy.pocket[pocketIndex];
-  const events = [{ type: 'steal', success, chance, roll: Math.floor(roll), cardId: target.id, enemy: enemyIndex }];
+  const target = enemy[from][pocketIndex];
+  const events = [{ type: 'steal', success, chance, roll: Math.floor(roll), enemy: enemyIndex, ...(from === 'stash' ? { mat: target.mat } : { cardId: target.id }) }];
 
   s.player.energy -= STEAL_COST;
   s.player.stealsLeft -= 1;
@@ -1640,7 +1820,11 @@ function pickpocket(state, enemyIndex, pocketIndex) {
   s.player.sleight = 0;
   s.player.hidden = false;
 
-  if (success) {
+  if (success && from === 'stash') {
+    enemy.stash.splice(pocketIndex, 1);
+    (s.taken ??= []).push(target.mat);
+    trinketEffects(s, 'onSteal', enemyIndex, events);
+  } else if (success) {
     const wasIntent = pocketIndex === enemy.intent;
     enemy.pocket.splice(pocketIndex, 1);
     if (pocketIndex < enemy.intent) enemy.intent--;
@@ -1687,24 +1871,27 @@ __done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, CAUGHT_DAMAGE, STEAL_C
 let nextInt, nextFloat; __imp("src/core/rng.js", m => ({ nextInt, nextFloat } = m));
 const FLOORS = 15;
 const MAX_FENCES = 2;
+const MAX_BENCHES = 2;
+const BENCHES_FROM_FLOOR = 3;
 const MARKS_FROM_FLOOR = 5;
 const HIDEOUTS_FROM_FLOOR = 4;
 const HIDEOUT_FLOOR = 14;
 const BRANCH_CHANCE = 0.4;
 
 /** Weights for floors 2–13. Marks and Hideouts are dropped on early floors, Fences once MAX_FENCES are placed. */
-const KIND_WEIGHTS = { job: 45, rumor: 22, hideout: 11, fence: 9, mark: 13 };
+const KIND_WEIGHTS = { job: 42, rumor: 20, hideout: 10, fence: 9, mark: 13, workbench: 8 };
 
 /** @param {{s:number}} rng advanced in place */
 function generateMap(rng) {
   const floors = [];
-  let fences = 0;
+  let fences = 0, benches = 0;
   for (let f = 1; f <= FLOORS; f++) {
     const count = f === FLOORS ? 1 : 2 + nextInt(rng, 3);
     const row = [];
     for (let c = 0; c < count; c++) {
-      const kind = pickKind(rng, f, fences);
+      const kind = pickKind(rng, f, fences, benches);
       if (kind === 'fence') fences++;
+      if (kind === 'workbench') benches++;
       row.push({ id: `f${f}n${c}`, floor: f, col: c, cols: count, kind, next: [] });
     }
     floors.push(row);
@@ -1713,13 +1900,14 @@ function generateMap(rng) {
   return { nodes: floors.flat() };
 }
 
-function pickKind(rng, floor, fences) {
+function pickKind(rng, floor, fences, benches) {
   if (floor === 1) return 'job';
   if (floor === HIDEOUT_FLOOR) return 'hideout';
   if (floor === FLOORS) return 'vault';
   const options = Object.entries(KIND_WEIGHTS).filter(([k]) =>
     !(k === 'mark' && floor < MARKS_FROM_FLOOR) && !(k === 'hideout' && floor < HIDEOUTS_FROM_FLOOR) &&
-    !(k === 'fence' && fences >= MAX_FENCES));
+    !(k === 'fence' && fences >= MAX_FENCES) &&
+    !(k === 'workbench' && (benches >= MAX_BENCHES || floor < BENCHES_FROM_FLOOR)));
   let roll = nextFloat(rng) * options.reduce((t, [, w]) => t + w, 0);
   for (const [k, w] of options) if ((roll -= w) < 0) return k;
   return 'job';
@@ -1765,7 +1953,7 @@ function nodeById(map, id) {
   return map.nodes.find(n => n.id === id);
 }
 
-__done("src/core/map.js", { FLOORS, MAX_FENCES, MARKS_FROM_FLOOR, HIDEOUTS_FROM_FLOOR, generateMap, reachableNodes, nodeById });
+__done("src/core/map.js", { FLOORS, MAX_FENCES, MAX_BENCHES, BENCHES_FROM_FLOOR, MARKS_FROM_FLOOR, HIDEOUTS_FROM_FLOOR, generateMap, reachableNodes, nodeById });
 })();
 
 // ---- src/core/fence.js
@@ -2079,7 +2267,8 @@ __done("src/core/rumor.js", { startRumor, rumorChance, canChoose, chooseRumor, f
 // Same rules as combat: plain serializable data, inputs never mutated, all randomness seeded.
 let createRng, nextInt, nextFloat; __imp("src/core/rng.js", m => ({ createRng, nextInt, nextFloat } = m));
 let startCombat, PLAYER_MAX_HP; __imp("src/core/combat.js", m => ({ startCombat, PLAYER_MAX_HP } = m));
-let CARDS, cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ CARDS, cardDef, isUpgraded } = m));
+let CARDS, cardDef, isUpgraded, upgradeId; __imp("src/data/cards.js", m => ({ CARDS, cardDef, isUpgraded, upgradeId } = m));
+let STARTING_RECIPES; __imp("src/data/crafting.js", m => ({ STARTING_RECIPES } = m));
 let REGULAR_ENEMIES, ENEMY_PAIRS, MARKS; __imp("src/data/enemies.js", m => ({ REGULAR_ENEMIES, ENEMY_PAIRS, MARKS } = m));
 let TRINKETS, trinketSum; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketSum } = m));
 let generateMap, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ generateMap, reachableNodes, nodeById } = m));
@@ -2099,7 +2288,7 @@ const REWARD_POOL = Object.keys(CARDS).filter(id => ['strike', 'guard', 'trick']
 const HIDEOUT_HEAL = 0.3;
 const RARITY_WEIGHT = { common: 6, uncommon: 3, rare: 1 };
 
-/** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'over' */
+/** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'workbench' | 'over' */
 function newRun(seed, handRule = 'keep5') {
   const rng = createRng(seed);
   return {
@@ -2113,10 +2302,11 @@ function newRun(seed, handRule = 'keep5') {
     trinkets: [], newTrinket: null,
     shop: null, removals: 0,
     rumor: null, rumorsSeen: [], pendingFight: null,
+    materials: {}, items: {}, recipes: [...STARTING_RECIPES], bench: null,
   };
 }
 
-const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor' };
+const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor', workbench: 'workbench' };
 
 /** Move to a map node. Returns the same run unchanged if the node isn't reachable from here. */
 function chooseNode(run, id) {
@@ -2129,6 +2319,7 @@ function chooseNode(run, id) {
   r.screen = NODE_SCREEN[node.kind];
   if (node.kind === 'fence') r.shop = stockFence(r);
   if (node.kind === 'rumor') startRumor(r);
+  if (node.kind === 'workbench') r.bench = { limit: null, used: 0 };
   if (node.kind === 'hideout') r.hideout = { upgradesLeft: 1 + trinketSum(r.trinkets, 'hideoutUpgrades'), done: [], secret: null };
   return r;
 }
@@ -2167,7 +2358,7 @@ function hideoutSecret(run) {
     const options = r.deck.map((_, i) => i).filter(i => canUpgrade(r, i));
     if (!options.length) break;
     const i = options[nextInt(r.rng, options.length)];
-    r.deck[i] = `${r.deck[i]}+`;
+    r.deck[i] = upgradeId(r.deck[i]);
     picked.push(r.deck[i]);
   }
   r.hideout = { ...(r.hideout ?? {}), upgradesLeft: 0, secret: picked };
@@ -2204,6 +2395,8 @@ function startRunFight(run, enemyIds) {
 function finishFight(run, combat) {
   const r = structuredClone(run);
   r.hp = combat.player.hp;
+  r.materials = { ...(r.materials ?? {}) };
+  for (const m of combat.taken ?? []) r.materials[m] = (r.materials[m] ?? 0) + 1;
   if (combat.phase === 'lost') {
     r.killedBy = combat.enemies.filter(e => e.hp > 0).map(e => e.name);
     r.screen = 'over';
@@ -2282,7 +2475,7 @@ function canUpgrade(run, index) {
 function upgradeCard(run, index) {
   if (!canUpgrade(run, index)) return run;
   const r = structuredClone(run);
-  r.deck[index] = `${r.deck[index]}+`;
+  r.deck[index] = upgradeId(r.deck[index]);
   return r;
 }
 
@@ -2300,6 +2493,84 @@ function pickRewards(rng, n) {
 }
 
 __done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+})();
+
+// ---- src/core/craft.js
+(() => {
+// Crafting at a Workbench stop or once at a Hideout (spec §12.3). Same rules as run.js:
+// plain data in, a new run out, inputs never mutated; a refused action returns the same run.
+let RECIPES, MODS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS } = m));
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
+let modFits, parseCardId, withMod, cardDef; __imp("src/data/cards.js", m => ({ modFits, parseCardId, withMod, cardDef } = m));
+/** The first material the run is short of for this cost, as a reason, or null. */
+function shortOf(run, cost) {
+  for (const [mat, n] of Object.entries(cost)) {
+    if ((run.materials?.[mat] ?? 0) < n) return `Needs ${n} ${materialDef(mat).name.toLowerCase()}.`;
+  }
+  return null;
+}
+
+const benchOpen = run => run.screen === 'workbench' && !!run.bench;
+
+function craftBlocked(run, recipeId) {
+  if (!benchOpen(run)) return 'No workbench here.';
+  const recipe = RECIPES[recipeId];
+  if (!recipe || !(run.recipes ?? []).includes(recipeId)) return 'You don’t know that recipe.';
+  return shortOf(run, recipe.cost);
+}
+
+function craft(run, recipeId) {
+  if (craftBlocked(run, recipeId)) return run;
+  const r = spend(run, RECIPES[recipeId].cost);
+  const { item, card } = RECIPES[recipeId].makes;
+  if (item) r.items = { ...(r.items ?? {}), [item]: (r.items?.[item] ?? 0) + 1 };
+  if (card) r.deck.push(card);
+  return used(r);
+}
+
+function modBlocked(run, deckIndex, modId) {
+  if (!benchOpen(run)) return 'No workbench here.';
+  const id = run.deck[deckIndex];
+  if (typeof id !== 'string' || !MODS[modId]) return 'Pick a card.';
+  if (parseCardId(id).mod) return 'That card already has a mod.';
+  if (!modFits(id, modId)) return `${MODS[modId].name} doesn’t fit ${cardDef(id).name}.`;
+  return shortOf(run, MODS[modId].cost);
+}
+
+function fitMod(run, deckIndex, modId) {
+  if (modBlocked(run, deckIndex, modId)) return run;
+  const r = spend(run, MODS[modId].cost);
+  r.deck[deckIndex] = withMod(r.deck[deckIndex], modId);
+  return used(r);
+}
+
+/** The Hideout's third choice: open a bench for one craft or mod, instead of rest or upgrade. */
+function hideoutCraft(run) {
+  if (run.screen !== 'hideout' || run.hideout?.done?.length) return run;
+  return { ...structuredClone(run), screen: 'workbench', bench: { limit: 1, used: 0, from: 'hideout' } };
+}
+
+/** Leave the bench. From a Hideout with nothing made, go back to the Hideout's choices. */
+function leaveBench(run) {
+  if (run.screen !== 'workbench') return run;
+  const back = run.bench?.from === 'hideout' && !run.bench.used;
+  return { ...structuredClone(run), screen: back ? 'hideout' : 'map', bench: null };
+}
+
+function spend(run, cost) {
+  const r = structuredClone(run);
+  r.materials = { ...(r.materials ?? {}) };
+  for (const [mat, n] of Object.entries(cost)) r.materials[mat] -= n;
+  return r;
+}
+
+function used(r) {
+  r.bench = { ...r.bench, used: r.bench.used + 1 };
+  if (r.bench.limit && r.bench.used >= r.bench.limit) { r.screen = 'map'; r.bench = null; }
+  return r;
+}
+
+__done("src/core/craft.js", { shortOf, craftBlocked, craft, modBlocked, fitMod, hideoutCraft, leaveBench });
 })();
 
 // ---- src/ui/art.js
@@ -2360,7 +2631,9 @@ __done("src/ui/art.js", { thiefSvg, enemySvg });
 // Plain-words explanations: keywords, card types, rarity, and the card viewer overlays.
 // Touch first: everything here is shown on tap (in the inspector or an overlay); the
 // title attributes are only an extra for mouse hover.
-let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
+let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
+let MODS; __imp("src/data/crafting.js", m => ({ MODS } = m));
 // Prices and amounts come from the same constants the game uses, so the help can't drift.
 let CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP; __imp("src/core/fence.js", m => ({ CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP } = m));
 let FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL } = m));
@@ -2413,7 +2686,7 @@ function pilesOverlay(title, groups) {
     const rows = [...counts].sort(([a], [b]) => cardDef(a).name.localeCompare(cardDef(b).name)).map(([id, n]) => {
       const d = cardDef(id);
       return `<li class="pile-card t-${d.type}"><span class="cost">${d.cost}</span>
-        <b class="${id.endsWith('+') ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b>
+        <b class="${isUpgraded(id) ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b>
         <span class="kind">${cardKind(id)}</span><span>${d.text}</span></li>`;
     }).join('');
     return `<h3 class="sub">${g.title} (${g.ids.length})</h3>${rows ? `<ul class="pile-list">${rows}</ul>` : '<p class="meta">Empty.</p>'}`;
@@ -2437,12 +2710,19 @@ function helpOverlay() {
       <li><b>Job</b> A fight against one or two enemies. Win to earn ${GOLD_PER_JOB[0]}–${GOLD_PER_JOB[1]} gold and pick a new card.</li>
       <li><b>Mark</b> A tougher enemy (from floor 5) carrying rarer cards to steal. Win for ${GOLD_PER_MARK[0]}–${GOLD_PER_MARK[1]} gold and a free Trinket.</li>
       <li><b>Fence</b> The thieves’ shop, where stolen goods are bought and sold. Spend gold on cards (${by(CARD_PRICE)} by rarity) or Trinkets (${by(TRINKET_PRICE)}). Pay to remove a weak card from your deck (${REMOVE_BASE} gold, then ${REMOVE_STEP} more each time; once per visit). Or sell stolen cards for gold (${by(FENCE_PRICE)}).</li>
-      <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave.</li>
+      <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave. Or <b>craft</b> one thing, as at a Workbench.</li>
+      <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
       <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault and end the run rich.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
       <li><b>Sort the loot:</b> for each card you stole, <b>Keep in deck</b> to use it in later fights, or sell it to the fence for gold right away.</li>
       <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
+    <h3 class="sub">Materials and crafting</h3><ul class="help-list">
+      <li><b>Materials</b> (${MATERIAL_IDS.map(m => `${MATERIALS[m].icon} ${MATERIALS[m].name.toLowerCase()}`).join(', ')}) sit in an enemy’s <b>stash</b>, the icons beside its pocket. Steal one like a card, with the same Pickpocket and shown odds. Taking a material doesn’t cost the enemy its move, so choose: weaken it, or stock up.</li>
+      <li>Each enemy carries its own kind: Cutpurses and Card Sharps have cloth, the Watch has iron, Apprentices have powder, Hounds have hide. Gems are rare.</li>
+      <li><b>Recipes</b> make items (a <b>Torch</b> opens a cracked wall into a cave, a <b>Lockpick</b> opens a locked chest) or new cards. You start knowing Torch, Lockpick and Smoke Bomb.</li>
+      <li><b>Mods</b>, one per card: ${Object.values(MODS).map(m => `<b>${m.name}</b> ${m.text.replace(/\.$/, '').toLowerCase()}`).join('; ')}.</li>
+      <li>See what you carry in <b>Pack</b> on the map.</li></ul>
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
     <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
@@ -2477,9 +2757,10 @@ __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardK
 // ---- src/ui/combat-view.js
 (() => {
 // Pure HTML builders for the combat screen. All text here comes from our own data files.
-let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let intentCard, intentDamage, discardNeeded; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded } = m));
+let intentCard, intentDamage, discardNeeded, cardCost; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded, cardCost } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
@@ -2509,9 +2790,10 @@ function statusBadges(who, hidden = false) {
 
 function cardHtml(card, { action, attrs = '', classes = '', extra = '' } = {}) {
   const d = cardDef(card.id);
-  const cls = ['card', d.type, card.stolenFrom ? 'stolen' : '', card.id.endsWith('+') ? 'up' : '', classes].join(' ');
-  return `<button class="${cls}" data-action="${action}" ${attrs} aria-label="${d.name}, costs ${d.cost}. ${d.text}">
-    <span class="cost">${d.cost}</span>
+  const cost = cardCost(card);
+  const cls = ['card', d.type, card.stolenFrom ? 'stolen' : '', isUpgraded(card.id) ? 'up' : '', d.mod ? 'modded' : '', classes].join(' ');
+  return `<button class="${cls}" data-action="${action}" ${attrs} aria-label="${d.name}, costs ${cost}. ${d.text}">
+    <span class="cost ${cost < d.cost ? 'cheap' : ''}">${cost}</span>
     <span class="nm">${d.name}</span>
     <span class="tx">${d.text}</span>${extra}
   </button>`;
@@ -2534,6 +2816,12 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
       extra: `<span class="guardpct">${stealChance(s, i, pi)}% to steal</span>`,
     });
   }).join('');
+  const stash = (e.stash ?? []).map((m, mi) => {
+    const md = materialDef(m.mat);
+    const sel = ui.sel?.kind === 'stash' && ui.sel.enemy === i && ui.sel.index === mi;
+    return `<button class="mat-chip ${sel ? 'sel' : ''}" data-action="stash" data-enemy="${i}" data-index="${mi}"
+      aria-label="${md.name} in its stash: ${stealChance(s, i, mi, 'stash')}% to steal">${md.icon}<b>${stealChance(s, i, mi, 'stash')}%</b></button>`;
+  }).join('');
   const head = duo
     ? `<button class="foe-head" data-action="target" data-enemy="${i}" aria-pressed="${targeted}" aria-label="${def.name}: make this your target">`
     : `<div class="foe-head">`;
@@ -2552,7 +2840,7 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
         ${statusBadges(e)}
       </div>
     ${duo ? '</button>' : '</div>'}
-    <div class="pocket-label"><span>${duo ? 'Pocket' : 'Pocket — tap a card to case it'}</span><span>${e.pocket.length ? '' : 'empty: Flail'}</span></div>
+    <div class="pocket-label ${stash ? 'has-stash' : ''}"><span>${duo ? 'Pocket' : 'Pocket — tap a card to case it'}${e.pocket.length ? '' : ' · empty: Flail'}</span>${stash ? `<span class="stash" aria-label="Stash: materials">${stash}</span>` : ''}</div>
     <div class="row">${pocket}</div>
   </section>`;
 }
@@ -2570,10 +2858,11 @@ function inspectorHtml(s, ui) {
   if (sel?.kind === 'hand') {
     const card = s.hand[sel.index];
     const d = cardDef(card.id);
-    const ok = d.cost <= s.player.energy;
+    const cost = cardCost(card);
+    const ok = cost <= s.player.energy;
     return `<h3 class="big-name display">${d.name}</h3>
       <p class="big-text">${d.text}</p>
-      <div class="meta">${cardKind(card.id)}${card.stolenFrom ? ` · stolen from ${enemyDef(card.stolenFrom).name}` : ''} · costs ${d.cost} energy</div>
+      <div class="meta">${cardKind(card.id)}${card.stolenFrom ? ` · stolen from ${enemyDef(card.stolenFrom).name}` : ''} · costs ${cost} energy</div>
       ${notes(d.text)}
       ${aimsAtFoe(d) && aliveCount(s) > 1 ? `<div class="meta aim">Target: <b>${s.enemies[ui.target].name}</b> · tap an enemy to switch</div>` : ''}
       <div><button class="btn" data-action="play" ${ok ? '' : 'disabled'}>${ok ? 'Play card' : 'Not enough energy'}</button></div>`;
@@ -2593,6 +2882,20 @@ function inspectorHtml(s, ui) {
       <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
       <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
   }
+  if (sel?.kind === 'stash') {
+    const m = s.enemies[sel.enemy].stash?.[sel.index];
+    if (!m) return `<p class="log">${ui.log || ''}</p>`;
+    const md = materialDef(m.mat);
+    const { chance, parts: odds } = stealOdds(s, sel.enemy, sel.index, 'stash');
+    const blocked = stealBlocked(s, sel.enemy, sel.index, 'stash');
+    const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
+    return `<h3 class="big-name display">${md.icon} ${md.name}</h3>
+      <p class="big-text">${md.text}</p>
+      <div class="meta">Material · for crafting at a Workbench · taking it costs the enemy no move</div>
+      <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
+      <div class="why">${parts.join(' · ')}</div>
+      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
+  }
   if (sel?.kind === 'explain') {
     return `<h3 class="big-name display">${sel.kw}</h3><ul class="kw-notes">${keywordNotes(sel.kw)}</ul>`;
   }
@@ -2603,7 +2906,7 @@ function combatHtml(s, ui, run) {
   const p = s.player;
   const hand = s.hand.map((c, i) => cardHtml(c, {
     action: 'hand', attrs: `data-index="${i}"`,
-    classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardDef(c.id).cost > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
+    classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardCost(c) > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
   })).join('');
   const pips = Array.from({ length: Math.max(p.maxEnergy, p.energy) }, (_, i) => `<i class="${i < p.energy ? 'on' : ''}"></i>`).join('');
   const canSteal = p.stealsLeft > 0 ? 'Steal ready' : 'Stolen this turn';
@@ -2660,10 +2963,86 @@ const aimsAtFoe = d => d.effects.some(f => f.type === 'damage' || (f.type === 's
 __done("src/ui/combat-view.js", { hpBar, statusBadges, cardHtml, combatHtml });
 })();
 
+// ---- src/ui/bench-view.js
+(() => {
+// The Workbench (spec §12.3) and the pack summary used on the map. Pure HTML builders.
+let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
+let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let craftBlocked, modBlocked, shortOf; __imp("src/core/craft.js", m => ({ craftBlocked, modBlocked, shortOf } = m));
+let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
+/** "1 cloth + 1 powder" as icon chips. */
+function costHtml(cost, run) {
+  return Object.entries(cost).map(([m, n]) => {
+    const have = run.materials?.[m] ?? 0;
+    return `<span class="cost-chip ${have >= n ? '' : 'short'}">${MATERIALS[m].icon} ${n} ${MATERIALS[m].name.toLowerCase()}</span>`;
+  }).join(' + ');
+}
+
+/** Materials you carry, as a row of icon counts. Empty materials are dimmed. */
+function materialsBar(run) {
+  return `<div class="mats" aria-label="Materials">${MATERIAL_IDS.map(m => {
+    const n = run.materials?.[m] ?? 0;
+    return `<span class="mat ${n ? '' : 'none'}" title="${MATERIALS[m].name}">${MATERIALS[m].icon}<b>${n}</b><small>${MATERIALS[m].name}</small></span>`;
+  }).join('')}</div>`;
+}
+
+const itemsOwned = run => Object.entries(run.items ?? {}).filter(([, n]) => n > 0);
+
+/** The map's fold-out: materials, items and known recipes. */
+function packHtml(run) {
+  const items = itemsOwned(run).map(([id, n]) => `<li><b>${ITEMS[id].icon} ${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}</b> ${ITEMS[id].text}</li>`).join('');
+  const recipes = (run.recipes ?? []).map(id => `<li><b>${RECIPES[id].name}</b> ${costHtml(RECIPES[id].cost, run)}</li>`).join('');
+  return `<details class="map-key pack"><summary>Pack: materials and items</summary>
+    ${materialsBar(run)}
+    <p class="meta">Steal materials from enemies’ stashes (the icons beside their pocket). Craft at a Workbench or a Hideout.</p>
+    ${items ? `<ul>${items}</ul>` : ''}
+    <h4>Recipes you know</h4><ul>${recipes}</ul></details>`;
+}
+
+/** sel: { mod } while picking a card for a mod. */
+function workbenchHtml(run, sel = {}) {
+  const once = run.bench?.limit === 1;
+  const recipes = (run.recipes ?? []).map(id => {
+    const r = RECIPES[id];
+    const blocked = craftBlocked(run, id);
+    const what = r.makes.item ? ITEMS[r.makes.item].text : `Adds ${cardDef(r.makes.card).name} to your deck: ${cardDef(r.makes.card).text}`;
+    return `<button class="pill craft" data-action="craft" data-id="${id}" ${blocked ? 'disabled' : ''}>
+      <b>${r.makes.item ? ITEMS[r.makes.item].icon + ' ' : ''}${r.name}</b><span>${what}</span><span class="costs">${costHtml(r.cost, run)}</span></button>`;
+  }).join('');
+  const mods = Object.entries(MODS).map(([id, m]) => `<button class="pill craft ${sel.mod === id ? 'on' : ''}" data-action="mod-pick" data-id="${id}">
+      <b>${m.name}</b><span>${m.text}</span><span class="costs">${costHtml(m.cost, run)}</span></button>`).join('');
+  let pick = '';
+  if (sel.mod) {
+    // Cards the mod fits (ignoring materials), and what's missing to fit it at all.
+    const short = shortOf(run, MODS[sel.mod].cost);
+    const fits = run.deck.map((id, i) => ({ id, i })).filter(({ i }) => { const why = modBlocked(run, i, sel.mod); return !why || why === short; });
+    pick = `<h3 class="sub bench-pick">Fit ${MODS[sel.mod].name} to… <span class="meta">${short || 'tap a card'}</span></h3>
+      ${fits.length ? `<div class="deck-grid">${fits.map(({ id, i }) => cardHtml({ id, uid: 'b' + i }, {
+        action: 'mod-card', attrs: `data-index="${i}" ${short ? 'disabled' : ''}`,
+      })).join('')}</div>` : '<p class="meta">No card in your deck can take this mod.</p>'}`;
+  }
+  const items = itemsOwned(run).map(([id, n]) => `${ITEMS[id].icon} ${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`).join(' · ');
+  return `<section class="screen bench-screen">
+    <header class="screen-head"><h2>The workbench</h2><button class="btn ghost" data-action="bench-leave">${once && !run.bench?.used ? 'Back' : 'Leave'}</button></header>
+    <p class="lead">${once ? 'Make one thing here instead of resting, then you head out.' : 'A locksmith’s back room, rented by the hour. Make as much as your materials allow.'}</p>
+    ${materialsBar(run)}
+    ${items ? `<p class="meta">In your pack: ${items}</p>` : ''}
+    <h3 class="sub">Make</h3>
+    <div class="craft-list">${recipes}</div>
+    <h3 class="sub">Fit a mod <span class="meta">(one per card)</span></h3>
+    <div class="craft-list">${mods}</div>
+    ${pick}
+  </section>`;
+}
+
+__done("src/ui/bench-view.js", { costHtml, materialsBar, packHtml, workbenchHtml });
+})();
+
 // ---- src/ui/screens.js
 (() => {
 // Screens between fights: fight-end banner, Loot (Keep or Fence), card reward, run over.
-let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, upgradeId, isUpgraded } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let fencePrice, canUpgrade, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, HIDEOUT_HEAL } = m));
@@ -2757,7 +3136,7 @@ function hideoutHtml(run, sel) {
   })).join('');
   const preview = sel != null && run.deck[sel]
     ? `<div class="up-bar">
-        <p><b class="up-name">${cardDef(`${run.deck[sel]}+`).name}</b> ${cardDef(`${run.deck[sel]}+`).text}
+        <p><b class="up-name">${cardDef(upgradeId(run.deck[sel])).name}</b> ${cardDef(upgradeId(run.deck[sel])).text}
           <span class="meta">Now: ${cardDef(run.deck[sel]).text}</span></p>
         <button class="btn" data-action="upgrade">Upgrade</button>
       </div>`
@@ -2774,6 +3153,7 @@ function hideoutHtml(run, sel) {
     <div class="hideout-choices">
       <button class="btn" data-action="rest" ${heal > 0 ? '' : 'disabled'}>${heal > 0 ? `Rest: heal ${heal} HP` : 'Already at full HP'}</button>
       <button class="btn ghost secret" data-action="secret-upgrade" ${cards.length ? '' : 'disabled'}>Secret upgrade: 2 random cards</button>
+      <button class="btn ghost bench" data-action="hideout-craft">Craft: make one thing</button>
     </div>`}
     <h3 class="sub">${started ? 'Upgrade another card' : `Or upgrade ${h.upgradesLeft > 1 ? `${h.upgradesLeft} cards` : 'a card'}`} <span class="meta">(tap one to compare)</span></h3>
     ${cards.length ? `<div class="deck-grid">${grid}</div>` : '<p class="meta">Every card is already upgraded.</p>'}
@@ -3191,14 +3571,16 @@ let FLOORS, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ FLOORS, r
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
 let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
-let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
+let packHtml; __imp("src/ui/bench-view.js", m => ({ packHtml } = m));
 const ROW = 78;        // px per floor
 const PAD = 34;        // px above the top floor and below the bottom one
 
 const NODE_INFO = {
   job: ['Job', 'A fight against one or two marks.'],
   mark: ['Mark', 'An elite target with rarer cards. Always drops a Trinket.'],
-  hideout: ['Hideout', 'Rest to heal 30% of your HP, or upgrade a card.'],
+  hideout: ['Hideout', 'Rest to heal 30% of your HP, upgrade a card, or craft one thing.'],
+  workbench: ['Workbench', 'Craft items and cards from materials, and fit mods to cards.'],
   fence: ['Fence', 'The thieves’ shop. Buy cards and Trinkets, remove a card, sell stolen cards.'],
   rumor: ['Rumor', 'A street scene with a choice. Some choices are gambles.'],
   vault: ['Vault', 'The Magistrate’s vault. The end of the run.'],
@@ -3237,6 +3619,7 @@ function mapHtml(run) {
         ${soundButton()}${musicButton()}
       </div>
       <details class="map-key"><summary>What the spots mean</summary><ul>${key}</ul></details>
+      ${packHtml(run)}
       <details class="map-key"><summary>Your deck (${run.deck.length})</summary><ul>${deckList(run.deck)}</ul></details>
       ${run.trinkets.length ? `<details class="map-key"><summary>Trinkets (${run.trinkets.length})</summary><ul>${
         run.trinkets.map(id => `<li><b>${trinketDef(id).name}</b> ${trinketDef(id).text}</li>`).join('')}</ul></details>` : ''}
@@ -3257,7 +3640,7 @@ function deckList(deck) {
   return [...counts].sort(([a], [b]) => cardDef(a).name.localeCompare(cardDef(b).name))
     .map(([id, n]) => {
       const d = cardDef(id);
-      return `<li><b class="${id.endsWith('+') ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b> ${d.text}</li>`;
+      return `<li><b class="${isUpgraded(id) ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b> ${d.text}</li>`;
     }).join('');
 }
 
@@ -3270,7 +3653,7 @@ __done("src/ui/map-view.js", { NODE_INFO, mapHtml });
 // pages), so every call is wrapped and failure just means no save.
 const KEY = 'rogues-thieves-save';
 // Bump when run or fight state gains fields; older saves are then dropped, not crashed on.
-const VERSION = 2;
+const VERSION = 3;
 
 function saveGame(run, combat) {
   try { localStorage.setItem(KEY, JSON.stringify({ v: VERSION, run, combat })); } catch { /* no storage */ }
@@ -3374,6 +3757,7 @@ __done("src/core/record.js", { emptyRecord, updateRecord, VAULT_SYMBOLS, vaultHa
 // One-shot animations layered over the freshly drawn screen (Web Animations API).
 // main.js collects fx while describing events, then calls runFx after the redraw.
 // Purely visual: nothing here reads or changes game rules. Reduced motion skips movement.
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -3595,6 +3979,7 @@ const HANDLERS = {
       alarm(app, delay);
       return delay + 200;
     }
+    if (fx.mat) return matFly(app, foe, fx.mat, delay);
     const dest = app.querySelector('.hand .card.new') ?? app.querySelector('.hand');
     if (!foe || !dest) return delay;
     const a = centre(foe.querySelector('.row') ?? foe);
@@ -3841,6 +4226,29 @@ function rays(app, at, delay) {
   ], { duration: 1000, delay, easing: 'ease-out', fill: 'both' }).finished.then(() => r.remove(), () => r.remove());
 }
 
+/** A stolen material: its icon swells over the enemy and drops into Wren's pack. */
+function matFly(app, foe, mat, delay) {
+  const dest = app.querySelector('.me');
+  if (!foe || !dest) return delay;
+  const a = centre(foe.querySelector('.stash') ?? foe);
+  const b = centre(dest);
+  const g = document.createElement('div');
+  g.className = 'fx-mat';
+  g.textContent = materialDef(mat).icon;
+  g.style.left = `${a.x}px`;
+  g.style.top = `${a.y}px`;
+  layer().append(g);
+  g.animate(reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [
+    { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(3) rotate(-10deg)', opacity: 1, offset: 0.3 },
+    { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(.8) rotate(10deg)`, opacity: 0 },
+  ], { duration: 900, delay, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).finished.then(() => g.remove(), () => g.remove());
+  burst(app, foe, 'gold', { delay, count: 20 });
+  rays(app, a, delay);
+  burst(app, dest, 'gold', { delay: delay + 820, count: 14 });
+  return delay + 300;
+}
+
 __done("src/ui/fx.js", { runFx, coinRain });
 })();
 
@@ -3851,7 +4259,11 @@ __done("src/ui/fx.js", { runFx, coinRain });
 let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES } = m));
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
 let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
-let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardDef, upgradeId; __imp("src/data/cards.js", m => ({ cardDef, upgradeId } = m));
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
+let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
+let craft, fitMod, hideoutCraft, leaveBench, modBlocked; __imp("src/core/craft.js", m => ({ craft, fitMod, hideoutCraft, leaveBench, modBlocked } = m));
+let workbenchHtml; __imp("src/ui/bench-view.js", m => ({ workbenchHtml } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
@@ -4074,6 +4486,9 @@ function drawScreen() {
     case 'loot': app.innerHTML = lootHtml(run, ui.decisions ?? [], ui.lootFlash); ui.lootFlash = null; return;
     case 'reward': app.innerHTML = rewardHtml(run, ui.rewardSel); return;
     case 'hideout': app.innerHTML = hideoutHtml(run, ui.upSel); return;
+    case 'workbench':
+      app.innerHTML = workbenchHtml(run, { mod: ui.benchMod });
+      return;
     case 'rumor': app.innerHTML = rumorHtml(run); return;
     case 'fence': app.innerHTML = fenceHtml(run, ui.fenceMode, ui.fenceSel); return;
     case 'over': app.innerHTML = overHtml(run); return;
@@ -4107,12 +4522,12 @@ function describe(events) {
         break;
       case 'enemyPlay': attacker = ev.fumbled ? null : ev.enemy; out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
       case 'steal':
-        fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId });
-        fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: cardDef(ev.cardId).name, tone: 'good' }
+        fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId, mat: ev.mat });
+        fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: ev.mat ? `${materialDef(ev.mat).icon} ${materialDef(ev.mat).name}` : cardDef(ev.cardId).name, tone: 'good' }
           : { kind: 'banner', text: 'CAUGHT!', sub: `rolled ${ev.roll}, needed under ${ev.chance}`, tone: 'bad' });
         sounds.add(ev.success ? 'steal' : 'caught');
         out.push(ev.success
-          ? `<span class="good">Stole ${cardDef(ev.cardId).name}!</span> (rolled ${ev.roll}, needed under ${ev.chance})`
+          ? `<span class="good">Stole ${ev.mat ? materialDef(ev.mat).name : cardDef(ev.cardId).name}!</span> (rolled ${ev.roll}, needed under ${ev.chance})`
           : `<span class="bad">Caught!</span> (rolled ${ev.roll}, needed under ${ev.chance})`);
         break;
       case 'caught': ui.hitPlayer = true; floats.push({ to: 'player', text: `−${ev.damage}`, cls: 'dmg' }); out.push(`<span class="bad">−${ev.damage} HP</span>, it’s on alert.`); break;
@@ -4230,7 +4645,7 @@ app.addEventListener('click', ev => {
       run = hideoutUpgrade(run, ui.upSel);
       ui.upSel = null;
       play('upgrade');
-      if (run.screen === 'map' && id) ui.toast = `${cardDef(`${id}+`).name} is ready.`;
+      if (run.screen === 'map' && id) ui.toast = `${cardDef(upgradeId(id)).name} is ready.`;
       return render();
     }
     // --- fight ---
@@ -4245,6 +4660,36 @@ app.addEventListener('click', ev => {
       }
       if (ui.sel?.kind === 'hand' && ui.sel.index === index) return apply(playCard(combat, index, ui.target), 'play');
       ui.sel = { kind: 'hand', index }; return render();
+    case 'stash': {
+      ui.discarding = null;
+      const enemy = Number(el.dataset.enemy);
+      if (ui.sel?.kind === 'stash' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index, 'stash'), 'steal');
+      ui.sel = { kind: 'stash', enemy, index }; play('tap'); return render();
+    }
+    case 'hideout-craft': run = hideoutCraft(run); ui.benchMod = null; return render();
+    case 'craft': {
+      const id = el.dataset.id;
+      run = craft(run, id);
+      play('upgrade');
+      const made = RECIPES[id].makes;
+      ui.toast = made.item ? `Made a ${ITEMS[made.item].name}. It’s in your pack.` : `${cardDef(made.card).name} added to your deck.`;
+      return render();
+    }
+    case 'mod-pick':
+      ui.benchMod = ui.benchMod === el.dataset.id ? null : el.dataset.id;
+      play('tap');
+      render();
+      if (ui.benchMod) app.querySelector('.bench-pick')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    case 'mod-card': {
+      if (!ui.benchMod || modBlocked(run, index, ui.benchMod)) return;
+      run = fitMod(run, index, ui.benchMod);
+      ui.toast = `${cardDef(run.deck[index]).name} is ready.`;
+      ui.benchMod = null;
+      play('upgrade');
+      return render();
+    }
+    case 'bench-leave': run = leaveBench(run); ui.benchMod = null; return render();
     case 'pocket': {
       ui.discarding = null;
       const enemy = Number(el.dataset.enemy);
@@ -4287,7 +4732,7 @@ app.addEventListener('click', ev => {
     }
     case 'hideout-leave': run = leaveHideout(run); return render();
     case 'target': ui.target = Number(el.dataset.enemy); return render();
-    case 'steal': return ui.sel?.kind === 'pocket' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index), 'steal') : undefined;
+    case 'steal': return ui.sel?.kind === 'pocket' || ui.sel?.kind === 'stash' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index, ui.sel.kind), 'steal') : undefined;
     case 'end':
       if (discardNeeded(combat) && combat.phase === 'player') { ui.discarding = []; ui.sel = null; return render(); }
       return apply(endTurn(combat), 'end');
