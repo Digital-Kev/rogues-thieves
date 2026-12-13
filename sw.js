@@ -1,7 +1,7 @@
 // Offline support for the Home Screen app. The game page is fetched fresh when online
 // (so updates arrive at once) and served from the cache when offline. Icons and fonts
 // come from the cache first. Bump VERSION to drop old caches.
-const VERSION = 'rt-1';
+const VERSION = 'rt-2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
