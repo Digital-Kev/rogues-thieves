@@ -742,7 +742,19 @@ button.foe-head {
 .trophy.empty .t-icon { font-size: 20px; }
 .trophy-set.done { box-shadow: inset 0 0 0 2px var(--coin); }
 .thieves { list-style: none; padding: 0; display: grid; gap: 6px; }
+.thief { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: start; background: #0004; border-radius: var(--r); padding: 8px 10px; }
+.thief p { margin: 2px 0 6px; }
+.thief .thief-art { width: 56px; height: 56px; }
+.thief.chosen { box-shadow: inset 0 0 0 2px var(--coin); }
 .thief.locked { opacity: .7; }
+.thief.locked .thief-art { filter: grayscale(1) brightness(.6); }
+/* Mags' Con button, next to her name */
+.me .who { display: inline-flex; align-items: center; gap: 6px; }
+.mini.con { color: #e3a8ff; box-shadow: inset 0 0 0 1px #c77dff88; }
+.mini.con.sel { background: #c77dff33; }
+.mini.con:disabled { opacity: .5; }
+.intent.conned span:first-child { color: #e3a8ff; }
+@media (max-height: 420px) { .con-what { display: none; } }
 .backup-code { width: 100%; flex-shrink: 0; min-height: 8em; resize: vertical; font: 16px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #0007; color: var(--ink); border: 1px solid #ffffff2a; border-radius: var(--r); padding: 8px; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .meta.good, .set-done { color: #9fe08a; }
 .meta.bad { color: #ff8f97; }
@@ -750,6 +762,38 @@ button.foe-head {
 .home-haul p { margin: 6px 0; }
 details.retire { margin-top: 10px; }
 details.retire summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+
+/* ---- First-time tips (src/ui/tips.js) ---- */
+.tip-layer { position: fixed; inset: 0; z-index: 9; }
+.tip-layer.dim { background: #000000a6; }
+.tip-spot {
+  position: fixed; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--coin), 0 0 0 9999px #000000a6;
+}
+.tip-card {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px)); max-height: 46vh; overflow: auto;
+  background: var(--slate, #1d2a2b); color: var(--ink); border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--coin), 0 10px 30px #000c; padding: 12px 14px;
+  animation: tip-in .25s ease-out both;
+}
+.tip-card.top { top: max(12px, env(safe-area-inset-top)); }
+.tip-card.bottom { bottom: max(12px, env(safe-area-inset-bottom)); }
+.tip-card.mid { top: 50%; transform: translate(-50%, -50%); }
+.tip-card.left, .tip-card.right { top: 50%; transform: translateY(-50%); width: min(380px, 44vw); max-height: 90vh; }
+.tip-card.left { left: max(12px, var(--safe-l)); }
+.tip-card.right { left: auto; right: max(12px, var(--safe-r)); }
+.tip-card h3 { margin: 0 0 4px; color: var(--coin); font-size: 18px; }
+.tip-card p { margin: 0 0 10px; line-height: 1.4; }
+.tip-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.tip-btns .btn { min-height: 44px; }
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
+@media (max-height: 420px) { .tip-card { padding: 8px 12px; } .tip-card h3 { font-size: 16px; } .tip-card p { font-size: 14px; margin-bottom: 6px; } }
+@media (min-width: 700px) and (min-height: 700px) {
+  .tip-card { width: min(560px, calc(100vw - 48px)); padding: 16px 20px; font-size: 19px; }
+  .tip-card h3 { font-size: 23px; }
+}
 
 </style>
 </head>
@@ -1017,6 +1061,22 @@ const CARDS = {
     text: 'Your next steal gets +25%. Draw 1 card.',
     effects: [{ type: 'sleight', amount: 25 }, { type: 'draw', amount: 1 }],
   },
+  // --- Mags' and Bram's starting cards (spec §12.7) ---
+  misdirect: {
+    name: 'Misdirect', type: 'guard', cost: 1, rarity: 'starter',
+    text: 'Gain 4 Block. Become Hidden.',
+    effects: [{ type: 'block', amount: 4 }, { type: 'hidden', amount: 1 }],
+  },
+  crowbar: {
+    name: 'Crowbar', type: 'strike', cost: 1, rarity: 'starter',
+    text: 'Deal 8 damage.',
+    effects: [{ type: 'damage', amount: 8 }],
+  },
+  brace: {
+    name: 'Brace', type: 'guard', cost: 1, rarity: 'starter',
+    text: 'Gain 7 Block.',
+    effects: [{ type: 'block', amount: 7 }],
+  },
 
   // --- Reward cards (offered after fights) ---
   second_wind: {
@@ -1253,6 +1313,9 @@ const UPGRADES = {
   jab: { text: 'Deal 9 damage.', effects: [dmg(9)] },
   duck: { text: 'Gain 8 Block.', effects: [blk(8)] },
   distraction: { text: 'Your next steal gets +35%. Draw 1 card.', effects: [sleight(35), draw(1)] },
+  misdirect: { text: 'Gain 7 Block. Become Hidden.', effects: [blk(7), hidden] },
+  crowbar: { text: 'Deal 11 damage.', effects: [dmg(11)] },
+  brace: { text: 'Gain 10 Block.', effects: [blk(10)] },
   twin_daggers: { text: 'Deal 6 damage twice.', effects: [dmg(6, 2)] },
   backstab: { text: 'Deal 20 damage.', effects: [dmg(20)] },
   smoke_bomb: { text: 'Gain 11 Block.', effects: [blk(11)] },
@@ -1677,6 +1740,19 @@ const STEALS_PER_TURN = 1;
 const HAND_RULES = ['keep5', 'big', 'classic'];
 /** In a fight against two or more enemies, each starts with this share of its HP. */
 const GROUP_HP_SCALE = 0.6;
+/**
+ * Mags' Con (spec §12.7): once per fight, an enemy's next move becomes Fooled: only its damage,
+ * at this share (rounded down); its block and statuses are lost.
+ */
+const CON_SHARE = 0.5;
+/** Energy a Con costs. */
+const CON_COST = 1;
+function fooled(def) {
+  const effects = def.effects.filter(f => f.type === 'damage').map(f => ({ ...f, amount: Math.floor(f.amount * CON_SHARE) }));
+  const hit = effects[0];
+  const text = hit ? `Deal ${hit.amount} damage${hit.hits > 1 ? ` ${hit.hits} times` : ''}.` : 'Does nothing.';
+  return { name: 'Fooled', type: 'loot', cost: 0, rarity: 'none', text, effects };
+}
 
 function refused(state, reason) {
   return { state, events: [{ type: 'refused', reason }] };
@@ -1690,8 +1766,9 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0 }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren' }) {
   const state = {
+    thief,
     handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
     rng: createRng(seed),
     nextUid: 1,
@@ -1700,7 +1777,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     player: {
       hp, maxHp, block: 0, energy: ENERGY_PER_TURN, maxEnergy: ENERGY_PER_TURN,
       sleight: 0, stealsLeft: STEALS_PER_TURN, stealsPerTurn: STEALS_PER_TURN, stealsTried: 0,
-      statuses: emptyStatuses(), hidden: false,
+      statuses: emptyStatuses(), hidden: false, cons: thief === 'mags' ? 1 : 0,
     },
     draw: [], hand: [], discard: [], exhaust: [],
     enemies: [],
@@ -1716,7 +1793,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     return {
       defId: id, name: def.name, hp, maxHp: hp, block: 0,
       pocket: def.pocket.map(cid => makeCard(state, cid)),
-      intent: 0, alert: 0, fumbled: false, down: false, phase: 0, power, flail: def.flail,
+      intent: 0, alert: 0, fumbled: false, conned: false, down: false, phase: 0, power, flail: def.flail,
       statuses: emptyStatuses(),
     };
   });
@@ -1739,10 +1816,11 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
   return state;
 }
 
-/** The card an enemy will play next (its intent), or Flail if its pocket is empty. */
+/** The card an enemy will play next (its intent): Fooled if conned, Flail if its pocket is empty. */
 function intentCard(enemy) {
   const card = enemy.pocket[enemy.intent];
-  return card ? cardDef(card.id) : flailCard(enemy.flail);
+  const def = card ? cardDef(card.id) : flailCard(enemy.flail);
+  return enemy.conned ? fooled(def) : def;
 }
 
 /**
@@ -1765,6 +1843,29 @@ function intentDamage(state, enemyIndex, hidden = state.player.hidden) {
     }
   }
   return total;
+}
+
+/** Why a Con on this enemy would be refused, or null if it can be done. The UI shows the same reason. */
+function conBlocked(state, enemyIndex) {
+  const e = state.enemies[enemyIndex];
+  if (state.phase !== 'player') return 'The fight is over.';
+  if (!(state.player.cons > 0)) return state.thief === 'mags' ? 'You already conned someone this fight.' : 'Only Mags can con.';
+  if (!e || e.hp <= 0) return 'Nobody to con there.';
+  if (e.fumbled) return 'It already lost its next move.';
+  if (e.conned) return 'Already conned.';
+  if (state.player.energy < CON_COST) return 'Not enough energy.';
+  return null;
+}
+
+/** Mags' Con: the enemy's next move is swapped for Fooled. Once per fight, for CON_COST energy. */
+function con(state, enemyIndex) {
+  const why = conBlocked(state, enemyIndex);
+  if (why) return refused(state, why);
+  const s = structuredClone(state);
+  s.player.cons -= 1;
+  s.player.energy -= CON_COST;
+  s.enemies[enemyIndex].conned = true;
+  return { state: s, events: [{ type: 'con', enemy: enemyIndex, was: intentCard(state.enemies[enemyIndex]).name }] };
 }
 
 /** What a card in a fight costs now: a Light card is 1 cheaper until first played. */
@@ -1822,9 +1923,12 @@ function endTurn(state, toss = []) {
       // Its move was stolen: it loses this turn, and the next card waits for the next one.
       events.push({ type: 'enemyPlay', enemy: i, name: def.name, fumbled: true });
       enemy.fumbled = false;
+      enemy.conned = false;
     } else {
       events.push({ type: 'enemyPlay', enemy: i, name: def.name, fumbled: false });
       runEffects(s, i, def.effects, { scale: enemy.power ?? 1, events });
+      // A conned enemy's real move was swapped out, so it's used up like a played one.
+      enemy.conned = false;
       if (enemy.pocket.length) enemy.intent = (enemy.intent + 1) % enemy.pocket.length;
     }
     tickStatuses(enemy, i, events);
@@ -1850,6 +1954,7 @@ function checkEnd(s, events) {
       e.intent = 0;
       e.alert = 0;
       e.fumbled = false;
+      e.conned = false;
       e.block += next.block ?? 0;
       events.push({ type: 'phase', enemy: i, text: next.text });
     }
@@ -1879,7 +1984,7 @@ function firstAlive(state) {
   return Math.max(0, state.enemies.findIndex(e => e.hp > 0));
 }
 
-__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, refused, makeCard, startCombat, intentCard, intentDamage, cardCost, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
+__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, CON_SHARE, CON_COST, refused, makeCard, startCombat, intentCard, intentDamage, conBlocked, con, cardCost, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
 })();
 
 // ---- src/data/materials.js
@@ -2526,7 +2631,7 @@ const RUMORS = {
   },
   guild_dues: {
     title: 'Guild Dues',
-    text: 'Two guild collectors block the alley. “Dues, Wren. Or we take it out of your hide.”',
+    text: 'Two guild collectors block the alley. “Dues, thief. Or we take it out of your hide.”',
     choices: [
       { label: 'Pay up', requires: { gold: 30 }, ops: [{ gold: -30 }, { trinket: 'random' }] },
       { label: 'Refuse', ops: [{ fight: ['cutpurse', 'hound'] }] },
@@ -2702,14 +2807,32 @@ const SET_REWARDS = {
   saints_relics: { recipe: 'saints_ward', text: 'A secret recipe: Saint’s Ward.' },
 };
 
-/** Thieves in the Barracks (spec §12.7). Only Wren is playable until the thieves update. */
+/**
+ * Thieves in the Barracks (spec §12.7). unlock: a Den counter and how much of it is needed
+ * (core/den.js thiefUnlocked). Wren's deck is run.js STARTER_DECK.
+ */
 const THIEVES = {
-  wren: { name: 'Wren', text: 'The rookie. Quick hands, quicker feet.' },
-  mags: { name: 'Mags', text: 'Unlock: win a run', locked: true },
-  bram: { name: 'Bram', text: 'Unlock: go into 3 hidden caves', locked: true },
+  wren: {
+    name: 'Wren', title: 'the Rookie', colors: ['#2f5d5a', '#14292a'], text: 'Quick hands, quicker feet. No tricks: the classic run.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'],
+  },
+  mags: {
+    name: 'Mags', title: 'the Con Artist', colors: ['#6e2d5c', '#2a0f22'],
+    text: 'Once per fight, for 1 energy, Con an enemy: its next move becomes Fooled, with half the damage and no block or statuses. She starts with Misdirect (Block and Hidden) in place of Distraction.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'misdirect'],
+    unlock: { stat: 'wins', need: 1, text: 'Win a run' },
+  },
+  bram: {
+    name: 'Bram', title: 'the Burglar', colors: ['#6b5636', '#241c10'],
+    text: 'Starts each run with a Torch. Recipes and mods cost him 1 less material (never below 1). His deck hits and guards harder.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'crowbar', 'duck', 'duck', 'duck', 'brace', 'distraction'],
+    unlock: { stat: 'cavesOpened', need: 3, text: 'Go into 3 hidden caves' },
+    items: { torch: 1 }, craftDiscount: 1,
+  },
 };
+const THIEF_IDS = Object.keys(THIEVES);
 
-__done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES });
+__done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES, THIEF_IDS });
 })();
 
 // ---- src/core/den.js
@@ -2717,7 +2840,7 @@ __done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES });
 // The Thieves' Den (spec §12.1, §12.6, §12.9): what carries between runs, the rooms you build,
 // and the backup code. Pure: the UI loads and saves the Den (src/ui/save.js). Same rules as
 // run.js: inputs never mutated, a refused action returns the same Den.
-let ROOMS, ROOM_IDS, SET_REWARDS; __imp("src/data/den.js", m => ({ ROOMS, ROOM_IDS, SET_REWARDS } = m));
+let ROOMS, ROOM_IDS, SET_REWARDS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, ROOM_IDS, SET_REWARDS, THIEVES } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let MATERIAL_IDS, materialDef; __imp("src/data/materials.js", m => ({ MATERIAL_IDS, materialDef } = m));
 let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
@@ -2729,7 +2852,7 @@ const emptyDen = () => ({
   materials: {}, trophies: [], recipes: [],
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
-  runs: 0, wins: 0, cavesOpened: 0,
+  runs: 0, wins: 0, cavesOpened: 0, thief: 'wren',
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -2750,7 +2873,20 @@ function normalizeDen(d) {
   den.runs = count(d.runs);
   den.wins = count(d.wins);
   den.cavesOpened = count(d.cavesOpened);
+  den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
   return den;
+}
+
+/** Can this thief be played? (spec §12.7: Mags after a win, Bram after 3 hidden caves.) */
+function thiefUnlocked(den, id) {
+  const t = THIEVES[id];
+  if (!t || !Object.hasOwn(THIEVES, id)) return false;
+  return !t.unlock || (den?.[t.unlock.stat] ?? 0) >= t.unlock.need;
+}
+
+/** Pick the thief for the next run. Refused (same Den back) if locked or unknown. */
+function chooseThief(den, id) {
+  return thiefUnlocked(den, id) ? { ...structuredClone(den), thief: id } : den;
 }
 
 /**
@@ -2881,7 +3017,7 @@ function decodeDen(text) {
   }
 }
 
-__done("src/core/den.js", { emptyDen, normalizeDen, bankRun, retire, nextLevel, buildBlocked, buildRoom, denPerks, recipeCost, encodeDen, decodeDen });
+__done("src/core/den.js", { emptyDen, normalizeDen, thiefUnlocked, chooseThief, bankRun, retire, nextLevel, buildBlocked, buildRoom, denPerks, recipeCost, encodeDen, decodeDen });
 })();
 
 // ---- src/core/run.js
@@ -2899,7 +3035,9 @@ let stockFence; __imp("src/core/fence.js", m => ({ stockFence } = m));
 let startRumor; __imp("src/core/rumor.js", m => ({ startRumor } = m));
 let startFind, revealCave, pickTreasure; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure } = m));
 let denPerks; __imp("src/core/den.js", m => ({ denPerks } = m));
-const STARTER_DECK = ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'];
+let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
+/** Wren's starting deck (each thief's is in data/den.js THIEVES). */
+const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
 const GOLD_PER_JOB = [10, 20];
 const GOLD_PER_MARK = [25, 35];
@@ -2922,15 +3060,18 @@ const CAVE_WEIGHT = { common: 2, uncommon: 3, rare: 2 };
 /** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'workbench' | 'over' */
 /**
  * A new run. With a Den (core/den.js), its rooms' perks, learned recipes and Trophy Wall apply;
- * an empty Den gives the same run as none.
+ * an empty Den gives the same run as none. thief: who plays (default: the Den's choice, else
+ * Wren); their deck, items and craft discount apply with or without a Den.
  */
-function newRun(seed, handRule = 'keep5', den = null) {
+function newRun(seed, handRule = 'keep5', den = null, thief = null) {
+  const who = Object.hasOwn(THIEVES, thief ?? '') ? thief : Object.hasOwn(THIEVES, den?.thief ?? '') ? den.thief : 'wren';
+  const t = THIEVES[who];
   const rng = createRng(seed);
   const run = {
     seed, rng, handRule,
     map: generateMap(rng), at: null, floor: 0, path: [],
     hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, gold: 0,
-    deck: [...STARTER_DECK],
+    thief: who, deck: [...t.deck],
     fightsWon: 0, cardsStolen: 0,
     screen: 'map', loot: [], rewards: [],
     won: false, killedBy: [],
@@ -2940,15 +3081,17 @@ function newRun(seed, handRule = 'keep5', den = null) {
     materials: {}, items: {}, recipes: [...STARTING_RECIPES], bench: null,
     treasures: [], foundRecipes: [], find: null, lastReveal: null, newTreasure: null,
   };
+  for (const [k, n] of Object.entries(t.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
+  if (t.craftDiscount) run.craftDiscount = t.craftDiscount;
   if (!den) return run;
   const p = denPerks(den);
   run.gold = p.gold;
-  run.items = { ...p.items };
+  for (const [k, n] of Object.entries(p.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
   run.recipes = [...new Set([...run.recipes, ...(den.recipes ?? [])])];
   run.collected = [...(den.trophies ?? [])];
   run.unlockedTrinkets = [...(den.trinkets ?? [])];
   run.pool = p.cards;
-  run.craftDiscount = p.discount;
+  run.craftDiscount = (run.craftDiscount ?? 0) + p.discount;
   run.mapChanceMult = p.mapChance;
   if (p.revealFirst && run.map.caves?.length) Object.assign(run, revealCave(run, 0), { lastReveal: null });
   return run;
@@ -3044,7 +3187,7 @@ function startRunFight(run, enemyIds) {
   const caveFight = atKind(run, 'cave');
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
-  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance });
+  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren' });
 }
 
 function finishFight(run, combat) {
@@ -3298,7 +3441,7 @@ __done("src/ui/art.js", { thiefSvg, enemySvg });
 // Plain-words explanations: keywords, card types, rarity, and the card viewer overlays.
 // Touch first: everything here is shown on tap (in the inspector or an overlay); the
 // title attributes are only an extra for mouse hover.
-let ROOMS, SET_REWARDS; __imp("src/data/den.js", m => ({ ROOMS, SET_REWARDS } = m));
+let ROOMS, SET_REWARDS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, SET_REWARDS, THIEVES } = m));
 let TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURE_SETS } = m));
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
@@ -3371,9 +3514,10 @@ function helpOverlay() {
   const by = p => `${p.common} / ${p.uncommon} / ${p.rare}`;
   return overlay('How it works', `
     <h3 class="sub">Your run</h3><ul class="help-list">
-      <li>You are Wren, a thief, climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
+      <li>You are a thief (Wren at first; more thieves join later), climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
       <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
       <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh, but what you bring home to the <b>Thieves’ Den</b> stays.</li>
+      <li>New here? Tips pop up the first time each thing happens. Turn them back on any time with <b>Show tips again</b> in the ☰ menu or the Den.</li>
       <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
     <h3 class="sub">Stops on the map</h3><ul class="help-list">
       <li><b>Job</b> A fight against one or two enemies. Win to earn ${GOLD_PER_JOB[0]}–${GOLD_PER_JOB[1]} gold and pick a new card.</li>
@@ -3400,7 +3544,7 @@ function helpOverlay() {
     <h3 class="sub">The Thieves’ Den</h3><ul class="help-list">
       <li>Your home between runs. When a run ends you bring things home: <b>win or retire</b> and you keep every material and treasure you carry; <b>knocked out</b>, you keep half your materials (rounded down) and every treasure. Gold never comes home. Recipes you learn are yours for good.</li>
       <li>Spend materials at home to build <b>rooms</b>, each helping every run after: ${Object.values(ROOMS).map(r => `<b>${r.name}</b> ${r.levels.map(l => l.text.replace(/\.$/, '')).join(', then ').toLowerCase()}`).join('; ')}.</li>
-      <li>The <b>Trophy Wall</b> shows your treasures, and the <b>Barracks</b> your thieves (two more are coming).</li>
+      <li>The <b>Trophy Wall</b> shows your treasures. In the <b>Barracks</b> you pick who plays the next run. Each thief has a different starting deck and a twist: ${Object.values(THIEVES).map(t => `<b>${t.name}</b> ${t.title}: ${t.text}${t.unlock ? ` (Unlock: ${t.unlock.text.toLowerCase()}.)` : ''}`).join(' ')}</li>
       <li><b>Backup code</b>: a code of your whole Den. Copy it, and paste it into the game on another device (iPhone, iPad, Android or computer) to carry on there, or keep it in case the browser clears its data.</li></ul>
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
@@ -3439,7 +3583,8 @@ __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardK
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let intentCard, intentDamage, discardNeeded, cardCost; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded, cardCost } = m));
+let intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST } = m));
+let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
@@ -3512,7 +3657,7 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
       <div>
         <h2 class="foe-name">${def.name}</h2>
         ${hpBar(e.hp, e.maxHp)}
-        <div class="intent ${e.fumbled ? 'fumble' : ''}">${e.fumbled ? '<span>Fumbled: <b>loses its turn</b></span>' : `<span>Next: ${intent.name}</span>${dmg ? `<span class="dmg">· <b>${dmg} dmg</b></span>` : ''}`}</div>
+        <div class="intent ${e.fumbled ? 'fumble' : ''} ${e.conned ? 'conned' : ''}">${e.fumbled ? '<span>Fumbled: <b>loses its turn</b></span>' : `<span>${e.conned ? 'Conned: ' : 'Next: '}${intent.name}</span>${dmg ? `<span class="dmg">· <b>${dmg} dmg</b></span>` : ''}`}</div>
         ${e.block ? `<span class="blk">${e.block}</span>` : ''}
         ${def.phases ? `<div class="phase-tag">Phase ${e.phase + 1} of ${def.phases.length + 1}${def.phases[e.phase] ? ` · at ${def.phases[e.phase].atHp} HP the pocket refills` : ''}</div>` : ''}
         ${e.alert ? `<span class="alert-tag">Alert ×${e.alert} (−${ALERT_PENALTY * e.alert}% steal)</span>` : ''}
@@ -3575,6 +3720,18 @@ function inspectorHtml(s, ui) {
       <div class="why">${parts.join(' · ')}</div>
       <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
   }
+  if (sel?.kind === 'con') {
+    const t = ui.target ?? 0;
+    const e = s.enemies[t];
+    const blocked = conBlocked(s, t);
+    const now = e ? intentCard(e).name : '';
+    const before = e && e.hp > 0 ? intentDamage(s, t) : 0;
+    const after = blocked ? before : intentDamage(con(s, t).state, t);
+    return `<p class="big-text con-what"><b>Con:</b> its next move becomes <b>Fooled</b>: half the damage, no block or statuses.</p>
+      ${blocked ? '' : `<div class="why">${now}${before ? ` · ${before} dmg` : ''} → Fooled · ${after} dmg</div>`}
+      <div class="meta">${aliveCount(s) > 1 ? `Target: <b>${e?.name}</b> (tap an enemy to switch) · ` : ''}once per fight · ${CON_COST} energy</div>
+      <div><button class="btn" data-action="con-go" ${blocked ? 'disabled' : ''}>${blocked ?? `Con ${e.name}`}</button></div>`;
+  }
   if (sel?.kind === 'explain') {
     return `<h3 class="big-name display">${sel.kw}</h3><ul class="kw-notes">${keywordNotes(sel.kw)}</ul>`;
   }
@@ -3583,6 +3740,7 @@ function inspectorHtml(s, ui) {
 
 function combatHtml(s, ui, run) {
   const p = s.player;
+  const who = THIEVES[s.thief ?? 'wren']?.name ?? 'Wren';
   const hand = s.hand.map((c, i) => cardHtml(c, {
     action: 'hand', attrs: `data-index="${i}"`,
     classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardCost(c) > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
@@ -3601,9 +3759,9 @@ function combatHtml(s, ui, run) {
   return `<div class="combat ${p.hp <= p.maxHp * 0.3 ? 'danger' : ''}">
     <div class="foes ${duo ? 'duo' : ''}">${foes}</div>
     <section class="inspect" aria-live="polite">${inspectorHtml(s, ui)}</section>
-    <section class="me ${ui.hitPlayer ? 'hit' : ''}" aria-label="Wren">
+    <section class="me ${ui.hitPlayer ? 'hit' : ''}" aria-label="${who}">
       ${floatsHtml(ui, 'player')}
-      <span class="who">Wren</span>
+      <span class="who">${who}${s.thief === 'mags' ? `<button class="mini con ${ui.sel?.kind === 'con' ? 'sel' : ''}" data-action="con" ${p.cons > 0 ? '' : 'disabled'} aria-label="${p.cons > 0 ? 'Con an enemy: once per fight' : 'Con used this fight'}">${p.cons > 0 ? 'Con' : 'Conned'}</button>` : ''}</span>
       <div>${hpBar(p.hp, p.maxHp)}${statusBadges(p, p.hidden)}</div>
       <div style="display:grid;gap:4px;justify-items:end">
         <div class="energy" aria-label="${p.energy} energy">${pips}</div>
@@ -3832,6 +3990,8 @@ __done("src/ui/cave-view.js", { treasureHtml, findHtml, crackHtml });
 (() => {
 // The Thieves' Den screen (spec §12.6) and the backup code panel (§12.9). Pure HTML builders.
 let ROOMS, ROOM_IDS, SET_REWARDS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, ROOM_IDS, SET_REWARDS, THIEVES } = m));
+let thiefUnlocked; __imp("src/core/den.js", m => ({ thiefUnlocked } = m));
+let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
@@ -3891,8 +4051,15 @@ function trophyWall(den) {
 
 function barracks(den) {
   return Object.entries(THIEVES).map(([id, t]) => {
-    const progress = id === 'mags' ? ` (${Math.min(den.wins, 1)} / 1)` : id === 'bram' ? ` (${Math.min(den.cavesOpened, 3)} / 3)` : '';
-    return `<li class="thief ${t.locked ? 'locked' : ''}"><b>${t.locked ? '🔒' : '🗡️'} ${t.name}</b> <span class="meta">${t.text}${t.locked ? `${progress}. Coming in the next update.` : ''}</span></li>`;
+    const open = thiefUnlocked(den, id);
+    const chosen = den.thief === id;
+    const have = t.unlock ? Math.min(den[t.unlock.stat] ?? 0, t.unlock.need) : 0;
+    const pick = open
+      ? `<button class="btn ${chosen ? '' : 'ghost'}" data-action="den-thief" data-id="${id}" aria-pressed="${chosen}">${chosen ? 'Chosen' : `Play as ${t.name}`}</button>`
+      : `<span class="meta">🔒 ${t.unlock.text} (${have} / ${t.unlock.need})</span>`;
+    return `<li class="thief ${open ? '' : 'locked'} ${chosen ? 'chosen' : ''}">
+      <div class="thief-art">${thiefSvg(t.colors[0], t.colors[1])}</div>
+      <div><b>${t.name}</b> <span class="meta">${t.title}</span><p class="meta">${t.text}</p>${pick}</div></li>`;
   }).join('');
 }
 
@@ -3903,8 +4070,10 @@ function denHtml(den, ui = {}) {
   return `<section class="screen den-screen">
     <header class="screen-head"><h2>The Thieves’ Den</h2><button class="btn ghost" data-action="den-title">Title</button></header>
     <p class="lead">${den.runs ? 'Home again. Build rooms with what you brought back, then head out.' : 'Your home between runs. Steal materials from enemy stashes, bring them home, and build rooms that help every run after.'}</p>
-    <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run</button></div>
+    <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run as ${THIEVES[den.thief]?.name ?? 'Wren'}</button></div>
     <p class="meta">${stats}</p>
+    <h3 class="sub">Barracks <span class="meta">(who plays the next run)</span></h3>
+    <ul class="thieves">${barracks(den)}</ul>
     <h3 class="sub">Materials at home</h3>
     ${materialsBar(den)}
     ${den.freeBuilds ? `<p class="set-done">Guild Seals: your next build is free.</p>` : ''}
@@ -3913,10 +4082,9 @@ function denHtml(den, ui = {}) {
     ${learned}
     <h3 class="sub">Trophy Wall <span class="meta">(treasures you carried home)</span></h3>
     <div class="rooms">${trophyWall(den)}</div>
-    <h3 class="sub">Barracks</h3>
-    <ul class="thieves">${barracks(den)}</ul>
     <h3 class="sub">Backup code</h3>
     ${backupHtml(ui)}
+    <div class="screen-foot"><button class="btn ghost" data-action="tips-reset">Show tips again</button></div>
   </section>`;
 }
 
@@ -3947,6 +4115,7 @@ __done("src/ui/den-view.js", { homeHtml, denHtml });
 (() => {
 // Screens between fights: fight-end banner, Loot (Keep or Fence), card reward, run over.
 let homeHtml; __imp("src/ui/den-view.js", m => ({ homeHtml } = m));
+let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, upgradeId, isUpgraded } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
@@ -3964,7 +4133,7 @@ function fightEndHtml(combat, run) {
   const boss = combat.enemies.some(e => enemyDef(e.defId).boss);
   return `<div class="overlay"><div class="panel">
     <h2>${won ? (boss ? 'The vault is open' : 'Clean getaway') : 'Caught for good'}</h2>
-    <p>${won ? (boss ? 'The Magistrate drops his keys. Everything inside is yours.' : `The ${names} drops in the gutter.`) : 'Wren slumps against the wall. The run is over.'}</p>
+    <p>${won ? (boss ? 'The Magistrate drops his keys. Everything inside is yours.' : `The ${names} drops in the gutter.`) : `${THIEVES[run.thief ?? 'wren']?.name ?? 'Wren'} slumps against the wall. The run is over.`}</p>
     <p class="meta">Turns: ${combat.turn} · HP left: ${combat.player.hp} / ${run.maxHp}${won ? ` · Stolen: ${combat.stolen.length}` : ''}</p>
     <button class="btn" data-action="finish">${won && !boss ? (combat.stolen.length ? 'Sort the loot' : 'Collect reward') : 'See how it went'}</button>
   </div></div>`;
@@ -4623,7 +4792,164 @@ function saveDen(den) {
   try { localStorage.setItem(DEN_KEY, JSON.stringify(den)); } catch { /* no storage */ }
 }
 
-__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen });
+// First-time tips (ui/tips.js): which have shown, and whether they're switched off.
+// Kept apart from the run, the Den and the backup code: it belongs to this device.
+const TIPS_KEY = 'rogues-thieves-tips';
+
+function loadTips() {
+  try { return JSON.parse(localStorage.getItem(TIPS_KEY) ?? 'null') ?? { off: false, seen: [] }; } catch { return { off: false, seen: [] }; }
+}
+
+function saveTips(store) {
+  try { localStorage.setItem(TIPS_KEY, JSON.stringify(store)); } catch { /* no storage */ }
+}
+
+__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips });
+})();
+
+// ---- src/ui/tips.js
+(() => {
+// First-time tips for new players (spec §7.1). Each tip shows once, the first time its moment
+// comes up, as a small card with a spotlight on what it explains. nextTip and tipContext are
+// pure (tested in Node); showTip draws one into the page.
+
+/**
+ * @typedef {{screen: string, thief: string, fight: null|{stash: boolean, alerted: boolean}}} TipContext
+ * when: does this tip fit the moment? focus: CSS selector of what to spotlight (or none).
+ */
+const TIPS = [
+  { id: 'den', when: c => c.screen === 'den', focus: '.den-go',
+    title: 'Welcome to the Thieves’ Den',
+    text: 'Your home between runs. Tap Start a run to head out. Materials you bring home build rooms here that help every run after.' },
+  { id: 'map', when: c => c.screen === 'map', focus: '.map-screen [data-action="node"]:not([disabled])',
+    title: 'The city map',
+    text: 'Climb from the bottom to the Magistrate’s Vault at the top. Tap a lit stop to go there. You can’t go back down. Start with a Job: a fight.' },
+  { id: 'bram', when: c => c.screen === 'map' && c.thief === 'bram', focus: null,
+    title: 'You’re Bram',
+    text: 'You start with a Torch for cracked cave walls, and everything you craft costs you 1 less material.' },
+  { id: 'fight-intent', when: c => !!c.fight, focus: '.foe .intent',
+    title: 'Read the enemy',
+    text: 'This is the enemy’s next move and how much it will hurt. It happens when you end your turn.' },
+  { id: 'fight-hand', when: c => !!c.fight, focus: '.hand',
+    title: 'Your hand',
+    text: 'Tap a card, then Play. Cards cost energy (the dots, 3 a turn). Jab hits; Duck gives Block, which soaks up damage until your next turn.' },
+  { id: 'fight-steal', when: c => !!c.fight, focus: '.foe .row',
+    title: 'Now steal something',
+    text: 'Tap a card in the enemy’s pocket to see your odds, then Pickpocket. It’s free, once a turn. Stolen cards join your hand now and your deck after. Steal the card marked NEXT and the enemy loses its turn.' },
+  { id: 'fight-end', when: c => !!c.fight, focus: '[data-action="end"]',
+    title: 'End your turn',
+    text: 'When you’re done, End turn. Enemies act, then you draw back up to 5 cards.' },
+  { id: 'fight-con', when: c => !!c.fight && c.thief === 'mags', focus: '[data-action="con"]',
+    title: 'You’re Mags: Con',
+    text: 'Once a fight, for 1 energy, Con an enemy. Its next move turns into Fooled: half the damage, and no block or statuses.' },
+  { id: 'fight-stash', when: c => !!c.fight?.stash, focus: '.mat-chip',
+    title: 'A stash',
+    text: 'Materials! Steal them the same way. They’re for crafting at a Workbench, and you take them home to the Den.' },
+  { id: 'fight-caught', when: c => !!c.fight?.alerted, focus: '.alert-tag',
+    title: 'Caught!',
+    text: 'A failed steal costs HP and puts that enemy on alert, so the next steal is harder. Distraction and Hidden make steals easier.' },
+  { id: 'loot', when: c => c.screen === 'loot', focus: '.loot-rows',
+    title: 'Sort the loot',
+    text: 'Keep a stolen card for your deck, or Fence it: sell it for gold.' },
+  { id: 'reward', when: c => c.screen === 'reward', focus: '.reward-row',
+    title: 'A new card',
+    text: 'Take one card for your deck, or skip it. A small deck draws your best cards more often.' },
+  { id: 'hideout', when: c => c.screen === 'hideout', focus: null,
+    title: 'A Hideout',
+    text: 'Pick one: rest to heal, upgrade a card, or craft. Or retire: end the run here and take everything home.' },
+  { id: 'fence', when: c => c.screen === 'fence', focus: null,
+    title: 'The Fence',
+    text: 'The thieves’ shop. Buy cards and Trinkets, pay to remove a weak card, or sell stolen cards.' },
+  { id: 'rumor', when: c => c.screen === 'rumor', focus: null,
+    title: 'A Rumor',
+    text: 'A street scene. Each choice says exactly what it does, and gambles show their real odds.' },
+  { id: 'workbench', when: c => c.screen === 'workbench', focus: null,
+    title: 'A Workbench',
+    text: 'Craft items, new cards and card mods from the materials you’ve stolen.' },
+  { id: 'cave', when: c => c.screen === 'find' || c.screen === 'crack', focus: null,
+    title: 'A hidden cave',
+    text: 'Caves hold veins, caches and chests. A Torch opens cracked walls and a Lockpick opens chests. Treasures go on your Trophy Wall at home.' },
+  { id: 'over', when: c => c.screen === 'over', focus: '.home-haul',
+    title: 'Run over',
+    text: 'Win, retire or lose, you bring things home to the Den. Build rooms with them, then try again.' },
+];
+
+/** The next unseen tip for this moment, or null (tips off, or nothing new). */
+function nextTip(store, ctx) {
+  if (!ctx || store?.off) return null;
+  const seen = new Set(store?.seen ?? []);
+  return TIPS.find(t => !seen.has(t.id) && t.when(ctx)) ?? null;
+}
+
+/** Record a tip as seen (when it shows, so a redraw or undo never repeats it). */
+const markSeen = (store, id) => ({ off: !!store?.off, seen: [...new Set([...(store?.seen ?? []), id])] });
+
+/**
+ * The moment, from the game state. where: 'den' | 'title' | null (in a run).
+ * Fight tips only fit while the player can act.
+ * @returns {TipContext|null}
+ */
+function tipContext(run, combat, where = null) {
+  if (where === 'den') return { screen: 'den', thief: null, fight: null };
+  if (!run) return null;
+  const live = run.screen === 'fight' && combat?.phase === 'player';
+  return {
+    screen: run.screen,
+    thief: run.thief ?? 'wren',
+    fight: live ? {
+      stash: combat.enemies.some(e => e.hp > 0 && e.stash?.length),
+      alerted: combat.enemies.some(e => e.hp > 0 && e.alert > 0),
+    } : null,
+  };
+}
+
+// ---- Drawing (browser only) ----
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+
+/**
+ * Show one tip over the page. It blocks taps until closed, so the tap that closes it never
+ * reaches the game. onClose('ok' | 'skip').
+ */
+function showTip(tip, onClose) {
+  document.querySelector('.tip-layer')?.remove();
+  const layer = document.createElement('div');
+  layer.className = 'tip-layer';
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-label', `Tip: ${tip.title}`);
+  layer.innerHTML = `<div class="tip-spot"></div>
+    <div class="tip-card"><h3>${esc(tip.title)}</h3><p>${esc(tip.text)}</p>
+      <div class="tip-btns"><button class="btn ghost" data-tip="skip">Skip tips</button><button class="btn" data-tip="ok">Got it</button></div></div>`;
+  document.body.append(layer);
+  const spot = layer.querySelector('.tip-spot');
+  const card = layer.querySelector('.tip-card');
+  const place = () => {
+    const el = tip.focus && document.querySelector(tip.focus);
+    if (!el) { spot.hidden = true; layer.classList.add('dim'); card.className = 'tip-card mid'; return; }
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const r = el.getBoundingClientRect();
+    const pad = 6;
+    Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+    // The card goes on the side with more room, so it never covers what it points at:
+    // left or right on a wide, short screen (landscape phone), else above or below.
+    const wide = innerWidth > innerHeight * 1.4;
+    const side = wide ? (r.left > innerWidth - r.right ? 'left' : 'right') : (r.top > innerHeight - r.bottom ? 'top' : 'bottom');
+    card.className = `tip-card ${side}`;
+  };
+  place();
+  addEventListener('resize', place);
+  layer.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const pick = ev.target.closest('[data-tip]')?.dataset.tip;
+    if (!pick) return;
+    removeEventListener('resize', place);
+    layer.remove();
+    onClose(pick);
+  });
+  layer.querySelector('[data-tip="ok"]').focus({ preventScroll: true });
+}
+
+__done("src/ui/tips.js", { TIPS, nextTip, markSeen, tipContext, showTip });
 })();
 
 // ---- src/core/record.js
@@ -5193,7 +5519,7 @@ __done("src/ui/fx.js", { runFx, coinRain });
 (() => {
 // Wires core rules to the screen. Holds the run, the current fight, and UI-only state
 // (selection, last log line); re-renders after every action.
-let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES } = m));
+let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES, con; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES, con } = m));
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
 let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
 let cardDef, upgradeId; __imp("src/data/cards.js", m => ({ cardDef, upgradeId } = m));
@@ -5211,10 +5537,11 @@ let buyCard, buyTrinket, removeCard, sellCard, leaveFence; __imp("src/core/fence
 let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, finishRumor } = m));
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
-let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen } = m));
-let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen } = m));
+let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips } = m));
+let nextTip, markSeen, tipContext, showTip; __imp("src/ui/tips.js", m => ({ nextTip, markSeen, tipContext, showTip } = m));
+let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief } = m));
 let denHtml; __imp("src/ui/den-view.js", m => ({ denHtml } = m));
-let ROOMS; __imp("src/data/den.js", m => ({ ROOMS } = m));
+let ROOMS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, THIEVES } = m));
 let updateRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, vaultHaul } = m));
 let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, helpOverlay } = m));
 let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
@@ -5227,6 +5554,7 @@ const menuHtml = () => `<div class="overlay info-overlay" role="dialog" aria-lab
   <div class="menu-list">${soundButton()}${musicButton()}${undoButton()}
     <button class="btn ghost" data-action="help">How it works</button>
     <button class="btn ghost" data-action="piles">Your cards</button>
+    <button class="btn ghost" data-action="tips-reset">Show tips again</button>
     <button class="btn ghost" data-action="quit">Save and quit to title</button></div></div></div>`;
 
 const app = document.getElementById('app');
@@ -5254,7 +5582,27 @@ try { const h = localStorage.getItem(HAND_KEY); if (HAND_RULES.includes(h)) hand
 
 const newSeed = () => (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
 
+// ---- First-time tips (ui/tips.js) ----
+let tipToken = 0;
+/** After a screen draws, show the next tip that fits, if any. A newer draw cancels an older wait. */
+function scheduleTip(where = null, delay = 450) {
+  const mine = ++tipToken;
+  setTimeout(() => {
+    if (mine !== tipToken || document.querySelector('.tip-layer, .overlay')) return;
+    const store = loadTips();
+    const tip = nextTip(store, tipContext(run, combat, where));
+    if (!tip) return;
+    saveTips(markSeen(store, tip.id));
+    showTip(tip, pick => {
+      if (pick === 'skip') saveTips({ ...loadTips(), off: true });
+      else scheduleTip(where, 150);
+    });
+  }, delay);
+}
+
 function showTitle() {
+  tipToken++;
+  document.querySelector('.tip-layer')?.remove();
   run = combat = null;
   setMood('map');
   lastScreen = lastGold = lastCaves = null;
@@ -5303,6 +5651,7 @@ function showDen() {
   lastScreen = lastGold = lastCaves = null;
   app.innerHTML = denHtml(loadDen(normalizeDen), denUi);
   if (denUi.toast) { app.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${denUi.toast}</div>`); denUi.toast = null; }
+  scheduleTip('den');
 }
 
 function startRun() {
@@ -5383,6 +5732,7 @@ function render() {
   setMood(moodFor());
   // The new screen is already in the DOM, so effects can measure it straight away.
   if (ui.fx?.length) { const list = ui.fx; ui.fx = null; runFx(app, list); }
+  scheduleTip();
 }
 
 /** Spin the three tumblers, stop them one by one, then open the door on the haul. */
@@ -5480,6 +5830,7 @@ function describe(events) {
         break;
       }
       case 'refused': out.push(ev.reason); break;
+      case 'con': fx.push({ kind: 'banner', text: 'CONNED!', sub: `${combat.enemies[ev.enemy].name} falls for it`, tone: 'good', ms: 1300 }); sounds.add('play-trick'); out.push(`${combat.enemies[ev.enemy].name} falls for it: <b>${ev.was}</b> becomes <b>Fooled</b>.`); break;
       case 'damage':
         floats.push({ to: ev.target, text: ev.amount ? `−${ev.amount}` : 'Blocked', cls: ev.amount ? 'dmg' : 'blocked' });
         fx.push(ev.amount ? { kind: 'hit', to: ev.target, amount: ev.amount, from: ev.target === 'player' ? attacker : null }
@@ -5524,7 +5875,7 @@ function describe(events) {
         if (combat.enemies.some((e, k) => k !== ev.enemy && e.hp > 0)) fx.push({ kind: 'banner', text: 'DOWN!', sub: combat.enemies[ev.enemy].name, tone: 'good', ms: 1000 }); sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
       case 'newTurn': fx.push({ kind: 'banner', text: 'Your turn', tone: 'turn', ms: 900 }); out.push('Your turn.'); break;
       case 'won': fx.push({ kind: 'banner', text: 'CLEAN GETAWAY!', sub: 'The job is done', tone: 'good', ms: 1800 }, { kind: 'coins', n: 36 }); break;
-      case 'lost': fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: 'Wren goes down', tone: 'bad', ms: 2000 }); break;
+      case 'lost': fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: `${THIEVES[combat.thief ?? 'wren']?.name ?? 'Wren'} goes down`, tone: 'bad', ms: 2000 }); break;
     }
   }
   // Numbers fly in the full-screen fx layer, so nothing is clipped by a panel.
@@ -5580,6 +5931,12 @@ app.addEventListener('click', ev => {
     case 'den': denUi = {}; return showDen();
     case 'den-title': denUi = {}; return showTitle();
     case 'den-start': return startRun();
+    case 'den-thief': {
+      const den = loadDen(normalizeDen);
+      const next = chooseThief(den, el.dataset.id);
+      if (next !== den) { saveDen(next); play('tap'); denUi.toast = `${THIEVES[next.thief].name} will play the next run.`; }
+      return showDen();
+    }
     case 'den-build': {
       const den = loadDen(normalizeDen);
       const built = buildRoom(den, el.dataset.id);
@@ -5742,6 +6099,11 @@ app.addEventListener('click', ev => {
       ]) : pilesOverlay('Your deck', [{ title: 'Deck', ids: run.deck }]);
       return render();
     case 'help': ui.menu = false; ui.overlay = helpOverlay(); return run ? render() : showTitle();
+    case 'tips-reset':
+      saveTips({ off: false, seen: [] });
+      ui.overlay = null; ui.menu = false;
+      if (!run) denUi.toast = 'Tips are back on.';
+      return run ? render() : showDen();
     case 'close-overlay': ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
     case 'secret-upgrade': {
       run = hideoutSecret(run);
@@ -5752,6 +6114,8 @@ app.addEventListener('click', ev => {
     }
     case 'hideout-leave': run = leaveHideout(run); return render();
     case 'target': ui.target = Number(el.dataset.enemy); return render();
+    case 'con': ui.discarding = null; ui.sel = ui.sel?.kind === 'con' ? null : { kind: 'con' }; return render();
+    case 'con-go': return ui.sel?.kind === 'con' ? apply(con(combat, ui.target ?? firstAlive(combat)), 'play') : undefined;
     case 'steal': return ui.sel?.kind === 'pocket' || ui.sel?.kind === 'stash' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index, ui.sel.kind), 'steal') : undefined;
     case 'end':
       if (discardNeeded(combat) && combat.phase === 'player') { ui.discarding = []; ui.sel = null; return render(); }
