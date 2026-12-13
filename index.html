@@ -723,6 +723,34 @@ button.foe-head {
 .treasure.recipe { box-shadow: inset 0 0 0 2px #c08a4a88; }
 .find-screen .screen-foot { justify-content: center; gap: 10px; flex-wrap: wrap; }
 
+/* ---------- M10: the Thieves' Den ---------- */
+.den-screen .den-go { justify-content: flex-start; }
+.btn.big { min-height: 52px; padding: 0 28px; font-size: 18px; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.room, .trophy-set { background: #0004; border-radius: var(--r); padding: 10px 12px; box-shadow: inset 0 0 0 1px #ffffff14; }
+.room.built { box-shadow: inset 0 0 0 2px #c08a4a88; }
+.room-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.room p { margin: 6px 0; }
+.room-perks { margin: 6px 0; padding-left: 0; list-style: none; font-size: 14px; color: var(--coin); }
+.room-next .btn { width: 100%; min-height: 44px; }
+.room-next .costs { color: var(--lamp); }
+.trophies { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.trophy { display: grid; grid-template-columns: 36px 1fr; column-gap: 8px; align-items: center; }
+.trophy .t-icon { grid-row: span 2; font-size: 26px; text-align: center; }
+.trophy small { color: var(--muted); font-size: 12px; }
+.trophy.empty { opacity: .45; }
+.trophy.empty .t-icon { font-size: 20px; }
+.trophy-set.done { box-shadow: inset 0 0 0 2px var(--coin); }
+.thieves { list-style: none; padding: 0; display: grid; gap: 6px; }
+.thief.locked { opacity: .7; }
+.backup-code { width: 100%; flex-shrink: 0; min-height: 8em; resize: vertical; font: 16px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #0007; color: var(--ink); border: 1px solid #ffffff2a; border-radius: var(--r); padding: 8px; word-break: break-all; -webkit-user-select: text; user-select: text; }
+.meta.good, .set-done { color: #9fe08a; }
+.meta.bad { color: #ff8f97; }
+.home-haul { margin: 10px auto; max-width: 520px; background: #0004; border-radius: var(--r); padding: 8px 12px; }
+.home-haul p { margin: 6px 0; }
+details.retire { margin-top: 10px; }
+details.retire summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+
 </style>
 </head>
 <body>
@@ -925,10 +953,12 @@ const RECIPES = {
   jeweled_dagger: { name: 'Jewelled Dagger', cost: { iron: 1, gem: 1 }, makes: { card: 'jeweled_dagger' } },
   decoy: { name: 'Decoy', cost: { cloth: 2, hide: 1 }, makes: { card: 'decoy' } },
   iron_knuckles: { name: 'Iron Knuckles', cost: { iron: 2, hide: 1 }, makes: { card: 'iron_knuckles' } },
+  // secret: never found in a run; learned by completing the Saints' Relics set (spec §12.5).
+  saints_ward: { name: 'Saint’s Ward', cost: { cloth: 1, gem: 1 }, makes: { card: 'saints_ward' }, secret: true },
 };
 
 /** Recipes you can find (everything you don't start with). */
-const FOUND_RECIPES = Object.keys(RECIPES).filter(id => !['torch', 'lockpick', 'smoke_bomb'].includes(id));
+const FOUND_RECIPES = Object.keys(RECIPES).filter(id => !['torch', 'lockpick', 'smoke_bomb'].includes(id) && !RECIPES[id].secret);
 
 /** Every thief knows these from the start. */
 const STARTING_RECIPES = ['torch', 'lockpick', 'smoke_bomb'];
@@ -1329,6 +1359,44 @@ Object.assign(UPGRADES, {
   iron_knuckles: { text: 'Deal 7 damage twice.', effects: [dmg(7, 2)] },
 });
 
+// Training Yard cards (spec §12.6): offered as rewards and at the Fence only once that room
+// is built (run.pool). training: true keeps them out of the base reward pool.
+Object.assign(CARDS, {
+  shadow_step: {
+    name: 'Shadow Step', type: 'trick', cost: 1, rarity: 'uncommon', training: true,
+    text: 'Become Hidden. Draw 2 cards.',
+    effects: [{ type: 'hidden', amount: 1 }, { type: 'draw', amount: 2 }],
+  },
+  iron_guard: {
+    name: 'Iron Guard', type: 'guard', cost: 2, rarity: 'uncommon', training: true,
+    text: 'Gain 13 Block. Apply Weak 1.',
+    effects: [{ type: 'block', amount: 13 }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  double_dip: {
+    name: 'Double Dip', type: 'trick', cost: 0, rarity: 'uncommon', training: true,
+    text: 'You may steal one more time this turn. Your next steal gets +10%.',
+    effects: [{ type: 'steals', amount: 1 }, { type: 'sleight', amount: 10 }],
+  },
+  cutthroat: {
+    name: 'Cutthroat', type: 'strike', cost: 2, rarity: 'rare', training: true,
+    text: 'Deal 13 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 13 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  // The Saints' Relics secret recipe (spec §12.5).
+  saints_ward: {
+    name: 'Saint’s Ward', type: 'guard', cost: 1, rarity: 'crafted',
+    text: 'Gain 8 Block. Become Hidden. Draw 1 card.',
+    effects: [{ type: 'block', amount: 8 }, { type: 'hidden', amount: 1 }, { type: 'draw', amount: 1 }],
+  },
+});
+Object.assign(UPGRADES, {
+  shadow_step: { text: 'Become Hidden. Draw 3 cards.', effects: [hidden, draw(3)] },
+  iron_guard: { text: 'Gain 17 Block. Apply Weak 2.', effects: [blk(17), st('weak', 2)] },
+  double_dip: { text: 'You may steal one more time this turn. Your next steal gets +20%. Draw 1 card.', effects: [{ type: 'steals', amount: 1 }, sleight(20), draw(1)] },
+  cutthroat: { text: 'Deal 17 damage. Apply Exposed 2.', effects: [dmg(17), st('exposed', 2)] },
+  saints_ward: { text: 'Gain 12 Block. Become Hidden. Draw 1 card.', effects: [blk(12), hidden, draw(1)] },
+});
+
 const isUpgraded = id => parseCardId(id).up;
 /** The upgraded id, keeping any mod. */
 const upgradeId = id => joinId({ ...parseCardId(id), up: true });
@@ -1561,7 +1629,16 @@ const TRINKETS = {
     name: 'Garrote', rarity: 'rare', text: 'After a successful steal, deal 5 damage to that enemy.',
     onSteal: [{ type: 'damage', amount: 5 }],
   },
+  // Unlocked by completing the Old Coins set (spec §12.5). locked: out of every pool until then.
+  collectors_coin: {
+    name: 'Collector’s Coin', rarity: 'uncommon', locked: true, text: 'Every steal gets +5%. +5 gold after every fight you win.',
+    stealBonus: 5, jobGold: 5,
+  },
 };
+
+/** Trinkets the run may still find: not held, and not locked unless the Den unlocked it. */
+const trinketPool = run => Object.keys(TRINKETS).filter(id => !(run.trinkets ?? []).includes(id)
+  && (!TRINKETS[id].locked || (run.unlockedTrinkets ?? []).includes(id)));
 
 function trinketDef(id) {
   const def = TRINKETS[id];
@@ -1574,7 +1651,7 @@ function trinketSum(ids = [], field) {
   return ids.reduce((t, id) => t + (trinketDef(id)[field] ?? 0), 0);
 }
 
-__done("src/data/trinkets.js", { TRINKETS, trinketDef, trinketSum });
+__done("src/data/trinkets.js", { TRINKETS, trinketPool, trinketDef, trinketSum });
 })();
 
 // ---- src/core/combat.js
@@ -2102,7 +2179,7 @@ __done("src/core/map.js", { FLOORS, MAX_FENCES, MAX_BENCHES, BENCHES_FROM_FLOOR,
 let nextInt; __imp("src/core/rng.js", m => ({ nextInt } = m));
 let fencePrice, gainTrinket, pickRewards; __imp("src/core/run.js", m => ({ fencePrice, gainTrinket, pickRewards } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let TRINKETS; __imp("src/data/trinkets.js", m => ({ TRINKETS } = m));
+let TRINKETS, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketPool } = m));
 const CARD_PRICE = { common: 40, uncommon: 65, rare: 100 };
 const TRINKET_PRICE = { common: 100, uncommon: 130, rare: 170 };
 const REMOVE_BASE = 60;
@@ -2113,9 +2190,9 @@ const TRINKETS_IN_STOCK = 2;
 
 /** Stock for one visit. Advances run.rng; call on a clone. */
 function stockFence(run) {
-  const cards = pickRewards(run.rng, CARDS_IN_STOCK)
+  const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool)
     .map(id => ({ id, price: CARD_PRICE[cardDef(id).rarity], sold: false }));
-  const pool = Object.keys(TRINKETS).filter(id => !run.trinkets.includes(id));
+  const pool = trinketPool(run);
   const trinkets = [];
   while (trinkets.length < TRINKETS_IN_STOCK && pool.length) {
     const id = pool.splice(nextInt(run.rng, pool.length), 1)[0];
@@ -2469,7 +2546,7 @@ let nextFloat, nextInt; __imp("src/core/rng.js", m => ({ nextFloat, nextInt } = 
 let gainTrinket, canUpgrade, upgradeCard; __imp("src/core/run.js", m => ({ gainTrinket, canUpgrade, upgradeCard } = m));
 let revealCave; __imp("src/core/cave.js", m => ({ revealCave } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
-let TRINKETS, trinketDef; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketDef } = m));
+let TRINKETS, trinketDef, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketDef, trinketPool } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 /** Pick an unseen rumor for this node. Advances run.rng; call on a clone. */
@@ -2530,7 +2607,7 @@ function applyOps(r, ops) {
       r.deck.push(op.card);
       lines.push(`${cardDef(op.card).name} joins your deck.`);
     } else if ('trinket' in op) {
-      const pool = Object.keys(TRINKETS).filter(id => !r.trinkets.includes(id));
+      const pool = trinketPool(r);
       if (pool.length) {
         const id = pool[nextInt(r.rng, pool.length)];
         Object.assign(r, gainTrinket(r, id));
@@ -2572,6 +2649,241 @@ function describeOps(ops) {
 __done("src/core/rumor.js", { startRumor, rumorChance, canChoose, chooseRumor, finishRumor, describeOps });
 })();
 
+// ---- src/data/den.js
+(() => {
+// The Thieves' Den (spec §12.6): rooms you build between runs with materials you bring home.
+// Each level's perks add to the levels below it. Read by core/den.js (denPerks).
+//   gold         gold at the start of each run (the highest level's amount)
+//   items        items in the pack at the start of each run
+//   discount     recipes and mods costing 2+ materials cost this many less
+//   mapChance    cave maps turn up this many times as often
+//   revealFirst  the first hidden cave starts open
+//   cards        cards added to the rewards and the Fence
+
+const ROOMS = {
+  strongbox: {
+    name: 'Strongbox', icon: '💰', text: 'A locked box under the floor. Start each run with gold.',
+    levels: [
+      { cost: { iron: 2, cloth: 1 }, gold: 20, text: 'Start each run with 20 gold.' },
+      { cost: { iron: 3, cloth: 2, gem: 1 }, gold: 40, text: 'Start each run with 40 gold.' },
+      { cost: { iron: 5, powder: 3, gem: 2 }, gold: 70, text: 'Start each run with 70 gold.' },
+    ],
+  },
+  workbench: {
+    name: 'Workbench', icon: '🔨', text: 'Tools for the road.',
+    levels: [
+      { cost: { iron: 2, cloth: 2 }, items: { torch: 1, lockpick: 1 }, text: 'Start each run with a Torch and a Lockpick.' },
+      { cost: { iron: 3, hide: 2, powder: 2 }, discount: 1, text: 'Recipes and mods that need 2 or more materials cost 1 less.' },
+    ],
+  },
+  map_room: {
+    name: 'Map Room', icon: '🗺️', text: 'Charts of the sewers and the old mines.',
+    levels: [
+      { cost: { cloth: 2, hide: 2 }, mapChance: 2, text: 'Cave maps turn up twice as often in enemy stashes.' },
+      { cost: { cloth: 3, powder: 3, gem: 1 }, revealFirst: true, text: 'Start each run with the first hidden cave already open.' },
+    ],
+  },
+  training_yard: {
+    name: 'Training Yard', icon: '🎯', text: 'Practise new moves. New cards join the ones you find.',
+    levels: [
+      { cost: { hide: 2, iron: 2 }, cards: ['shadow_step', 'iron_guard'], text: 'Shadow Step and Iron Guard join the rewards and the Fence.' },
+      { cost: { hide: 3, powder: 2, gem: 1 }, cards: ['double_dip', 'cutthroat'], text: 'Double Dip and Cutthroat join them too.' },
+    ],
+  },
+};
+
+const ROOM_IDS = Object.keys(ROOMS);
+
+/** What completing each treasure set gives (spec §12.5). Applied once, in core/den.js. */
+const SET_REWARDS = {
+  crown_jewels: { heatMax: 10, text: 'Heat levels 6–10 unlocked (coming with the Daily Heist update).' },
+  guild_seals: { freeBuilds: 1, text: 'Your next room build is free.' },
+  old_coins: { trinket: 'collectors_coin', text: 'A new Trinket joins the pool: the Collector’s Coin.' },
+  saints_relics: { recipe: 'saints_ward', text: 'A secret recipe: Saint’s Ward.' },
+};
+
+/** Thieves in the Barracks (spec §12.7). Only Wren is playable until the thieves update. */
+const THIEVES = {
+  wren: { name: 'Wren', text: 'The rookie. Quick hands, quicker feet.' },
+  mags: { name: 'Mags', text: 'Unlock: win a run', locked: true },
+  bram: { name: 'Bram', text: 'Unlock: go into 3 hidden caves', locked: true },
+};
+
+__done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES });
+})();
+
+// ---- src/core/den.js
+(() => {
+// The Thieves' Den (spec §12.1, §12.6, §12.9): what carries between runs, the rooms you build,
+// and the backup code. Pure: the UI loads and saves the Den (src/ui/save.js). Same rules as
+// run.js: inputs never mutated, a refused action returns the same Den.
+let ROOMS, ROOM_IDS, SET_REWARDS; __imp("src/data/den.js", m => ({ ROOMS, ROOM_IDS, SET_REWARDS } = m));
+let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
+let MATERIAL_IDS, materialDef; __imp("src/data/materials.js", m => ({ MATERIAL_IDS, materialDef } = m));
+let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
+let TRINKETS; __imp("src/data/trinkets.js", m => ({ TRINKETS } = m));
+/** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
+const BASE_HEAT = 5;
+
+const emptyDen = () => ({
+  materials: {}, trophies: [], recipes: [],
+  rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
+  sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
+  runs: 0, wins: 0, cavesOpened: 0,
+});
+
+const count = n => Number.isInteger(n) && n > 0 ? n : 0;
+const ids = (list, table) => Array.isArray(list) ? [...new Set(list.filter(id => typeof id === 'string' && table[id]))] : [];
+
+/** A stored or pasted Den, made safe: unknown ids and bad numbers are dropped. */
+function normalizeDen(d) {
+  const den = emptyDen();
+  if (!d || typeof d !== 'object') return den;
+  for (const m of MATERIAL_IDS) if (count(d.materials?.[m])) den.materials[m] = count(d.materials[m]);
+  den.trophies = ids(d.trophies, TREASURES);
+  den.recipes = ids(d.recipes, RECIPES);
+  den.sets = ids(d.sets, TREASURE_SETS);
+  den.trinkets = ids(d.trinkets, TRINKETS);
+  for (const id of ROOM_IDS) den.rooms[id] = Math.min(count(d.rooms?.[id]), ROOMS[id].levels.length);
+  den.freeBuilds = count(d.freeBuilds);
+  den.heatMax = d.heatMax === 10 ? 10 : BASE_HEAT;
+  den.runs = count(d.runs);
+  den.wins = count(d.wins);
+  den.cavesOpened = count(d.cavesOpened);
+  return den;
+}
+
+/**
+ * Bring a finished run home. Win or retire: everything. Knocked out: half of each material
+ * (rounded down) and every treasure. Gold never comes home. Found recipes are learned for good.
+ * @returns {{den: object, home: {outcome:'won'|'retired'|'lost', materials:object, lost:object, treasures:string[], recipes:string[], sets:string[]}}}
+ */
+function bankRun(den, run) {
+  const d = normalizeDen(structuredClone(den));
+  const outcome = run.won ? 'won' : run.retired ? 'retired' : 'lost';
+  const materials = {}, lost = {};
+  for (const m of MATERIAL_IDS) {
+    const n = count(run.materials?.[m]);
+    if (!n) continue;
+    const keep = outcome === 'lost' ? Math.floor(n / 2) : n;
+    if (keep) { materials[m] = keep; d.materials[m] = (d.materials[m] ?? 0) + keep; }
+    if (n - keep) lost[m] = n - keep;
+  }
+  const treasures = ids(run.treasures, TREASURES).filter(id => !d.trophies.includes(id));
+  d.trophies.push(...treasures);
+  const recipes = ids(run.foundRecipes, RECIPES).filter(id => !d.recipes.includes(id));
+  d.recipes.push(...recipes);
+  d.runs += 1;
+  if (outcome === 'won') d.wins += 1;
+  const caves = new Set((run.path ?? []).map(id => run.map?.nodes.find(n => n.id === id)?.cave).filter(c => c != null));
+  d.cavesOpened += caves.size;
+  const sets = [];
+  for (const set of Object.keys(TREASURE_SETS)) {
+    if (d.sets.includes(set)) continue;
+    const all = Object.keys(TREASURES).filter(id => TREASURES[id].set === set);
+    if (!all.every(id => d.trophies.includes(id))) continue;
+    sets.push(set);
+    d.sets.push(set);
+    const prize = SET_REWARDS[set];
+    if (prize.heatMax) d.heatMax = prize.heatMax;
+    if (prize.freeBuilds) d.freeBuilds += prize.freeBuilds;
+    if (prize.trinket && !d.trinkets.includes(prize.trinket)) d.trinkets.push(prize.trinket);
+    if (prize.recipe && !d.recipes.includes(prize.recipe)) d.recipes.push(prize.recipe);
+  }
+  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets } };
+}
+
+/** End the run at a Hideout and go home with everything. */
+function retire(run) {
+  if (run.screen !== 'hideout') return run;
+  return { ...structuredClone(run), screen: 'over', retired: true, won: false };
+}
+
+/** The next level of a room, or null when it's fully built. */
+const nextLevel = (den, roomId) => ROOMS[roomId]?.levels[den.rooms?.[roomId] ?? 0] ?? null;
+
+/** Why a room can't be built now, or null. */
+function buildBlocked(den, roomId) {
+  if (!ROOMS[roomId]) return 'No such room.';
+  const level = nextLevel(den, roomId);
+  if (!level) return 'Fully built.';
+  if (den.freeBuilds > 0) return null;
+  for (const [m, n] of Object.entries(level.cost)) {
+    if ((den.materials?.[m] ?? 0) < n) return `Needs ${n} ${materialDef(m).name.toLowerCase()}.`;
+  }
+  return null;
+}
+
+function buildRoom(den, roomId) {
+  if (buildBlocked(den, roomId)) return den;
+  const d = structuredClone(den);
+  if (d.freeBuilds > 0) d.freeBuilds -= 1;
+  else for (const [m, n] of Object.entries(nextLevel(den, roomId).cost)) d.materials[m] -= n;
+  d.rooms[roomId] += 1;
+  return d;
+}
+
+/** Every built level's perks, added up. */
+function denPerks(den) {
+  const p = { gold: 0, items: {}, discount: 0, mapChance: 1, revealFirst: false, cards: [] };
+  for (const id of ROOM_IDS) {
+    for (const lv of ROOMS[id].levels.slice(0, den?.rooms?.[id] ?? 0)) {
+      if (lv.gold) p.gold = Math.max(p.gold, lv.gold);
+      for (const [item, n] of Object.entries(lv.items ?? {})) p.items[item] = (p.items[item] ?? 0) + n;
+      if (lv.discount) p.discount += lv.discount;
+      if (lv.mapChance) p.mapChance = lv.mapChance;
+      if (lv.revealFirst) p.revealFirst = true;
+      if (lv.cards) p.cards.push(...lv.cards);
+    }
+  }
+  return p;
+}
+
+/**
+ * What a recipe or mod costs this run: with the Workbench room's discount, a cost of 2 or more
+ * materials loses 1 from its biggest part. The bench shows and charges this same cost.
+ */
+function recipeCost(run, cost) {
+  const total = Object.values(cost).reduce((t, n) => t + n, 0);
+  if (!(run?.craftDiscount > 0) || total < 2) return cost;
+  const out = { ...cost };
+  let cut = Math.min(run.craftDiscount, total - 1);
+  while (cut-- > 0) {
+    const [m] = Object.entries(out).sort((a, b) => b[1] - a[1])[0];
+    if (--out[m] === 0) delete out[m];
+  }
+  return out;
+}
+
+// ---- Backup code (spec §12.9): "RT1." + base64 JSON + "." + checksum ----
+
+const checksum = s => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36);
+};
+
+/** A plain-text code holding the whole Den and the record, to paste on another device. */
+function encodeDen(den, record) {
+  const body = btoa(JSON.stringify({ d: den, r: record ?? null }));
+  return `RT1.${body}.${checksum(body)}`;
+}
+
+/** The Den and record in a pasted code, or null if it's not a whole, unchanged code. */
+function decodeDen(text) {
+  const m = /^RT1\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/.exec(String(text ?? '').replace(/\s+/g, ''));
+  if (!m || checksum(m[1]) !== m[2]) return null;
+  try {
+    const { d, r } = JSON.parse(atob(m[1]));
+    return { den: normalizeDen(d), record: r && typeof r === 'object' ? r : null };
+  } catch {
+    return null;
+  }
+}
+
+__done("src/core/den.js", { emptyDen, normalizeDen, bankRun, retire, nextLevel, buildBlocked, buildRoom, denPerks, recipeCost, encodeDen, decodeDen });
+})();
+
 // ---- src/core/run.js
 (() => {
 // Run state: what carries between fights (HP, deck, gold) and the screens between them.
@@ -2581,11 +2893,12 @@ let startCombat, PLAYER_MAX_HP; __imp("src/core/combat.js", m => ({ startCombat,
 let CARDS, cardDef, isUpgraded, upgradeId; __imp("src/data/cards.js", m => ({ CARDS, cardDef, isUpgraded, upgradeId } = m));
 let STARTING_RECIPES; __imp("src/data/crafting.js", m => ({ STARTING_RECIPES } = m));
 let REGULAR_ENEMIES, ENEMY_PAIRS, MARKS; __imp("src/data/enemies.js", m => ({ REGULAR_ENEMIES, ENEMY_PAIRS, MARKS } = m));
-let TRINKETS, trinketSum; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketSum } = m));
+let TRINKETS, trinketSum, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketSum, trinketPool } = m));
 let generateMap, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ generateMap, reachableNodes, nodeById } = m));
 let stockFence; __imp("src/core/fence.js", m => ({ stockFence } = m));
 let startRumor; __imp("src/core/rumor.js", m => ({ startRumor } = m));
 let startFind, revealCave, pickTreasure; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure } = m));
+let denPerks; __imp("src/core/den.js", m => ({ denPerks } = m));
 const STARTER_DECK = ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'];
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
 const GOLD_PER_JOB = [10, 20];
@@ -2595,7 +2908,7 @@ const FLOOR_POWER = 0.05;
 /** From this many wins on, a Job may be a pair of enemies, with this chance. */
 const PAIRS_FROM_WIN = 2;
 const PAIR_CHANCE = 0.35;
-const REWARD_POOL = Object.keys(CARDS).filter(id => ['strike', 'guard', 'trick'].includes(CARDS[id].type) && ['common', 'uncommon', 'rare'].includes(CARDS[id].rarity));
+const REWARD_POOL = Object.keys(CARDS).filter(id => ['strike', 'guard', 'trick'].includes(CARDS[id].type) && ['common', 'uncommon', 'rare'].includes(CARDS[id].rarity) && !CARDS[id].training);
 /** Chance a Job enemy carries a cave map while a hidden cave lies ahead. */
 const CAVE_MAP_CHANCE = 0.1;
 /** From the Guild Enforcer, after you beat him. */
@@ -2607,9 +2920,13 @@ const RARITY_WEIGHT = { common: 6, uncommon: 3, rare: 1 };
 const CAVE_WEIGHT = { common: 2, uncommon: 3, rare: 2 };
 
 /** screen: 'map' | 'fight' | 'loot' | 'reward' | 'hideout' | 'fence' | 'rumor' | 'workbench' | 'over' */
-function newRun(seed, handRule = 'keep5') {
+/**
+ * A new run. With a Den (core/den.js), its rooms' perks, learned recipes and Trophy Wall apply;
+ * an empty Den gives the same run as none.
+ */
+function newRun(seed, handRule = 'keep5', den = null) {
   const rng = createRng(seed);
-  return {
+  const run = {
     seed, rng, handRule,
     map: generateMap(rng), at: null, floor: 0, path: [],
     hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, gold: 0,
@@ -2623,6 +2940,18 @@ function newRun(seed, handRule = 'keep5') {
     materials: {}, items: {}, recipes: [...STARTING_RECIPES], bench: null,
     treasures: [], foundRecipes: [], find: null, lastReveal: null, newTreasure: null,
   };
+  if (!den) return run;
+  const p = denPerks(den);
+  run.gold = p.gold;
+  run.items = { ...p.items };
+  run.recipes = [...new Set([...run.recipes, ...(den.recipes ?? [])])];
+  run.collected = [...(den.trophies ?? [])];
+  run.unlockedTrinkets = [...(den.trinkets ?? [])];
+  run.pool = p.cards;
+  run.craftDiscount = p.discount;
+  run.mapChanceMult = p.mapChance;
+  if (p.revealFirst && run.map.caves?.length) Object.assign(run, revealCave(run, 0), { lastReveal: null });
+  return run;
 }
 
 const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', cave: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor', workbench: 'workbench', crack: 'crack' };
@@ -2704,6 +3033,9 @@ function atMark(run) {
 
 const atKind = (run, kind) => !!run.at && nodeById(run.map, run.at)?.kind === kind;
 
+/** Chance a Job enemy carries a cave map (the Map Room doubles it). */
+const caveMapChance = run => CAVE_MAP_CHANCE * (run.mapChanceMult ?? 1);
+
 /** Start a fight with the run's HP and deck. Advances the run's RNG and clears pendingFight, so pass a clone if you keep the run. */
 function startRunFight(run, enemyIds) {
   run.pendingFight = null;
@@ -2711,7 +3043,7 @@ function startRunFight(run, enemyIds) {
   const power = atKind(run, 'vault') ? 1 : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1);
   const caveFight = atKind(run, 'cave');
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
-  const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? CAVE_MAP_CHANCE : 0;
+  const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
   return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance });
 }
 
@@ -2743,7 +3075,7 @@ function finishFight(run, combat) {
   r.hp = Math.min(r.maxHp, r.hp + trinketSum(r.trinkets, 'healAfterFight'));
   r.newTrinket = null;
   if (atMark(r)) {
-    const pool = Object.keys(TRINKETS).filter(id => !r.trinkets.includes(id));
+    const pool = trinketPool(r);
     if (pool.length) {
       const id = pool[nextInt(r.rng, pool.length)];
       Object.assign(r, gainTrinket(r, id));
@@ -2756,7 +3088,7 @@ function finishFight(run, combat) {
     if (seal) { r.treasures = [...(r.treasures ?? []), seal]; r.newTreasure = seal; }
   }
   r.loot = combat.stolen.map(c => ({ id: c.id, stolenFrom: c.stolenFrom }));
-  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT);
+  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool);
   r.screen = r.loot.length ? 'loot' : 'reward';
   return r;
 }
@@ -2813,9 +3145,9 @@ function upgradeCard(run, index) {
   return r;
 }
 
-/** n different reward-pool cards, weighted by rarity. Advances rng. */
-function pickRewards(rng, n, weight = RARITY_WEIGHT) {
-  const pool = [...REWARD_POOL];
+/** n different reward-pool cards (plus the Training Yard's extra), weighted by rarity. Advances rng. */
+function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = []) {
+  const pool = [...REWARD_POOL, ...(extra ?? []).filter(id => CARDS[id] && !REWARD_POOL.includes(id))];
   const out = [];
   while (out.length < n && pool.length) {
     const total = pool.reduce((t, id) => t + weight[CARDS[id].rarity], 0);
@@ -2826,7 +3158,7 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT) {
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -2836,6 +3168,7 @@ __done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MA
 let RECIPES, MODS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let modFits, parseCardId, withMod, cardDef; __imp("src/data/cards.js", m => ({ modFits, parseCardId, withMod, cardDef } = m));
+let recipeCost; __imp("src/core/den.js", m => ({ recipeCost } = m));
 /** The first material the run is short of for this cost, as a reason, or null. */
 function shortOf(run, cost) {
   for (const [mat, n] of Object.entries(cost)) {
@@ -2850,12 +3183,12 @@ function craftBlocked(run, recipeId) {
   if (!benchOpen(run)) return 'No workbench here.';
   const recipe = RECIPES[recipeId];
   if (!recipe || !(run.recipes ?? []).includes(recipeId)) return 'You don’t know that recipe.';
-  return shortOf(run, recipe.cost);
+  return shortOf(run, recipeCost(run, recipe.cost));
 }
 
 function craft(run, recipeId) {
   if (craftBlocked(run, recipeId)) return run;
-  const r = spend(run, RECIPES[recipeId].cost);
+  const r = spend(run, recipeCost(run, RECIPES[recipeId].cost));
   const { item, card } = RECIPES[recipeId].makes;
   if (item) r.items = { ...(r.items ?? {}), [item]: (r.items?.[item] ?? 0) + 1 };
   if (card) r.deck.push(card);
@@ -2868,12 +3201,12 @@ function modBlocked(run, deckIndex, modId) {
   if (typeof id !== 'string' || !MODS[modId]) return 'Pick a card.';
   if (parseCardId(id).mod) return 'That card already has a mod.';
   if (!modFits(id, modId)) return `${MODS[modId].name} doesn’t fit ${cardDef(id).name}.`;
-  return shortOf(run, MODS[modId].cost);
+  return shortOf(run, recipeCost(run, MODS[modId].cost));
 }
 
 function fitMod(run, deckIndex, modId) {
   if (modBlocked(run, deckIndex, modId)) return run;
-  const r = spend(run, MODS[modId].cost);
+  const r = spend(run, recipeCost(run, MODS[modId].cost));
   r.deck[deckIndex] = withMod(r.deck[deckIndex], modId);
   return used(r);
 }
@@ -2965,6 +3298,8 @@ __done("src/ui/art.js", { thiefSvg, enemySvg });
 // Plain-words explanations: keywords, card types, rarity, and the card viewer overlays.
 // Touch first: everything here is shown on tap (in the inspector or an overlay); the
 // title attributes are only an extra for mouse hover.
+let ROOMS, SET_REWARDS; __imp("src/data/den.js", m => ({ ROOMS, SET_REWARDS } = m));
+let TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURE_SETS } = m));
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
 let MODS; __imp("src/data/crafting.js", m => ({ MODS } = m));
@@ -3038,13 +3373,13 @@ function helpOverlay() {
     <h3 class="sub">Your run</h3><ul class="help-list">
       <li>You are Wren, a thief, climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
       <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
-      <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh.</li>
+      <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh, but what you bring home to the <b>Thieves’ Den</b> stays.</li>
       <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
     <h3 class="sub">Stops on the map</h3><ul class="help-list">
       <li><b>Job</b> A fight against one or two enemies. Win to earn ${GOLD_PER_JOB[0]}–${GOLD_PER_JOB[1]} gold and pick a new card.</li>
       <li><b>Mark</b> A tougher enemy (from floor 5) carrying rarer cards to steal. Win for ${GOLD_PER_MARK[0]}–${GOLD_PER_MARK[1]} gold and a free Trinket.</li>
       <li><b>Fence</b> The thieves’ shop, where stolen goods are bought and sold. Spend gold on cards (${by(CARD_PRICE)} by rarity) or Trinkets (${by(TRINKET_PRICE)}). Pay to remove a weak card from your deck (${REMOVE_BASE} gold, then ${REMOVE_STEP} more each time; once per visit). Or sell stolen cards for gold (${by(FENCE_PRICE)}).</li>
-      <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave. Or <b>craft</b> one thing, as at a Workbench.</li>
+      <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave. Or <b>craft</b> one thing, as at a Workbench. Or <b>retire</b>: end the run there and go home to the Den with everything you carry.</li>
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
       <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault and end the run rich.</li></ul>
@@ -3061,12 +3396,17 @@ function helpOverlay() {
       <li>Every map hides <b>two caves</b>: side paths on the right of the map that rejoin it further up. You can’t see them until you find a way in:
         a <b>Crack</b> in a wall (light a Torch there), a <b>cave map</b> (sometimes in an enemy’s stash; steal it and win the fight), or the Sewer Rat <b>rumor</b>.</li>
       <li>Inside: <b>Cave</b> fights (more materials, rarer card rewards), a <b>Vein</b> of materials, a <b>Cache</b> with a treasure or a recipe, and a locked <b>Chest</b> that needs a Lockpick.</li>
-      <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Sets you complete will unlock things in the Thieves’ Den.</li></ul>
+      <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Carried-home treasures go on the Den’s Trophy Wall, and a completed set unlocks something: ${Object.entries(TREASURE_SETS).map(([k, v]) => `${v.name}: ${SET_REWARDS[k].text.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}`).join('; ')}.</li></ul>
+    <h3 class="sub">The Thieves’ Den</h3><ul class="help-list">
+      <li>Your home between runs. When a run ends you bring things home: <b>win or retire</b> and you keep every material and treasure you carry; <b>knocked out</b>, you keep half your materials (rounded down) and every treasure. Gold never comes home. Recipes you learn are yours for good.</li>
+      <li>Spend materials at home to build <b>rooms</b>, each helping every run after: ${Object.values(ROOMS).map(r => `<b>${r.name}</b> ${r.levels.map(l => l.text.replace(/\.$/, '')).join(', then ').toLowerCase()}`).join('; ')}.</li>
+      <li>The <b>Trophy Wall</b> shows your treasures, and the <b>Barracks</b> your thieves (two more are coming).</li>
+      <li><b>Backup code</b>: a code of your whole Den. Copy it, and paste it into the game on another device (iPhone, iPad, Android or computer) to carry on there, or keep it in case the browser clears its data.</li></ul>
     <h3 class="sub">Card types</h3><ul class="help-list">${types}</ul>
     <h3 class="sub">Rarity</h3><ul class="help-list">${rar}<li>Upgraded cards end in <b class="up-name">+</b> and do more.</li></ul>
     <h3 class="sub">Words on cards</h3><ul class="help-list">${kw}</ul>
     <h3 class="sub">Options</h3><ul class="help-list">
-      <li><b>Continue run</b> picks up your saved run. The game saves after every move. <b>New run</b> starts over.</li>
+      <li><b>Continue run</b> picks up your saved run. The game saves after every move. <b>The Den</b> opens your Thieves’ Den, where you start a new run (a saved run is replaced).</li>
       <li><b>Hand</b> picks a hand style (below). It applies to the next new run.</li>
       <li><b>Sound</b> and <b>Music</b> turn sound effects and music on or off.</li>
       <li><b>Undo</b> shows an Undo button in fights, to take back cards you just played this turn. It can’t take back a steal, ending your turn, or a card that drew new cards.</li>
@@ -3309,11 +3649,12 @@ let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, M
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let craftBlocked, modBlocked, shortOf; __imp("src/core/craft.js", m => ({ craftBlocked, modBlocked, shortOf } = m));
+let recipeCost; __imp("src/core/den.js", m => ({ recipeCost } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
-/** "1 cloth + 1 powder" as icon chips. */
+/** "1 cloth + 1 powder" as icon chips: the same cost craft() charges (with any Workbench discount). */
 function costHtml(cost, run) {
-  return Object.entries(cost).map(([m, n]) => {
+  return Object.entries(recipeCost(run, cost)).map(([m, n]) => {
     const have = run.materials?.[m] ?? 0;
     return `<span class="cost-chip ${have >= n ? '' : 'short'}">${MATERIALS[m].icon} ${n} ${MATERIALS[m].name.toLowerCase()}</span>`;
   }).join(' + ');
@@ -3356,7 +3697,7 @@ function workbenchHtml(run, sel = {}) {
   let pick = '';
   if (sel.mod) {
     // Cards the mod fits (ignoring materials), and what's missing to fit it at all.
-    const short = shortOf(run, MODS[sel.mod].cost);
+    const short = shortOf(run, recipeCost(run, MODS[sel.mod].cost));
     const fits = run.deck.map((id, i) => ({ id, i })).filter(({ i }) => { const why = modBlocked(run, i, sel.mod); return !why || why === short; });
     pick = `<h3 class="sub bench-pick">Fit ${MODS[sel.mod].name} to… <span class="meta">${short || 'tap a card'}</span></h3>
       ${fits.length ? `<div class="deck-grid">${fits.map(({ id, i }) => cardHtml({ id, uid: 'b' + i }, {
@@ -3487,9 +3828,125 @@ function crackHtml(run) {
 __done("src/ui/cave-view.js", { treasureHtml, findHtml, crackHtml });
 })();
 
+// ---- src/ui/den-view.js
+(() => {
+// The Thieves' Den screen (spec §12.6) and the backup code panel (§12.9). Pure HTML builders.
+let ROOMS, ROOM_IDS, SET_REWARDS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, ROOM_IDS, SET_REWARDS, THIEVES } = m));
+let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
+let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
+let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
+let buildBlocked, nextLevel; __imp("src/core/den.js", m => ({ buildBlocked, nextLevel } = m));
+let costHtml, materialsBar; __imp("src/ui/bench-view.js", m => ({ costHtml, materialsBar } = m));
+/** Pasted text goes back into the page, so escape it. */
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+const matList = mats => Object.entries(mats).map(([m, n]) => `${MATERIALS[m].icon} ${n} ${MATERIALS[m].name.toLowerCase()}`).join(', ');
+
+/** What a finished run brought home (the Run over screen). */
+function homeHtml(home) {
+  if (!home) return '';
+  const got = [
+    Object.keys(home.materials).length ? matList(home.materials) : '',
+    ...home.treasures.map(id => `${TREASURES[id].icon} ${TREASURES[id].name}`),
+    ...home.recipes.map(id => `📜 ${RECIPES[id].name} recipe`),
+  ].filter(Boolean);
+  const lost = Object.keys(home.lost).length ? `<p class="meta">Dropped while fleeing: ${matList(home.lost)}. (Knocked out, you keep half your materials.)</p>` : '';
+  const sets = home.sets.map(s => `<p class="set-done">Set complete: <b>${TREASURE_SETS[s].name}</b>. ${SET_REWARDS[s].text}</p>`).join('');
+  return `<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
+    <p>${got.length ? got.join(' · ') : 'Nothing this time. Steal materials from enemy stashes to build Den rooms.'}</p>${lost}${sets}</div>`;
+}
+
+function roomHtml(den, id) {
+  const room = ROOMS[id];
+  const lv = den.rooms[id];
+  const max = room.levels.length;
+  const built = room.levels.slice(0, lv).map(l => `<li>✓ ${l.text}</li>`).join('');
+  const next = nextLevel(den, id);
+  const why = buildBlocked(den, id);
+  const free = den.freeBuilds > 0;
+  return `<div class="room ${lv ? 'built' : ''}">
+    <div class="room-head"><b>${room.icon} ${room.name}</b><span class="meta">${lv ? `Level ${lv} of ${max}` : 'Not built'}</span></div>
+    <p class="meta">${room.text}</p>
+    ${built ? `<ul class="room-perks">${built}</ul>` : ''}
+    ${next ? `<div class="room-next"><p><b>${lv ? 'Next' : 'Build'}:</b> ${next.text}</p>
+      <p class="costs">${free ? '<span class="cost-chip">Free (Guild Seals)</span>' : costHtml(next.cost, den)}</p>
+      <button class="btn ${why ? 'ghost' : ''}" data-action="den-build" data-id="${id}" ${why ? 'disabled' : ''}>${why ?? (lv ? `Upgrade to level ${lv + 1}` : 'Build')}</button></div>`
+    : '<p class="meta">Fully built.</p>'}
+  </div>`;
+}
+
+function trophyWall(den) {
+  return Object.entries(TREASURE_SETS).map(([set, info]) => {
+    const all = Object.keys(TREASURES).filter(id => TREASURES[id].set === set);
+    const have = all.filter(id => den.trophies.includes(id));
+    const slots = all.map(id => den.trophies.includes(id)
+      ? `<li class="trophy"><span class="t-icon">${TREASURES[id].icon}</span><b>${TREASURES[id].name}</b><small>${TREASURES[id].text}</small></li>`
+      : '<li class="trophy empty"><span class="t-icon">?</span><b>Not found yet</b></li>').join('');
+    const done = den.sets.includes(set);
+    return `<div class="trophy-set ${done ? 'done' : ''}"><div class="room-head"><b>${info.name}</b><span class="meta">${have.length} / 3</span></div>
+      <ul class="trophies">${slots}</ul>
+      <p class="meta">${done ? `Complete: ${SET_REWARDS[set].text}` : `Complete the set: ${info.unlocks}.`}</p></div>`;
+  }).join('');
+}
+
+function barracks(den) {
+  return Object.entries(THIEVES).map(([id, t]) => {
+    const progress = id === 'mags' ? ` (${Math.min(den.wins, 1)} / 1)` : id === 'bram' ? ` (${Math.min(den.cavesOpened, 3)} / 3)` : '';
+    return `<li class="thief ${t.locked ? 'locked' : ''}"><b>${t.locked ? '🔒' : '🗡️'} ${t.name}</b> <span class="meta">${t.text}${t.locked ? `${progress}. Coming in the next update.` : ''}</span></li>`;
+  }).join('');
+}
+
+/** ui: { backup: 'show'|'load'|'confirm', code, error } */
+function denHtml(den, ui = {}) {
+  const stats = `Runs ${den.runs} · Wins ${den.wins} · Caves ${den.cavesOpened}`;
+  const learned = den.recipes.length ? `<p class="meta">Recipes learned for good: ${den.recipes.map(id => RECIPES[id].name).join(', ')}.</p>` : '';
+  return `<section class="screen den-screen">
+    <header class="screen-head"><h2>The Thieves’ Den</h2><button class="btn ghost" data-action="den-title">Title</button></header>
+    <p class="lead">${den.runs ? 'Home again. Build rooms with what you brought back, then head out.' : 'Your home between runs. Steal materials from enemy stashes, bring them home, and build rooms that help every run after.'}</p>
+    <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run</button></div>
+    <p class="meta">${stats}</p>
+    <h3 class="sub">Materials at home</h3>
+    ${materialsBar(den)}
+    ${den.freeBuilds ? `<p class="set-done">Guild Seals: your next build is free.</p>` : ''}
+    <h3 class="sub">Rooms</h3>
+    <div class="rooms">${ROOM_IDS.map(id => roomHtml(den, id)).join('')}</div>
+    ${learned}
+    <h3 class="sub">Trophy Wall <span class="meta">(treasures you carried home)</span></h3>
+    <div class="rooms">${trophyWall(den)}</div>
+    <h3 class="sub">Barracks</h3>
+    <ul class="thieves">${barracks(den)}</ul>
+    <h3 class="sub">Backup code</h3>
+    ${backupHtml(ui)}
+  </section>`;
+}
+
+function backupHtml(ui) {
+  if (ui.backup === 'show') {
+    return `<p class="meta">Copy this whole code and keep it somewhere safe, or paste it into the game on another device (iPhone, iPad, Android or computer).</p>
+      <textarea class="backup-code" readonly rows="5" aria-label="Your backup code">${esc(ui.code)}</textarea>
+      <div class="screen-foot"><button class="btn" data-action="backup-copy">Copy</button><button class="btn ghost" data-action="backup-close">Done</button></div>
+      ${ui.copied ? `<p class="meta good">${ui.copied}</p>` : ''}`;
+  }
+  if (ui.backup === 'load' || ui.backup === 'confirm') {
+    const confirm = ui.backup === 'confirm';
+    return `<p class="meta">Paste a backup code. It replaces this device’s Den and record.</p>
+      <textarea class="backup-code" rows="5" aria-label="Paste a backup code" placeholder="RT1.…" ${confirm ? 'readonly' : ''}>${esc(ui.code)}</textarea>
+      ${ui.error ? `<p class="meta bad">${ui.error}</p>` : ''}
+      ${confirm ? `<p class="lead">Replace this Den with the one in the code? This can’t be undone.</p>
+        <div class="screen-foot"><button class="btn" data-action="backup-replace">Replace my Den</button><button class="btn ghost" data-action="backup-close">Cancel</button></div>`
+      : `<div class="screen-foot"><button class="btn" data-action="backup-check">Load code</button><button class="btn ghost" data-action="backup-close">Cancel</button></div>`}`;
+  }
+  return `<p class="meta">Move your Den to another device, or keep a copy in case this browser clears its data.</p>
+    <div class="screen-foot"><button class="btn ghost" data-action="backup-show">Get my code</button><button class="btn ghost" data-action="backup-load">Load a code</button></div>`;
+}
+
+__done("src/ui/den-view.js", { homeHtml, denHtml });
+})();
+
 // ---- src/ui/screens.js
 (() => {
 // Screens between fights: fight-end banner, Loot (Keep or Fence), card reward, run over.
+let homeHtml; __imp("src/ui/den-view.js", m => ({ homeHtml } = m));
 let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, upgradeId, isUpgraded } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
@@ -3560,6 +4017,9 @@ function overHtml(run) {
     ? `<h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
        <p class="lead">The Magistrate’s keys are yours. One door left.</p>
        ${run.haul ? vaultHtml(run) : ''}`
+    : run.retired
+    ? `<h2 class="display" style="font-size:40px;margin:0">Retired</h2>
+       <p class="lead">You slip out of the city from the hideout on ${where}, with everything you carry.</p>`
     : `<h2 class="display" style="font-size:40px;margin:0">Run over</h2>
        <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}.</p>`;
   return `<section class="screen center">
@@ -3572,7 +4032,8 @@ function overHtml(run) {
     </dl>
     ${run.recordNews?.length ? `<p class="record-news">${run.recordNews.map(n => n === 'fastest' ? 'Fastest win yet!' : 'Best floor yet!').join(' ')}</p>` : ''}
     <p class="meta">${run.startedAt && run.endedAt ? `Time ${clock(run.endedAt - run.startedAt)} · ` : ''}Deck ${run.deck.length} cards · ${run.trinkets.length} trinkets · Seed ${run.seed}</p>
-    <div><button class="btn" data-action="new-run">New run</button></div>
+    ${homeHtml(run.home)}
+    <div><button class="btn" data-action="den">Home to the Den</button></div>
   </section>`;
 }
 
@@ -3605,7 +4066,10 @@ function hideoutHtml(run, sel) {
       <button class="btn" data-action="rest" ${heal > 0 ? '' : 'disabled'}>${heal > 0 ? `Rest: heal ${heal} HP` : 'Already at full HP'}</button>
       <button class="btn ghost secret" data-action="secret-upgrade" ${cards.length ? '' : 'disabled'}>Secret upgrade: 2 random cards</button>
       <button class="btn ghost bench" data-action="hideout-craft">Craft: make one thing</button>
-    </div>`}
+    </div>
+    <details class="retire"><summary>Retire: end the run here</summary>
+      <p class="meta">Go home to the Den now with every material and treasure you carry. Gold stays behind. The run ends.</p>
+      <button class="btn ghost" data-action="retire">Retire and go home</button></details>`}
     <h3 class="sub">${started ? 'Upgrade another card' : `Or upgrade ${h.upgradesLeft > 1 ? `${h.upgradesLeft} cards` : 'a card'}`} <span class="meta">(tap one to compare)</span></h3>
     ${cards.length ? `<div class="deck-grid">${grid}</div>` : '<p class="meta">Every card is already upgraded.</p>'}
     ${preview}
@@ -4147,7 +4611,19 @@ function saveRecord(record) {
   try { localStorage.setItem(RECORD_KEY, JSON.stringify(record)); } catch { /* no storage */ }
 }
 
-__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord });
+// The Thieves' Den (core/den.js), kept apart from the run save: clearSave never touches it.
+const DEN_KEY = 'rogues-thieves-den';
+
+/** The stored Den, made safe by normalizeDen (an empty Den if there is none). */
+function loadDen(normalize) {
+  try { return normalize(JSON.parse(localStorage.getItem(DEN_KEY) ?? 'null')); } catch { return normalize(null); }
+}
+
+function saveDen(den) {
+  try { localStorage.setItem(DEN_KEY, JSON.stringify(den)); } catch { /* no storage */ }
+}
+
+__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen });
 })();
 
 // ---- src/core/record.js
@@ -4735,7 +5211,10 @@ let buyCard, buyTrinket, removeCard, sellCard, leaveFence; __imp("src/core/fence
 let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, finishRumor } = m));
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
-let saveGame, loadGame, clearSave, loadRecord, saveRecord; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord } = m));
+let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen } = m));
+let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen } = m));
+let denHtml; __imp("src/ui/den-view.js", m => ({ denHtml } = m));
+let ROOMS; __imp("src/data/den.js", m => ({ ROOMS } = m));
 let updateRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, vaultHaul } = m));
 let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, helpOverlay } = m));
 let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
@@ -4794,7 +5273,7 @@ function showTitle() {
     </ol>
     <div class="screen-foot" style="justify-content:center">
       ${saved ? `<button class="btn" data-action="continue">Continue run${saved.run.floor ? ` (floor ${saved.run.floor})` : ''}</button>` : ''}
-      <button class="btn ${saved ? 'ghost' : ''}" data-action="new-run">${saved ? 'New run' : 'Start a run'}</button>
+      <button class="btn ${saved ? 'ghost' : ''}" data-action="den">${saved ? 'The Den (new run)' : 'The Den: start a run'}</button>
     </div>
     <div class="hand-style">
       <button class="btn ghost" data-action="hand-style" aria-label="Hand style: ${HAND_NAMES[handRule]}. Tap to change.">Hand: ${HAND_NAMES[handRule]}</button>
@@ -4814,8 +5293,21 @@ function recordLine() {
   return `<p class="record">${bits.join(' · ')}</p>${loot}`;
 }
 
+// The Den screen (spec §12.6) shows between runs. denUi: the backup panel's state.
+let denUi = {};
+
+function showDen() {
+  run = combat = null;
+  ui = {};
+  setMood('map');
+  lastScreen = lastGold = lastCaves = null;
+  app.innerHTML = denHtml(loadDen(normalizeDen), denUi);
+  if (denUi.toast) { app.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${denUi.toast}</div>`); denUi.toast = null; }
+}
+
 function startRun() {
-  run = { ...newRun(newSeed(), handRule), startedAt: Date.now() };
+  denUi = {};
+  run = { ...newRun(newSeed(), handRule, loadDen(normalizeDen)), startedAt: Date.now() };
   // For testing: ?trinkets=velvet_gloves,garrote starts the run holding those.
   for (const id of new URLSearchParams(location.search).get('trinkets')?.split(',') ?? []) {
     if (TRINKETS[id]) run = gainTrinket(run, id);
@@ -4866,6 +5358,9 @@ function render() {
       const { record, news } = updateRecord(loadRecord(), run);
       saveRecord(record);
       run.recordNews = news;
+      const banked = bankRun(loadDen(normalizeDen), run);
+      saveDen(banked.den);
+      run.home = banked.home;
     }
     clearSave();
   } else saveGame(run, run.screen === 'fight' ? combat : null);
@@ -5069,6 +5564,7 @@ for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, 
 app.addEventListener('click', ev => {
   const el = ev.target.closest('[data-action]');
   if (!el) {
+    if (ev.target.matches?.('textarea.backup-code[readonly]')) ev.target.select();
     if (ui.sel && combat?.phase === 'player') { ui.sel = null; render(); }
     return;
   }
@@ -5080,6 +5576,47 @@ app.addEventListener('click', ev => {
     case 'menu': ui.menu = true; ui.overlay = menuHtml(); return render();
     case 'quit': ui = {}; return showTitle();
     case 'new-run': return startRun();
+    // --- the Den ---
+    case 'den': denUi = {}; return showDen();
+    case 'den-title': denUi = {}; return showTitle();
+    case 'den-start': return startRun();
+    case 'den-build': {
+      const den = loadDen(normalizeDen);
+      const built = buildRoom(den, el.dataset.id);
+      if (built !== den) {
+        saveDen(built);
+        play('upgrade');
+        denUi.toast = `${ROOMS[el.dataset.id].name} is now level ${built.rooms[el.dataset.id]}.`;
+      }
+      return showDen();
+    }
+    case 'backup-show': denUi = { backup: 'show', code: encodeDen(loadDen(normalizeDen), loadRecord()) }; return showDen();
+    case 'backup-copy': {
+      const code = denUi.code;
+      const done = msg => { denUi.copied = msg; showDen(); };
+      const manual = 'Couldn’t copy by itself here. Tap the code, then Select All and Copy.';
+      try { navigator.clipboard.writeText(code).then(() => done('Copied. Paste it somewhere safe.'), () => done(manual)); } catch { done(manual); }
+      return;
+    }
+    case 'backup-load': denUi = { backup: 'load' }; return showDen();
+    case 'backup-close': denUi = {}; return showDen();
+    case 'backup-check': {
+      const code = app.querySelector('.backup-code')?.value ?? '';
+      const decoded = decodeDen(code);
+      denUi = decoded ? { backup: 'confirm', code, decoded }
+        : { backup: 'load', code, error: 'That code isn’t complete or has a typo. Copy the whole code and try again.' };
+      return showDen();
+    }
+    case 'backup-replace': {
+      const { den, record } = denUi.decoded ?? {};
+      if (!den) return showDen();
+      saveDen(den);
+      if (record) saveRecord(record);
+      denUi = { toast: 'Den loaded from your code.' };
+      play('upgrade');
+      return showDen();
+    }
+    case 'retire': run = retire(run); return render();
     case 'crack': return crackVault(el);
     case 'continue': return continueRun();
     // --- map and nodes ---
