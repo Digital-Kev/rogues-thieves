@@ -803,6 +803,14 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   .tip-card h3 { font-size: 23px; }
 }
 
+/* Keywords in card text: tap (or point with a mouse) to see what they mean. */
+.kw { text-decoration: underline dotted; text-underline-offset: 2px; text-decoration-thickness: 1.5px; font-weight: 700; padding: 8px 1px; margin: -8px -1px; cursor: help; }
+.card[data-action="hand"] .kw, .card[data-action="pocket"] .kw { cursor: pointer; }
+.kw-pop { position: fixed; z-index: 12; max-width: min(300px, calc(100vw - 16px)); background: var(--slate-2); color: var(--ink);
+  border: 2px solid var(--coin); border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.35; box-shadow: 0 8px 24px #000a; pointer-events: none; }
+.kw-pop b { color: var(--coin); margin-right: 4px; }
+@media (min-width: 700px) and (min-height: 700px) { .kw-pop { font-size: 17px; max-width: 360px; } }
+
 </style>
 </head>
 <body>
@@ -3444,6 +3452,83 @@ const enemySvg = (id, def) => thiefSvg(def.colors[0], def.colors[1], '#f3d27a', 
 __done("src/ui/art.js", { thiefSvg, enemySvg });
 })();
 
+// ---- src/ui/kw-pop.js
+(() => {
+// Keyword explanations on cards: Bleed, Weak, Block and the rest are underlined in card
+// text. Tapping one (or pointing at it with a mouse) shows what it means in a small popup.
+// In a fight, a tap on a hand or pocket card still selects it; the panel in the middle then
+// explains its keywords. Hovering with a mouse works everywhere.
+let KEYWORDS; __imp("src/ui/info.js", m => ({ KEYWORDS } = m));
+// Built on first use: info.js imports this module too, so KEYWORDS may not be ready yet.
+let KEYS, RE;
+function ready() {
+  KEYS ??= Object.keys(KEYWORDS);
+  RE ??= new RegExp(`\\b(${KEYS.join('|')})(s)?\\b`, 'gi');
+}
+const keyOf = word => KEYS.find(k => k.toLowerCase() === word.toLowerCase());
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/** Card text with each keyword wrapped so it can be tapped. */
+function markKeywords(text) {
+  ready();
+  return text.replace(RE, (m, word) => `<span class="kw" data-kw="${keyOf(word)}">${m}</span>`);
+}
+
+// Cards whose tap must stay a selection (the fight's middle panel explains them).
+const KEEP_TAP = new Set(['hand', 'pocket']);
+let pop = null;
+let pinned = false;
+
+function close() { pop?.remove(); pop = null; pinned = false; }
+
+function open(span) {
+  close();
+  const key = span.dataset.kw;
+  pop = document.createElement('div');
+  pop.className = 'kw-pop';
+  pop.setAttribute('role', 'tooltip');
+  pop.innerHTML = `<b>${cap(key)}</b> ${KEYWORDS[key]}`;
+  document.body.append(pop);
+  const r = span.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight, m = 8;
+  const left = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m);
+  const below = r.bottom + 8 + h < innerHeight - m;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${below ? r.bottom + 8 : Math.max(m, r.top - 8 - h)}px`;
+}
+
+const tappable = span => !KEEP_TAP.has(span.closest('[data-action]')?.dataset.action);
+
+/** Wire the popups once, for the whole page. */
+function installKeywordPopups() {
+  addEventListener('click', ev => {
+    const span = ev.target.closest?.('.kw');
+    if (span && tappable(span)) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (pinned && pop && pop.dataset.for === span.dataset.kw) return close();
+      open(span); pinned = true; pop.dataset.for = span.dataset.kw;
+      return;
+    }
+    if (pop) close();
+  }, true);
+  // Hover, only where there is a real mouse (a tap on a phone is handled by click above).
+  const mouse = matchMedia('(hover: hover)');
+  addEventListener('mouseover', ev => {
+    if (!mouse.matches || pinned) return;
+    const span = ev.target.closest?.('.kw');
+    if (span) open(span);   // hover never gets in the way, so fight cards get it too
+  });
+  addEventListener('mouseout', ev => {
+    if (mouse.matches && !pinned && ev.target.closest?.('.kw')) close();
+  });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  addEventListener('scroll', close, true);
+  addEventListener('resize', close);
+}
+
+__done("src/ui/kw-pop.js", { markKeywords, installKeywordPopups });
+})();
+
 // ---- src/ui/info.js
 (() => {
 // Plain-words explanations: keywords, card types, rarity, and the card viewer overlays.
@@ -3457,6 +3542,7 @@ let MODS; __imp("src/data/crafting.js", m => ({ MODS } = m));
 // Prices and amounts come from the same constants the game uses, so the help can't drift.
 let CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP; __imp("src/core/fence.js", m => ({ CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP } = m));
 let FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 /** Keyword → what it means. Order is the order notes are listed in. */
 const KEYWORDS = {
   Block: 'Soaks up damage before HP. It goes away at the start of your next turn.',
@@ -3507,7 +3593,7 @@ function pilesOverlay(title, groups) {
       const d = cardDef(id);
       return `<li class="pile-card t-${d.type}"><span class="cost">${d.cost}</span>
         <b class="${isUpgraded(id) ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b>
-        <span class="kind">${cardKind(id)}</span><span>${d.text}</span></li>`;
+        <span class="kind">${cardKind(id)}</span><span>${markKeywords(d.text)}</span></li>`;
     }).join('');
     return `<h3 class="sub">${g.title} (${g.ids.length})</h3>${rows ? `<ul class="pile-list">${rows}</ul>` : '<p class="meta">Empty.</p>'}`;
   }).join('');
@@ -3597,6 +3683,7 @@ let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
 
 function hpBar(hp, max) {
@@ -3628,7 +3715,7 @@ function cardHtml(card, { action, attrs = '', classes = '', extra = '' } = {}) {
   return `<button class="${cls}" data-action="${action}" ${attrs} aria-label="${d.name}, costs ${cost}. ${d.text}">
     <span class="cost ${cost < d.cost ? 'cheap' : ''}">${cost}</span>
     <span class="nm">${d.name}</span>
-    <span class="tx">${d.text}</span>${extra}
+    <span class="tx">${markKeywords(d.text)}</span>${extra}
   </button>`;
 }
 
@@ -3694,7 +3781,7 @@ function inspectorHtml(s, ui) {
     const cost = cardCost(card);
     const ok = cost <= s.player.energy;
     return `<h3 class="big-name display">${d.name}</h3>
-      <p class="big-text">${d.text}</p>
+      <p class="big-text">${markKeywords(d.text)}</p>
       <div class="meta">${cardKind(card.id)}${card.stolenFrom ? ` · stolen from ${enemyDef(card.stolenFrom).name}` : ''} · costs ${cost} energy</div>
       ${notes(d.text)}
       ${aimsAtFoe(d) && aliveCount(s) > 1 ? `<div class="meta aim">Target: <b>${s.enemies[ui.target].name}</b> · tap an enemy to switch</div>` : ''}
@@ -3708,7 +3795,7 @@ function inspectorHtml(s, ui) {
     const blocked = stealBlocked(s, sel.enemy, sel.index);
     const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
     return `<h3 class="big-name display">${d.name}</h3>
-      <p class="big-text">${d.text}</p>
+      <p class="big-text">${markKeywords(d.text)}</p>
       <div class="meta">${cardKind(card.id)} · costs ${d.cost} energy when you play it</div>
       ${notes(d.text)}
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
@@ -3723,7 +3810,7 @@ function inspectorHtml(s, ui) {
     const blocked = stealBlocked(s, sel.enemy, sel.index, 'stash');
     const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
     return `<h3 class="big-name display">${md.icon} ${md.name}</h3>
-      <p class="big-text">${md.text}</p>
+      <p class="big-text">${markKeywords(md.text)}</p>
       <div class="meta">${md.notMaterial ? 'Win the fight and a hidden cave appears on your map' : 'Material · for crafting at a Workbench'} · taking it costs the enemy no move</div>
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       <div class="why">${parts.join(' · ')}</div>
@@ -3819,6 +3906,7 @@ let craftBlocked, modBlocked, shortOf; __imp("src/core/craft.js", m => ({ craftB
 let recipeCost; __imp("src/core/den.js", m => ({ recipeCost } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 /** "1 cloth + 1 powder" as icon chips: the same cost craft() charges (with any Workbench discount). */
 function costHtml(cost, run) {
   return Object.entries(recipeCost(run, cost)).map(([m, n]) => {
@@ -3855,12 +3943,12 @@ function workbenchHtml(run, sel = {}) {
   const recipes = (run.recipes ?? []).map(id => {
     const r = RECIPES[id];
     const blocked = craftBlocked(run, id);
-    const what = r.makes.item ? ITEMS[r.makes.item].text : `Adds ${cardDef(r.makes.card).name} to your deck: ${cardDef(r.makes.card).text}`;
+    const what = r.makes.item ? ITEMS[r.makes.item].text : `Adds ${cardDef(r.makes.card).name} to your deck: ${markKeywords(cardDef(r.makes.card).text)}`;
     return `<button class="pill craft" data-action="craft" data-id="${id}" ${blocked ? 'disabled' : ''}>
       <b>${r.makes.item ? ITEMS[r.makes.item].icon + ' ' : ''}${r.name}</b><span>${what}</span><span class="costs">${costHtml(r.cost, run)}</span></button>`;
   }).join('');
   const mods = Object.entries(MODS).map(([id, m]) => `<button class="pill craft ${sel.mod === id ? 'on' : ''}" data-action="mod-pick" data-id="${id}">
-      <b>${m.name}</b><span>${m.text}</span><span class="costs">${costHtml(m.cost, run)}</span></button>`).join('');
+      <b>${m.name}</b><span>${markKeywords(m.text)}</span><span class="costs">${costHtml(m.cost, run)}</span></button>`).join('');
   let pick = '';
   if (sel.mod) {
     // Cards the mod fits (ignoring materials), and what's missing to fit it at all.
@@ -3898,6 +3986,7 @@ let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let canOpenChest; __imp("src/core/cave.js", m => ({ canOpenChest } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 /** A treasure as a big framed find. */
 function treasureHtml(id) {
   const t = TREASURES[id];
@@ -3911,7 +4000,7 @@ function treasureHtml(id) {
 
 function recipeHtml(id, run) {
   const r = RECIPES[id];
-  const what = r.makes.item ? ITEMS[r.makes.item].text : `Makes ${cardDef(r.makes.card).name}: ${cardDef(r.makes.card).text}`;
+  const what = r.makes.item ? ITEMS[r.makes.item].text : `Makes ${cardDef(r.makes.card).name}: ${markKeywords(cardDef(r.makes.card).text)}`;
   return `<div class="treasure recipe">
     <span class="t-icon" aria-hidden="true">📜</span>
     <b class="display">Recipe: ${r.name}</b>
@@ -4136,6 +4225,7 @@ let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost
 let canChoose, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ canChoose, describeOps, rumorChance } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 function fightEndHtml(combat, run) {
   const won = combat.phase === 'won';
   const names = combat.enemies.map(e => e.name).join(' and ');
@@ -4175,12 +4265,12 @@ function rewardHtml(run, sel) {
   return `<section class="screen">
     <header class="screen-head"><h2>Word on the street</h2><span class="purse">${run.gold} gold</span></header>
     ${run.newTrinket ? `<div class="trinket-drop"><span class="meta">The Mark dropped a trinket</span>
-      <b>${trinketDef(run.newTrinket).name}</b><span>${trinketDef(run.newTrinket).text}</span></div>` : ''}
+      <b>${trinketDef(run.newTrinket).name}</b><span>${markKeywords(trinketDef(run.newTrinket).text)}</span></div>` : ''}
     ${run.newTreasure ? `<div class="trinket-drop"><span class="meta">The Enforcer dropped a treasure. It’s in your pack</span>
       <b>${TREASURES[run.newTreasure].icon} ${TREASURES[run.newTreasure].name}</b><span>${TREASURES[run.newTreasure].text}</span></div>` : ''}
     <p class="lead">A contact offers you a trick of the trade. Take one card, or none.</p>
     <div class="row reward-row">${cards}</div>
-    ${sel != null ? `<p class="big-text">${cardDef(run.rewards[sel]).text}</p>` : ''}
+    ${sel != null ? `<p class="big-text">${markKeywords(cardDef(run.rewards[sel]).text)}</p>` : ''}
     <div class="screen-foot">
       <button class="btn ghost" data-action="skip">Skip</button>
       <button class="btn" data-action="take" ${sel == null ? 'disabled' : ''}>Take card</button>
@@ -4226,8 +4316,8 @@ function hideoutHtml(run, sel) {
   })).join('');
   const preview = sel != null && run.deck[sel]
     ? `<div class="up-bar">
-        <p><b class="up-name">${cardDef(upgradeId(run.deck[sel])).name}</b> ${cardDef(upgradeId(run.deck[sel])).text}
-          <span class="meta">Now: ${cardDef(run.deck[sel]).text}</span></p>
+        <p><b class="up-name">${cardDef(upgradeId(run.deck[sel])).name}</b> ${markKeywords(cardDef(upgradeId(run.deck[sel])).text)}
+          <span class="meta">Now: ${markKeywords(cardDef(run.deck[sel]).text)}</span></p>
         <button class="btn" data-action="upgrade">Upgrade</button>
       </div>`
     : '';
@@ -4273,7 +4363,7 @@ function rumorHtml(run) {
     <div class="choice">${choices}</div>
     ${res ? `<div class="trinket-drop rumor-result">
         ${res.success != null ? `<b>${res.success ? 'It works.' : 'It goes wrong.'}</b>` : ''}
-        <span>${res.text}</span></div>
+        <span>${markKeywords(res.text)}</span></div>
       <div class="screen-foot"><button class="btn" data-action="rumor-done">${run.pendingFight ? 'Fight' : 'Back to the map'}</button></div>` : ''}
     <p class="meta">HP ${run.hp} / ${run.maxHp} · Deck ${run.deck.length}</p>
   </section>`;
@@ -4301,7 +4391,7 @@ function fenceHtml(run, mode = 'buy', sel = null) {
     const trinkets = run.shop.trinkets.map((t, i) => {
       const d = trinketDef(t.id);
       return `<button class="trinket ${isSel('trinket', i) ? 'sel' : ''}" data-action="${t.sold ? 'none' : 'fence-pick'}" data-kind="trinket" data-index="${i}" ${t.sold ? 'disabled' : ''}>
-        <b>${d.name}</b><span>${d.text}</span><span class="price">${t.sold ? 'Sold' : `${t.price}g`}</span></button>`;
+        <b>${d.name}</b><span>${markKeywords(d.text)}</span><span class="price">${t.sold ? 'Sold' : `${t.price}g`}</span></button>`;
     }).join('');
     body = `<div class="row reward-row">${cards}</div>
       ${trinkets ? `<h3 class="sub">Trinkets</h3><div class="trinket-list">${trinkets}</div>` : ''}`;
@@ -4309,7 +4399,7 @@ function fenceHtml(run, mode = 'buy', sel = null) {
       const item = sel.kind === 'card' ? run.shop.cards[sel.index] : run.shop.trinkets[sel.index];
       const d = sel.kind === 'card' ? cardDef(item.id) : trinketDef(item.id);
       const ok = run.gold >= item.price;
-      bar = `<div class="up-bar"><p><b class="up-name">${d.name}</b> ${d.text}</p>
+      bar = `<div class="up-bar"><p><b class="up-name">${d.name}</b> ${markKeywords(d.text)}</p>
         <button class="btn" data-action="fence-do" ${ok ? '' : 'disabled'}>${ok ? `Buy ${item.price}g` : 'Not enough gold'}</button></div>`;
     }
   } else {
@@ -4326,7 +4416,7 @@ function fenceHtml(run, mode = 'buy', sel = null) {
       })).join('')}</div>` : '<p class="meta">No stolen cards in your deck.</p>'}`;
     if (sel?.kind === 'deck' && !why) {
       const d = cardDef(run.deck[sel.index]);
-      bar = `<div class="up-bar"><p><b class="up-name">${d.name}</b> ${d.text}</p>
+      bar = `<div class="up-bar"><p><b class="up-name">${d.name}</b> ${markKeywords(d.text)}</p>
         <button class="btn" data-action="fence-do">${remove ? `Remove ${cost}g` : `Sell ${fencePrice(run.deck[sel.index], run)}g`}</button></div>`;
     }
   }
@@ -4666,6 +4756,7 @@ let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
 let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let packHtml; __imp("src/ui/bench-view.js", m => ({ packHtml } = m));
+let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const ROW = 78;        // px per floor
 const PAD = 34;        // px above the top floor and below the bottom one
 
@@ -4725,7 +4816,7 @@ function mapHtml(run) {
       ${packHtml(run)}
       <details class="map-key"><summary>Your deck (${run.deck.length})</summary><ul>${deckList(run.deck)}</ul></details>
       ${run.trinkets.length ? `<details class="map-key"><summary>Trinkets (${run.trinkets.length})</summary><ul>${
-        run.trinkets.map(id => `<li><b>${trinketDef(id).name}</b> ${trinketDef(id).text}</li>`).join('')}</ul></details>` : ''}
+        run.trinkets.map(id => `<li><b>${trinketDef(id).name}</b> ${markKeywords(trinketDef(id).text)}</li>`).join('')}</ul></details>` : ''}
     </div>
     <div class="map-scroll">
       <div class="map" style="height:${height}px">
@@ -4743,7 +4834,7 @@ function deckList(deck) {
   return [...counts].sort(([a], [b]) => cardDef(a).name.localeCompare(cardDef(b).name))
     .map(([id, n]) => {
       const d = cardDef(id);
-      return `<li><b class="${isUpgraded(id) ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b> ${d.text}</li>`;
+      return `<li><b class="${isUpgraded(id) ? 'up-name' : ''}">${d.name}${n > 1 ? ` ×${n}` : ''}</b> ${markKeywords(d.text)}</li>`;
     }).join('');
 }
 
@@ -5548,6 +5639,7 @@ let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips } = m));
 let nextTip, markSeen, tipContext, showTip; __imp("src/ui/tips.js", m => ({ nextTip, markSeen, tipContext, showTip } = m));
+let installKeywordPopups; __imp("src/ui/kw-pop.js", m => ({ installKeywordPopups } = m));
 let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief } = m));
 let denHtml; __imp("src/ui/den-view.js", m => ({ denHtml } = m));
 let ROOMS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, THIEVES } = m));
@@ -5921,6 +6013,7 @@ function apply(result, kind) {
 // audio, so try on all three; unlockAudio is safe to call again.
 for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { unlockAudio(); resumeMusic(); }, { capture: true, passive: true });
 
+installKeywordPopups();
 app.addEventListener('click', ev => {
   const el = ev.target.closest('[data-action]');
   if (!el) {
