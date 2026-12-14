@@ -3348,8 +3348,10 @@ function moveInCave(run, n) {
     return r;
   }
   room.cleared = true;
+  const before = r.hp;
   if (room.kind === 'pool') r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * POOL_HEAL));
   if (room.kind === 'trap' && !cave.lit) r.hp = Math.max(1, r.hp - TRAP_DAMAGE);
+  cave.hpChange = r.hp - before;     // what the note says: the real change, not the most it could be
   if (room.kind === 'echo') for (const m of caveNeighbours(cave, n)) cave.rooms[m].seen = true;
   return r;
 }
@@ -5141,8 +5143,15 @@ const ROOM_INFO = {
 function caveNote(run) {
   const c = run.cave;
   switch (c.note) {
-    case 'pool': return `Cold, clear water. You drink and feel steadier (+${Math.round(run.maxHp * POOL_HEAL)} HP).`;
-    case 'trap': return c.lit ? 'A tripwire glints in the torchlight. You step over it.' : `A tripwire! Loose rock comes down on you (−${TRAP_DAMAGE} HP).`;
+    case 'pool': {
+      const healed = c.hpChange ?? Math.round(run.maxHp * POOL_HEAL);    // older saves have no hpChange
+      return healed > 0 ? `Cold, clear water. You drink and feel steadier (+${healed} HP).` : 'Cold, clear water. You drink, but you’re already in good shape.';
+    }
+    case 'trap': {
+      const lost = -(c.hpChange ?? -TRAP_DAMAGE);
+      return c.lit ? 'A tripwire glints in the torchlight. You step over it.'
+        : lost > 0 ? `A tripwire! Loose rock comes down on you (−${lost} HP).` : 'A tripwire! Loose rock comes down, but you stagger clear.';
+    }
     case 'echo': return 'Your footsteps echo. You can hear the shape of the rooms around you.';
     case 'fight': return 'The cave goes quiet again.';
     case 'empty': return 'Nothing here but dripping water.';
