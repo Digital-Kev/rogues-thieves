@@ -7076,7 +7076,10 @@ function render() {
   lastCaves = caves;
   // Redrawing the same screen keeps its scroll position (e.g. picking a card low in the Hideout).
   const keepScroll = run.screen === lastScreen ? app.querySelector('.screen')?.scrollTop : null;
+  // …and its open fold-outs (e.g. the pack after tapping Use on a Bandage), by their order on screen.
+  const keepOpen = run.screen === lastScreen ? [...app.querySelectorAll('details')].map(d => d.open) : null;
   draw();
+  if (keepOpen) app.querySelectorAll('details').forEach((d, i) => { if (keepOpen[i]) d.open = true; });
   if (lastGold != null && run.gold !== lastGold) play('coin');
   lastGold = run.gold;
   if (run.screen === 'over' && lastScreen !== 'over') play(run.won ? 'win' : 'lose');
