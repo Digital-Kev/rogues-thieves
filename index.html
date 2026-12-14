@@ -2603,6 +2603,13 @@ const ENEMIES = {
     }],
     blurb: 'Every lamp below the city is his. So is every shadow.',
   },
+  // --- Rook, the rival (spec §13.6): his pocket and HP grow with his level (core/rival.js). ---
+  rook: {
+    name: 'Rook', hp: 60, flail: 6, colors: ['#3a3048', '#120e18'],
+    stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
+    pocket: ['rusty_shiv', 'cheap_trick', 'twin_cuts'],
+    blurb: 'Another thief, working your streets. He thinks they’re his.',
+  },
   // --- Second bosses (spec §13.3): the run's seed picks one of each district's two. ---
   spymaster: {
     name: 'The Spymaster', hp: 120, flail: 8, boss: true, colors: ['#2a2a3a', '#9ab8d8'],
@@ -2658,6 +2665,50 @@ const ENEMY_PAIRS = DISTRICTS.city.pairs;
 __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY_PAIRS });
 })();
 
+// ---- src/core/rival.js
+(() => {
+// Rook, the rival thief (spec §13.6). He lives in the Den between runs: his level, the card he
+// holds from your deck, and whether he has retired. Pure helpers; run.js and den.js use them.
+let CARDS; __imp("src/data/cards.js", m => ({ CARDS } = m));
+const ROOK_MAX_LEVEL = 5;       // beat him at level 4 and he retires at 5
+const ROOK_CHANCE = 25;         // % of runs (from the second on) where he turns up
+const ROOK_HP_PER_LEVEL = 0.1;  // +10% HP a level
+const BASE_POCKET = ['rusty_shiv', 'cheap_trick', 'twin_cuts'];
+const MORE_POCKET = ['hook_knife', 'false_bottom', 'golden_seal', 'harbour_toll', 'iron_ruling'];
+
+/** His pocket at a level: the base three, plus one more card a level. */
+const rookPocket = level => [...BASE_POCKET, ...MORE_POCKET.slice(0, Math.max(0, Math.min(level, ROOK_MAX_LEVEL)))];
+
+/** A stored rival, made safe. */
+function normalizeRival(x) {
+  const level = Number.isInteger(x?.level) ? Math.max(0, Math.min(ROOK_MAX_LEVEL, x.level)) : 0;
+  return { level, holds: typeof x?.holds === 'string' && CARDS[x.holds] ? x.holds : null, retired: x?.retired === true };
+}
+
+/** Does Rook turn up in this run, and where? From the seed alone (no RNG draw). Null if not. */
+function rookFor(den, seed) {
+  const rival = normalizeRival(den?.rival);
+  if (!den || (den.runs ?? 0) < 1 || rival.retired) return null;
+  const h = Math.imul(seed >>> 0, 2654435761) >>> 0;
+  if (h % 100 >= ROOK_CHANCE) return null;
+  return { floor: 3 + ((h >>> 8) % 8), level: rival.level, holds: rival.holds, met: false };
+}
+
+/** The Den's rival after a run: beaten → a level up and empty hands; won → he keeps your card. */
+function rivalAfter(rival, run) {
+  const r = normalizeRival(rival);
+  if (!run.rook?.met) return r;
+  if (run.rookResult === 'won') {
+    const level = Math.min(ROOK_MAX_LEVEL, r.level + 1);
+    return { level, holds: null, retired: level >= ROOK_MAX_LEVEL };
+  }
+  if (run.rookResult === 'lost') return { ...r, holds: run.rookTook ?? r.holds };
+  return r;
+}
+
+__done("src/core/rival.js", { ROOK_MAX_LEVEL, ROOK_CHANCE, ROOK_HP_PER_LEVEL, rookPocket, normalizeRival, rookFor, rivalAfter });
+})();
+
 // ---- src/core/combat.js
 (() => {
 // Combat rules. Every exported action takes a state and returns {state, events};
@@ -2670,6 +2721,7 @@ let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, 
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
 let TRAITS, ARMOURED_BLOCK; __imp("src/data/traits.js", m => ({ TRAITS, ARMOURED_BLOCK } = m));
+let rookPocket, ROOK_HP_PER_LEVEL; __imp("src/core/rival.js", m => ({ rookPocket, ROOK_HP_PER_LEVEL } = m));
 const PLAYER_MAX_HP = 60;
 const ENERGY_PER_TURN = 3;
 const HAND_SIZE = 5;
@@ -2708,7 +2760,7 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren', heat = null, extraPocket = 0, trait = null }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren', heat = null, extraPocket = 0, trait = null, rookLevel = 0 }) {
   const state = {
     thief,
     handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
@@ -2734,11 +2786,12 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
   const scale = enemyIds.length > 1 ? GROUP_HP_SCALE : 1;
   state.enemies = enemyIds.map(id => {
     const def = enemyDef(id);
-    const hp = Math.round(def.hp * scale * power);
+    const rook = id === 'rook';     // the rival grows with his level (spec §13.6)
+    const hp = Math.round(def.hp * scale * power * (rook ? 1 + ROOK_HP_PER_LEVEL * rookLevel : 1));
     return {
       defId: id, name: def.name, hp, maxHp: hp, block: 0,
       // Deep Pockets (spec §13.2): extra copies of its first pocket card.
-      pocket: [...def.pocket, ...Array(def.pocket.length ? extraPocket : 0).fill(def.pocket[0])].map(cid => makeCard(state, cid)),
+      pocket: [...(rook ? rookPocket(rookLevel) : def.pocket), ...Array(def.pocket.length ? extraPocket : 0).fill(def.pocket[0])].map(cid => makeCard(state, cid)),
       intent: 0, alert: heat?.startAlert ?? 0, fumbled: false, conned: false, down: false, phase: 0, power, flail: def.flail,
       statuses: emptyStatuses(),
     };
@@ -4319,6 +4372,7 @@ let CONTRACTS; __imp("src/data/contracts.js", m => ({ CONTRACTS } = m));
 let contractState; __imp("src/core/contracts.js", m => ({ contractState } = m));
 let FEATS; __imp("src/data/feats.js", m => ({ FEATS } = m));
 let earnedFeats; __imp("src/core/feats.js", m => ({ earnedFeats } = m));
+let normalizeRival, rivalAfter; __imp("src/core/rival.js", m => ({ normalizeRival, rivalAfter } = m));
 /** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
 const BASE_HEAT = 5;
 
@@ -4327,7 +4381,7 @@ const emptyDen = () => ({
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
   runs: 0, wins: 0, grandWins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
-  feats: [], stolenTotal: 0,
+  feats: [], stolenTotal: 0, rival: { level: 0, holds: null, retired: false },
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -4351,6 +4405,7 @@ function normalizeDen(d) {
   den.grandWins = count(d.grandWins);
   den.feats = ids(d.feats, FEATS);
   den.stolenTotal = count(d.stolenTotal);
+  den.rival = normalizeRival(d.rival);
   den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
   den.heat = Number.isInteger(d.heat) && d.heat >= 0 && d.heat <= heatOpen(den) ? d.heat : 0;
   for (const id of Object.keys(THIEVES)) {
@@ -4431,12 +4486,13 @@ function bankRun(den, run) {
   }
   // Feats (spec §13.4), checked last so they see this run's totals; each pays once.
   d.stolenTotal += count(run.cardsStolen);
+  d.rival = rivalAfter(d.rival, run);     // Rook (spec §13.6)
   const feats = earnedFeats(d, run);
   for (const id of feats) {
     d.feats.push(id);
     for (const [m, n] of Object.entries(FEATS[id].pay)) d.materials[m] = (d.materials[m] ?? 0) + n;
   }
-  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract, feats } };
+  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract, feats, rival: run.rook?.met ? run.rookResult ?? null : null } };
 }
 
 /** End the run at a Hideout and go home with everything. */
@@ -4549,6 +4605,7 @@ let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let heatRules, heatOpen; __imp("src/core/heat.js", m => ({ heatRules, heatOpen } = m));
 let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
 let TRAIT_IDS; __imp("src/data/traits.js", m => ({ TRAIT_IDS } = m));
+let rookFor; __imp("src/core/rival.js", m => ({ rookFor } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
@@ -4601,6 +4658,8 @@ function newRun(seed, handRule = 'keep5', den = null, thief = null, heat = null)
   for (const [k, n] of Object.entries(t.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
   if (t.craftDiscount) run.craftDiscount = t.craftDiscount;
   if (!den) return run;
+  const rook = rookFor(den, seed);
+  if (rook) run.rook = rook;
   const p = denPerks(den);
   run.gold = p.gold;
   for (const [k, n] of Object.entries(p.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
@@ -4730,6 +4789,8 @@ function nextEnemies(run) {
   const d = districtOf(run);
   if (atKind(run, 'vault')) return bossOf(run);
   if (atMark(run)) return [d.marks[nextInt(run.rng, d.marks.length)]];
+  // Rook (spec §13.6): the first Job at or after his floor.
+  if (run.rook && !run.rook.met && atKind(run, 'job') && (run.floor ?? 0) >= run.rook.floor) return ['rook'];
   if (run.fightsWon === 0) return [d.first];
   if (run.fightsWon >= PAIRS_FROM_WIN && nextFloat(run.rng) < PAIR_CHANCE) {
     return [...d.pairs[nextInt(run.rng, d.pairs.length)]];
@@ -4761,7 +4822,7 @@ function startRunFight(run, enemyIds) {
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
   return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren', heat: hr, extraPocket: run.extraPocket ?? 0,
-    trait: atMark(run) ? TRAIT_IDS[seed % TRAIT_IDS.length] : null });
+    trait: atMark(run) ? TRAIT_IDS[seed % TRAIT_IDS.length] : null, rookLevel: run.rook?.level ?? 0 });
 }
 
 function finishFight(run, combat) {
@@ -4774,6 +4835,21 @@ function finishFight(run, combat) {
   for (const m of combat.taken ?? []) {
     if (m === 'cave_map') Object.assign(r, revealCave(r));
     else r.materials[m] = (r.materials[m] ?? 0) + 1;
+  }
+  // Rook (spec §13.6): he never knocks you out. Lose, and he takes a card and leaves you at 1 HP.
+  if (combat.enemies.some(e => e.defId === 'rook') && r.rook) {
+    r.rook.met = true;
+    if (combat.phase === 'lost') {
+      const i = nextInt(r.rng, r.deck.length);
+      r.rookTook = r.deck.splice(i, 1)[0];
+      r.rookResult = 'lost';
+      r.loot = [];
+      r.hp = 1;
+      r.screen = 'map';
+      return r;
+    }
+    r.rookResult = 'won';
+    if (r.rook.holds) { r.deck.push(r.rook.holds); r.rookReturned = r.rook.holds; r.rook.holds = null; }
   }
   if (combat.phase === 'lost') {
     r.killedBy = combat.enemies.filter(e => e.hp > 0).map(e => e.name);
@@ -5042,6 +5118,8 @@ const EXTRAS = {
   bone_collector: `<path d="M22 50 C26 55 38 55 42 50" stroke="#e6dcc4" stroke-width="2.4" fill="none" stroke-dasharray="1.5 2"/><circle cx="32" cy="55.5" r="2.6" fill="#e6dcc4"/><path d="M48 44 C46 52 50 58 56 58 C60 56 60 48 55 44 Z" fill="#6b5a45"/>`,
   // A ring of iron keys and a hood band.
   warden: `<path d="M19 30 C24 25 40 25 45 30" stroke="#c9a227" stroke-width="1.6" fill="none"/><circle cx="52" cy="48" r="4.5" fill="none" stroke="#c9a227" stroke-width="1.6"/><path d="M52 52 v6 h2 M50 52 v5 h-2" stroke="#c9a227" stroke-width="1.4" fill="none"/>`,
+  // Rook, the rival (spec §13.6): a black feather in the hood and a crooked grin.
+  rook: `<path d="M44 10 C52 4 58 6 56 14 C52 12 48 14 46 18 Z" fill="#0a0a0a"/><path d="M47 14 L54 8" stroke="#3a3a3a" stroke-width="1"/><path d="M26 44 C30 47 36 47 40 43" stroke="#e6e1d6" stroke-width="1.6" fill="none"/>`,
   // --- Second bosses (spec §13.3) ---
   // A veil over the eyes and a long quill.
   spymaster: `<path d="M18 30 C24 26 40 26 46 30 L46 36 C40 33 24 33 18 36 Z" fill="#c8d4e4" opacity=".45"/><path d="M50 56 L58 30 L60 31 L53 57 Z" fill="#e6e1d6"/><path d="M58 30 C62 24 60 18 56 16 C58 22 56 26 58 30 Z" fill="#9ab8d8"/>`,
@@ -5245,6 +5323,7 @@ function helpOverlay() {
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
       <li><b>Vault</b> The last floor: the boss fight, against the Magistrate or the Spymaster (each run picks one; the Vault says which). Win it to crack the Vault: the run is won. The Docks (the Harbourmaster or the Admiral) and the Undercity (the Lamplighter or the Rat King and his court) have two bosses each too.</li>
+      <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
       <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
@@ -5874,7 +5953,16 @@ let canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ canPlayDaily, date
 let CONTRACTS; __imp("src/data/contracts.js", m => ({ CONTRACTS } = m));
 let contractOffer; __imp("src/core/contracts.js", m => ({ contractOffer } = m));
 let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let featProgress; __imp("src/core/feats.js", m => ({ featProgress } = m));
+/** Rook, the rival (spec §13.6): where things stand. Nothing before you've met him. */
+function rivalHtml(den) {
+  const r = den.rival ?? {};
+  if (r.retired) return '<p class="meta">🪶 Rook has retired. The city is yours.</p>';
+  if (!r.level && !r.holds) return '';
+  return `<p class="meta">🪶 Rook, your rival: beaten ${r.level} of 5 times.${r.holds ? ` He’s holding your ${cardDef(r.holds).name}.` : ''}</p>`;
+}
+
 const payText = pay => Object.entries(pay).map(([m, n]) => `${MATERIALS[m].icon} ${n}`).join(' ');
 
 /** The Feats board (spec §13.4): done ones ticked, counted ones with a bar. A fold-out. */
@@ -5922,8 +6010,9 @@ function homeHtml(home) {
   const heat = home.heatBest ? `<p class="set-done">Heat ${home.heatBest} beaten: a new best for ${THIEVES[home.thief]?.name ?? 'Wren'}.</p>` : '';
   const daily = home.daily?.today ? `<p class="set-done">Daily Heist: ${home.daily.today.won ? 'you cracked the Vault' : `you reached floor ${home.daily.today.floor}`}. Streak ${home.daily.streak} ${home.daily.streak === 1 ? 'day' : 'days'}.</p>` : '';
   const deal = home.contract ? `<p class="${home.contract.kept ? 'set-done' : 'meta'}">Contract <b>${CONTRACTS[home.contract.id].name}</b>: ${home.contract.kept ? `kept. Paid ${Object.entries(CONTRACTS[home.contract.id].pay).map(([m, n]) => `${MATERIALS[m].icon} ${n}`).join(' ')} into the Den.` : 'not kept, so no pay.'}</p>` : '';
+  const rival = home.rival === 'won' ? '<p class="set-done">You beat Rook. He’ll be back, and better.</p>' : home.rival === 'lost' ? '<p class="meta">Rook still has one of your cards. Beat him to get it back.</p>' : '';
   const feats = (home.feats ?? []).map(id => `<p class="set-done">Feat earned: <b>${FEATS[id].name}</b>. ${FEATS[id].text} Paid ${payText(FEATS[id].pay)} into the Den.</p>`).join('');
-  return `${daily}${heat}${deal}${feats}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
+  return `${daily}${heat}${deal}${rival}${feats}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
     <p>${got.length ? got.join(' · ') : 'Nothing this time. Steal materials from enemy stashes to build Den rooms.'}</p>${lost}${sets}</div>`;
 }
 
@@ -6022,6 +6111,7 @@ function denHtml(den, ui = {}) {
     ${contractsHtml(ui)}
     ${featsHtml(den)}
     <p class="meta">${stats}</p>
+    ${rivalHtml(den)}
     <h3 class="sub">Daily Heist</h3>
     ${dailyHtml(den, ui)}
     <h3 class="sub">Barracks <span class="meta">(who plays the next run)</span></h3>
@@ -6094,7 +6184,31 @@ const BOSS_END = {
   lamplighter: ['The lights are yours', 'The Lamplighter’s lantern rolls across the floor and goes out. Every shadow down here now belongs to you.'],
 };
 
+// Rook's lines (spec §13.6), by his level when you met him.
+const ROOK_WON = [
+  'Rook picks himself up and laughs. “Not bad, for a beginner. I’ll be quicker next time.”',
+  '“Again? Fine. I’ve been practising, you know.” He vanishes over a wall.',
+  'Rook spits out a tooth. “You’re getting a name on these streets. So am I.”',
+  '“This city isn’t big enough for both of us.” He means it now.',
+  '“One more,” Rook says. “One more and I’ll leave the city to you.”',
+];
+const ROOK_RETIRED = 'Rook bows, low and slow. “It’s your city. I’m going somewhere with fewer pockets like yours.” He’s gone for good.';
+
+function rookEndHtml(combat, run) {
+  const won = combat.phase === 'won';
+  const level = run.rook?.level ?? 0;
+  const line = won ? (level + 1 >= 5 ? ROOK_RETIRED : ROOK_WON[Math.min(level, ROOK_WON.length - 1)]) : '“Easy pickings.” Rook leaves you in the gutter at 1 HP and walks off with one of your cards. Beat him next time to get it back.';
+  const back = won && run.rook?.holds ? `<p class="set-done">You take back your ${cardDef(run.rook.holds).name}.</p>` : '';
+  return `<div class="overlay"><div class="panel">
+    <h2>${won ? 'Rook is beaten' : 'Rook wins this one'}</h2>
+    <p>${line}</p>${back}
+    <p class="meta">Turns: ${combat.turn}${won ? ` · Stolen: ${combat.stolen.length}` : ''}</p>
+    <button class="btn" data-action="finish">${won ? (combat.stolen.length ? 'Sort the loot' : 'Collect reward') : 'Get up'}</button>
+  </div></div>`;
+}
+
 function fightEndHtml(combat, run) {
+  if (combat.enemies.some(e => e.defId === 'rook')) return rookEndHtml(combat, run);
   const won = combat.phase === 'won';
   const names = combat.enemies.map(e => e.name).join(' and ');
   const boss = combat.enemies.some(e => enemyDef(e.defId).boss);
@@ -7951,7 +8065,11 @@ function describe(events) {
         if (combat.enemies.some((e, k) => k !== ev.enemy && e.hp > 0)) fx.push({ kind: 'banner', text: 'DOWN!', sub: combat.enemies[ev.enemy].name, tone: 'good', ms: 1000 }); sounds.add('down'); out.push(`<span class="good">${combat.enemies[ev.enemy].name} is down.</span>`); break;
       case 'newTurn': fx.push({ kind: 'banner', text: 'Your turn', tone: 'turn', ms: 900 }); out.push('Your turn.'); break;
       case 'won': fx.push({ kind: 'banner', text: 'CLEAN GETAWAY!', sub: 'The job is done', tone: 'good', ms: 1800 }, { kind: 'coins', n: 36 }); break;
-      case 'lost': fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: `${THIEVES[combat.thief ?? 'wren']?.name ?? 'Wren'} goes down`, tone: 'bad', ms: 2000 }); break;
+      case 'lost':
+        // Rook never knocks you out (spec §13.6).
+        if (combat.enemies.some(e => e.defId === 'rook')) fx.push({ kind: 'banner', text: 'ROOK WINS', sub: 'He takes a card and leaves you at 1 HP', tone: 'bad', ms: 1800 });
+        else fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: `${THIEVES[combat.thief ?? 'wren']?.name ?? 'Wren'} goes down`, tone: 'bad', ms: 2000 });
+        break;
     }
   }
   // Numbers fly in the full-screen fx layer, so nothing is clipped by a panel.
