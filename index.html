@@ -432,9 +432,12 @@ button.foe-head {
 .bar-left, .bar-right { display: flex; gap: 6px; align-items: center; }
 .map-tools { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 4px; }
 .map-tools .sound-btn { margin: 0; }
-.hand.row.many { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; row-gap: 18px; }
-.hand.many .card { min-height: 78px; }
-.hand.many .card .tx { font-size: 12px; }
+/* 6 or more cards: still one row (two rows pushed the fight off short phone screens), the
+   cards just get narrower. Past 7 the row scrolls sideways. */
+.hand.row.many { grid-auto-columns: calc((100% - 6px * (min(var(--n), 7) - 1) - 4px) / min(var(--n), 7)); }
+.hand.many .card { min-height: 92px; padding-left: 5px; padding-right: 4px; }
+.hand.many .card .nm { font-size: 13px; }
+.hand.many .card .tx { font-size: 11px; line-height: 1.15; }
 .st { cursor: help; }
 .st .q { font-style: normal; opacity: .6; font-size: 11px; margin-left: 2px; }
 .kw-notes { list-style: none; margin: 0; padding: 0; text-align: left; font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
@@ -825,6 +828,15 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .daily p { margin: 4px 0; }
 .run-tag { color: #f08a5d; }
 
+/* Phones in portrait: the floor, turn and gold line gets its own row above the buttons,
+   instead of a thin column squeezed between them. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .bar { row-gap: 4px; }
+  .bar .piles { grid-column: 1 / -1; grid-row: 1; }
+  .bar .bar-left { grid-column: 1; grid-row: 2; }
+  .bar .bar-right { grid-column: 3; grid-row: 2; }
+}
+
 </style>
 </head>
 <body>
@@ -1124,6 +1136,52 @@ const CARDS = {
     text: 'Deal 4 damage twice.',
     effects: [{ type: 'damage', amount: 4, hits: 2 }],
   },
+  // Bigger cards for later in a run (spec §4.5). `from`: offered only from that floor on.
+  cudgel: {
+    name: 'Cudgel', type: 'strike', cost: 2, rarity: 'common',
+    text: 'Deal 13 damage. Apply Weak 1.',
+    effects: [{ type: 'damage', amount: 13 }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  bolt_the_door: {
+    name: 'Bolt the Door', type: 'guard', cost: 2, rarity: 'common',
+    text: 'Gain 13 Block.',
+    effects: [{ type: 'block', amount: 13 }],
+  },
+  cutpurse_gambit: {
+    name: 'Cutpurse’s Gambit', type: 'trick', cost: 2, rarity: 'uncommon',
+    text: 'Draw 3 cards. Your next steal gets +20%.',
+    effects: [{ type: 'draw', amount: 3 }, { type: 'sleight', amount: 20 }],
+  },
+  rend: {
+    name: 'Rend', type: 'strike', cost: 2, rarity: 'uncommon',
+    text: 'Deal 6 damage twice. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 6, hits: 2 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  ambush: {
+    name: 'Ambush', type: 'strike', cost: 3, rarity: 'uncommon', from: 5,
+    text: 'Deal 24 damage. Apply Exposed 1.',
+    effects: [{ type: 'damage', amount: 24 }, { type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
+  },
+  safehouse_door: {
+    name: 'Safehouse Door', type: 'guard', cost: 3, rarity: 'uncommon', from: 5,
+    text: 'Gain 20 Block. Become Hidden.',
+    effects: [{ type: 'block', amount: 20 }, { type: 'hidden', amount: 1 }],
+  },
+  grand_larceny: {
+    name: 'Grand Larceny', type: 'trick', cost: 3, rarity: 'rare', from: 5,
+    text: 'Steal 2 more times this turn. Your next steal gets +30%.',
+    effects: [{ type: 'steals', amount: 2 }, { type: 'sleight', amount: 30 }],
+  },
+  big_score: {
+    name: 'The Big Score', type: 'strike', cost: 4, rarity: 'rare', from: 5,
+    text: 'Deal 11 damage 3 times. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 11, hits: 3 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  vanishing_act: {
+    name: 'Vanishing Act', type: 'guard', cost: 4, rarity: 'rare', from: 5,
+    text: 'Gain 28 Block. Become Hidden. Draw 2 cards.',
+    effects: [{ type: 'block', amount: 28 }, { type: 'hidden', amount: 1 }, { type: 'draw', amount: 2 }],
+  },
   backstab: {
     name: 'Backstab', type: 'strike', cost: 2, rarity: 'uncommon',
     text: 'Deal 15 damage.',
@@ -1338,6 +1396,15 @@ const sleight = amount => ({ type: 'sleight', amount });
 const hidden = { type: 'hidden', amount: 1 };
 
 const UPGRADES = {
+  cudgel: { text: 'Deal 17 damage. Apply Weak 2.', effects: [dmg(17), { ...st('weak', 2) }] },
+  bolt_the_door: { text: 'Gain 17 Block.', effects: [blk(17)] },
+  cutpurse_gambit: { text: 'Draw 4 cards. Your next steal gets +25%.', effects: [draw(4), sleight(25)] },
+  rend: { text: 'Deal 8 damage twice. Apply Bleed 4.', effects: [dmg(8, 2), st('bleed', 4)] },
+  ambush: { text: 'Deal 32 damage. Apply Exposed 2.', effects: [dmg(32), st('exposed', 2)] },
+  safehouse_door: { text: 'Gain 26 Block. Become Hidden.', effects: [blk(26), hidden] },
+  grand_larceny: { text: 'Steal 2 more times this turn. Your next steal gets +45%.', effects: [{ type: 'steals', amount: 2 }, sleight(45)] },
+  big_score: { text: 'Deal 14 damage 3 times. Apply Exposed 2.', effects: [dmg(14, 3), st('exposed', 2)] },
+  vanishing_act: { text: 'Gain 34 Block. Become Hidden. Draw 2 cards.', effects: [blk(34), hidden, draw(2)] },
   second_wind: { text: 'Gain 2 energy. Draw 1 card.', effects: [{ type: 'energy', amount: 2 }, draw(1)] },
   quick_hands: { text: 'Deal 7 damage. Gain 1 energy.', effects: [dmg(7), { type: 'energy', amount: 1 }] },
   jab: { text: 'Deal 9 damage.', effects: [dmg(9)] },
@@ -2453,7 +2520,7 @@ const TRINKETS_IN_STOCK = 2;
 /** Stock for one visit. Advances run.rng; call on a clone. */
 function stockFence(run) {
   const mult = heatRules(run.heat ?? 0).fenceMult;
-  const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool)
+  const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool, run.floor ?? 0)
     .map(id => ({ id, price: Math.round(CARD_PRICE[cardDef(id).rarity] * mult), sold: false }));
   const pool = trinketPool(run);
   const trinkets = [];
@@ -3064,6 +3131,12 @@ function chooseThief(den, id) {
 function bankRun(den, run) {
   const d = normalizeDen(structuredClone(den));
   const outcome = run.won ? 'won' : run.retired ? 'retired' : 'lost';
+  // Home stock spent at a Workbench during the run (core/craft.js) leaves the Den first.
+  for (const [m, n] of Object.entries(run.homeSpent ?? {})) {
+    if (!d.materials[m]) continue;
+    d.materials[m] = Math.max(0, d.materials[m] - count(n));
+    if (!d.materials[m]) delete d.materials[m];
+  }
   const materials = {}, lost = {};
   for (const m of MATERIAL_IDS) {
     const n = count(run.materials?.[m]);
@@ -3265,6 +3338,8 @@ function newRun(seed, handRule = 'keep5', den = null, thief = null, heat = null)
   run.gold = p.gold;
   for (const [k, n] of Object.entries(p.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
   run.recipes = [...new Set([...run.recipes, ...(den.recipes ?? [])])];
+  // Materials saved at home can be spent at a Workbench; the Den is charged at the run's end.
+  run.homeMats = { ...(den.materials ?? {}) };
   run.collected = [...(den.trophies ?? [])];
   run.unlockedTrinkets = [...(den.trinkets ?? [])];
   run.pool = p.cards;
@@ -3415,7 +3490,7 @@ function finishFight(run, combat) {
     if (seal) { r.treasures = [...(r.treasures ?? []), seal]; r.newTreasure = seal; }
   }
   r.loot = combat.stolen.map(c => ({ id: c.id, stolenFrom: c.stolenFrom }));
-  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool);
+  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool, r.floor ?? 0);
   r.screen = r.loot.length ? 'loot' : 'reward';
   return r;
 }
@@ -3472,9 +3547,13 @@ function upgradeCard(run, index) {
   return r;
 }
 
-/** n different reward-pool cards (plus the Training Yard's extra), weighted by rarity. Advances rng. */
-function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = []) {
-  const pool = [...REWARD_POOL, ...(extra ?? []).filter(id => CARDS[id] && !REWARD_POOL.includes(id))];
+/**
+ * n different reward-pool cards (plus the Training Yard's extra), weighted by rarity. Advances rng.
+ * floor: cards marked `from` (the 3 and 4 energy ones) are only offered from that floor on.
+ */
+function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinity) {
+  const pool = [...REWARD_POOL, ...(extra ?? []).filter(id => CARDS[id] && !REWARD_POOL.includes(id))]
+    .filter(id => !CARDS[id].from || floor >= CARDS[id].from);
   const out = [];
   while (out.length < n && pool.length) {
     const total = pool.reduce((t, id) => t + weight[CARDS[id].rarity], 0);
@@ -3496,10 +3575,13 @@ let RECIPES, MODS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let modFits, parseCardId, withMod, cardDef; __imp("src/data/cards.js", m => ({ modFits, parseCardId, withMod, cardDef } = m));
 let recipeCost; __imp("src/core/den.js", m => ({ recipeCost } = m));
+/** How much of a material the run can spend: what it carries plus what's saved at home. */
+const haveOf = (run, mat) => (run.materials?.[mat] ?? 0) + (run.homeMats?.[mat] ?? 0);
+
 /** The first material the run is short of for this cost, as a reason, or null. */
 function shortOf(run, cost) {
   for (const [mat, n] of Object.entries(cost)) {
-    if ((run.materials?.[mat] ?? 0) < n) return `Needs ${n} ${materialDef(mat).name.toLowerCase()}.`;
+    if (haveOf(run, mat) < n) return `Needs ${n} ${materialDef(mat).name.toLowerCase()}.`;
   }
   return null;
 }
@@ -3551,10 +3633,19 @@ function leaveBench(run) {
   return { ...structuredClone(run), screen: back ? 'hideout' : 'map', bench: null };
 }
 
+/** Pay a cost: carried materials first, then home stock (the Den pays that when the run ends). */
 function spend(run, cost) {
   const r = structuredClone(run);
   r.materials = { ...(r.materials ?? {}) };
-  for (const [mat, n] of Object.entries(cost)) r.materials[mat] -= n;
+  for (const [mat, n] of Object.entries(cost)) {
+    const carried = Math.min(n, r.materials[mat] ?? 0);
+    r.materials[mat] = (r.materials[mat] ?? 0) - carried;
+    const fromHome = n - carried;
+    if (fromHome > 0) {
+      r.homeMats = { ...r.homeMats, [mat]: r.homeMats[mat] - fromHome };
+      r.homeSpent = { ...(r.homeSpent ?? {}), [mat]: (r.homeSpent?.[mat] ?? 0) + fromHome };
+    }
+  }
   return r;
 }
 
@@ -3564,7 +3655,7 @@ function used(r) {
   return r;
 }
 
-__done("src/core/craft.js", { shortOf, craftBlocked, craft, modBlocked, fitMod, hideoutCraft, leaveBench });
+__done("src/core/craft.js", { haveOf, shortOf, craftBlocked, craft, modBlocked, fitMod, hideoutCraft, leaveBench });
 })();
 
 // ---- src/ui/art.js
@@ -4033,13 +4124,13 @@ function combatHtml(s, ui, run) {
         ${p.block ? `<span class="blk">${p.block}</span>` : `<span class="piles">${canSteal}</span>`}
       </div>
     </section>
-    <section class="hand row ${s.hand.length > 5 ? 'many' : ''} ${ui.discarding ? 'discarding' : ''}" aria-label="Your hand, ${s.hand.length} cards">${hand}</section>
+    <section class="hand row ${s.hand.length > 5 ? 'many' : ''} ${ui.discarding ? 'discarding' : ''}" style="--n:${s.hand.length}" aria-label="Your hand, ${s.hand.length} cards">${hand}</section>
     <section class="bar">
       <span class="bar-left">
         <button class="mini" data-action="piles" aria-label="See your cards: ${s.draw.length} to draw, ${s.discard.length} discarded">Cards <small>${s.draw.length}·${s.discard.length}</small></button>
         <button class="mini" data-action="menu" aria-label="Menu: sound, music, help">☰</button>
       </span>
-      <span class="piles">Floor ${run?.floor ?? 1} · Turn ${s.turn} · <span class="purse">${run?.gold ?? 0}g</span>${p.sleight ? ` · next steal +${p.sleight}%` : ''}</span>
+      <span class="piles">Floor ${run?.floor ?? 1} · Turn ${s.turn} · <span class="purse">${run?.gold ?? 0}g</span>${p.sleight ? ` · steal +${p.sleight}%` : ''}</span>
       <span class="bar-right">
         ${ui.canUndo ? '<button class="mini undo" data-action="undo" aria-label="Undo the last card you played">Undo</button>' : ''}
         <button class="btn ghost" data-action="end">${discardNeeded(s) ? `End turn (keep 5)` : 'End turn'}</button>
@@ -4071,7 +4162,7 @@ __done("src/ui/combat-view.js", { hpBar, statusBadges, cardHtml, combatHtml });
 let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let craftBlocked, modBlocked, shortOf; __imp("src/core/craft.js", m => ({ craftBlocked, modBlocked, shortOf } = m));
+let craftBlocked, modBlocked, shortOf, haveOf; __imp("src/core/craft.js", m => ({ craftBlocked, modBlocked, shortOf, haveOf } = m));
 let recipeCost; __imp("src/core/den.js", m => ({ recipeCost } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
@@ -4079,7 +4170,7 @@ let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 /** "1 cloth + 1 powder" as icon chips: the same cost craft() charges (with any Workbench discount). */
 function costHtml(cost, run) {
   return Object.entries(recipeCost(run, cost)).map(([m, n]) => {
-    const have = run.materials?.[m] ?? 0;
+    const have = haveOf(run, m);
     return `<span class="cost-chip ${have >= n ? '' : 'short'}">${MATERIALS[m].icon} ${n} ${MATERIALS[m].name.toLowerCase()}</span>`;
   }).join(' + ');
 }
@@ -4088,7 +4179,8 @@ function costHtml(cost, run) {
 function materialsBar(run) {
   return `<div class="mats" aria-label="Materials">${MATERIAL_IDS.map(m => {
     const n = run.materials?.[m] ?? 0;
-    return `<span class="mat ${n ? '' : 'none'}" title="${MATERIALS[m].name}">${MATERIALS[m].icon}<b>${n}</b><small>${MATERIALS[m].name}</small></span>`;
+    const home = run.homeMats?.[m] ?? 0;
+    return `<span class="mat ${n + home ? '' : 'none'}" title="${MATERIALS[m].name}">${MATERIALS[m].icon}<b>${n + home}</b><small>${MATERIALS[m].name}${home ? `<br>${home} at home` : ''}</small></span>`;
   }).join('')}</div>`;
 }
 
@@ -4132,6 +4224,7 @@ function workbenchHtml(run, sel = {}) {
   return `<section class="screen bench-screen">
     <header class="screen-head"><h2>The workbench</h2><button class="btn ghost" data-action="bench-leave">${once && !run.bench?.used ? 'Back' : 'Leave'}</button></header>
     <p class="lead">${once ? 'Make one thing here instead of resting, then you head out.' : 'A locksmith’s back room, rented by the hour. Make as much as your materials allow.'}</p>
+    ${run.homeMats && Object.values(run.homeMats).some(n => n > 0) ? '<p class="meta">Materials saved in the Den count too: what you carry is used first, then your home stock.</p>' : ''}
     ${materialsBar(run)}
     ${items ? `<p class="meta">In your pack: ${items}</p>` : ''}
     <h3 class="sub">Make</h3>
