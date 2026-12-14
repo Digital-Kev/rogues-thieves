@@ -811,6 +811,20 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .kw-pop b { color: var(--coin); margin-right: 4px; }
 @media (min-width: 700px) and (min-height: 700px) { .kw-pop { font-size: 17px; max-width: 360px; } }
 
+/* Heat picker and Daily Heist (spec §12.8). */
+.heat { background: #00000030; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.heat-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.heat-label { font-size: 22px; color: #f08a5d; }
+.heat .step { min-width: 48px; min-height: 48px; padding: 0; font-size: 26px; line-height: 1; }
+.heat .step:disabled { opacity: .35; }
+.heat-n { font-size: 26px; min-width: 28px; text-align: center; color: #f08a5d; }
+.heat-list { margin: 8px 0 0; padding-left: 22px; font-size: 14px; color: var(--muted); display: grid; gap: 3px; }
+.heat-list b { color: var(--ink); margin-right: 4px; }
+.heat-lock { margin: 6px 0; }
+.daily { background: #00000030; border-radius: 14px; padding: 10px 12px; }
+.daily p { margin: 4px 0; }
+.run-tag { color: #f08a5d; }
+
 </style>
 </head>
 <body>
@@ -1782,7 +1796,7 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren' }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren', heat = null }) {
   const state = {
     thief,
     handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
@@ -1800,6 +1814,8 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     stolen: [],
     taken: [],
     trinkets: [...trinkets],
+    // Heat twists the fight rules read (spec §12.8): extra HP lost when caught, lower odds.
+    heat: { caughtExtra: heat?.caughtExtra ?? 0, stealPenalty: heat?.stealPenalty ?? 0 },
   };
   state.draw = shuffle(state.rng, deck.map(id => makeCard(state, id)));
   const scale = enemyIds.length > 1 ? GROUP_HP_SCALE : 1;
@@ -1809,7 +1825,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     return {
       defId: id, name: def.name, hp, maxHp: hp, block: 0,
       pocket: def.pocket.map(cid => makeCard(state, cid)),
-      intent: 0, alert: 0, fumbled: false, conned: false, down: false, phase: 0, power, flail: def.flail,
+      intent: 0, alert: heat?.startAlert ?? 0, fumbled: false, conned: false, down: false, phase: 0, power, flail: def.flail,
       statuses: emptyStatuses(),
     };
   });
@@ -2071,6 +2087,7 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   const guard = from === 'stash' ? materialDef(card.mat).guard : cardDef(card.id).guard ?? 0;
   parts.push({ label: 'guard', amount: -guard });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
+  if (state.heat?.stealPenalty) parts.push({ label: 'heat', amount: -state.heat.stealPenalty });
   const raw = parts.reduce((t, x) => t + x.amount, 0);
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
 }
@@ -2129,7 +2146,7 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
     trinketEffects(s, 'onSteal', enemyIndex, events);
   } else {
     enemy.alert += 1;
-    const damage = Math.max(0, CAUGHT_DAMAGE - trinketSum(s.trinkets, 'caughtReduce'));
+    const damage = Math.max(0, CAUGHT_DAMAGE + (s.heat?.caughtExtra ?? 0) - trinketSum(s.trinkets, 'caughtReduce'));
     const lost = Math.min(s.player.hp, damage);
     s.player.hp -= lost;
     events.push({ type: 'caught', enemy: enemyIndex, damage: lost });
@@ -2151,6 +2168,129 @@ function trinketEffects(s, hook, enemyIndex, events) {
 }
 
 __done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, pickpocket });
+})();
+
+// ---- src/data/heat.js
+(() => {
+// Heat levels (spec §12.8). Each level adds its twist on top of every level below it.
+// The numbers are read by core/heat.js heatRules(); the text is what the player sees.
+// Ordered gentlest first; tuned with tools/sim.mjs --heat=N (spec §12.8 has the results).
+const HEAT = [
+  null,
+  { name: 'Greedy fence', text: 'The Fence charges 25% more.', fenceMult: 0.25 },
+  { name: 'Lean pickings', text: 'Fights pay 25% less gold.', goldMult: -0.25 },
+  { name: 'Word gets out', text: 'Enemies have 5% more HP and hit 5% harder.', power: 0.05 },
+  { name: 'Rough hands', text: 'Getting caught costs 1 more HP.', caughtExtra: 1 },
+  { name: 'Thin walls', text: 'The Hideout heals 20% of max HP, not 30%.', heal: 0.2 },
+  { name: 'Hired muscle', text: 'Marks (elites) have 15% more HP and hit 15% harder.', markPower: 0.15 },
+  { name: 'Wanted poster', text: 'Start with 5 less max HP.', maxHpLoss: 5 },
+  { name: 'Tight pockets', text: 'Every steal has 5% lower odds.', stealPenalty: 5 },
+  { name: 'The Magistrate’s fury', text: 'The Magistrate has 15% more HP and hits 15% harder.', bossPower: 0.15 },
+  { name: 'Full alert', text: 'Every enemy starts each fight on Alert.', startAlert: 1 },
+];
+
+const HEAT_MAX = HEAT.length - 1;
+
+__done("src/data/heat.js", { HEAT, HEAT_MAX });
+})();
+
+// ---- src/core/heat.js
+(() => {
+// Heat (spec §12.8): optional difficulty levels 1–10 whose twists stack. Pure.
+let HEAT, HEAT_MAX; __imp("src/data/heat.js", m => ({ HEAT, HEAT_MAX } = m));
+/** All the twists up to this level, as numbers the rules read. Level 0 is the normal game. */
+function heatRules(level) {
+  const r = { power: 1, markPower: 1, bossPower: 1, fenceMult: 1, caughtExtra: 0, heal: 0.3, maxHpLoss: 0, goldMult: 1, stealPenalty: 0, startAlert: 0 };
+  const top = Math.max(0, Math.min(HEAT_MAX, Math.floor(level) || 0));
+  for (const h of HEAT.slice(1, top + 1)) {
+    if (h.power) r.power += h.power;
+    if (h.markPower) r.markPower += h.markPower;
+    if (h.bossPower) r.bossPower += h.bossPower;
+    if (h.fenceMult) r.fenceMult += h.fenceMult;
+    if (h.caughtExtra) r.caughtExtra += h.caughtExtra;
+    if (h.heal) r.heal = h.heal;
+    if (h.maxHpLoss) r.maxHpLoss += h.maxHpLoss;
+    if (h.goldMult) r.goldMult += h.goldMult;
+    if (h.stealPenalty) r.stealPenalty += h.stealPenalty;
+    if (h.startAlert) r.startAlert += h.startAlert;
+  }
+  return r;
+}
+
+/** The highest Heat that can be chosen: none before the first win, 5 until the Crown Jewels. */
+const heatOpen = den => (den?.wins ?? 0) >= 1 ? Math.min(HEAT_MAX, den.heatMax ?? 5) : 0;
+
+/** Pick the Heat for the next run. Refused (same Den back) if that level isn't open. */
+function chooseHeat(den, level) {
+  if (!Number.isInteger(level) || level < 0 || level > heatOpen(den)) return den;
+  return { ...structuredClone(den), heat: level };
+}
+
+__done("src/core/heat.js", { heatRules, heatOpen, chooseHeat });
+})();
+
+// ---- src/core/daily.js
+(() => {
+// The Daily Heist (spec §12.8): one seed per calendar day, worked out from the date, so
+// everyone gets the same map and luck without a server. One attempt a day, and a streak.
+// Pure: the caller passes the date. The run itself is made by dailyRun in run.js.
+
+const KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const pad = n => String(n).padStart(2, '0');
+
+/** 'YYYY-MM-DD' for the player's own calendar day. */
+const dateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** The day before a key. */
+function prevKey(key) {
+  const [, y, m, d] = key.match(KEY).map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d - 1));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+/** The day's seed: an FNV-1a hash of the key, so it is the same on every device. */
+function dailySeed(key) {
+  let h = 0x811c9dc5;
+  for (const ch of `rogues-thieves:${key}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h % 2 ** 31;
+}
+
+const canPlayDaily = (daily, key) => daily?.last !== key;
+
+/** Use up today's attempt and move the streak on. Refused (same state) if already played. */
+function startDaily(daily, key) {
+  if (!canPlayDaily(daily, key)) return daily;
+  const d = daily ? structuredClone(daily) : { streak: 0, bestStreak: 0, played: 0, wins: 0, bestFloor: 0 };
+  d.streak = d.last === prevKey(key) ? d.streak + 1 : 1;
+  d.bestStreak = Math.max(d.bestStreak, d.streak);
+  d.played += 1;
+  d.last = key;
+  d.today = { key, floor: 0, won: false, done: false };
+  return d;
+}
+
+/** Record how today's run went. A run from another day changes nothing. */
+function finishDaily(daily, run) {
+  if (!daily?.today || run.daily !== daily.today.key) return daily;
+  const d = structuredClone(daily);
+  d.today = { key: d.today.key, floor: run.floor ?? 0, won: !!run.won, done: true };
+  d.bestFloor = Math.max(d.bestFloor, d.today.floor);
+  if (run.won) d.wins += 1;
+  return d;
+}
+
+const count = n => Number.isInteger(n) && n > 0 ? n : 0;
+
+/** A stored daily record made safe, or undefined if it isn't one. */
+function normalizeDaily(x) {
+  if (!x || typeof x !== 'object' || !KEY.test(x.last ?? '')) return undefined;
+  const d = { streak: count(x.streak), bestStreak: count(x.bestStreak), played: count(x.played), wins: count(x.wins), bestFloor: count(x.bestFloor), last: x.last };
+  const t = x.today;
+  if (t && t.key === x.last) d.today = { key: t.key, floor: count(t.floor), won: t.won === true, done: t.done === true };
+  return d;
+}
+
+__done("src/core/daily.js", { dateKey, prevKey, dailySeed, canPlayDaily, startDaily, finishDaily, normalizeDaily });
 })();
 
 // ---- src/core/map.js
@@ -2301,6 +2441,7 @@ let nextInt; __imp("src/core/rng.js", m => ({ nextInt } = m));
 let fencePrice, gainTrinket, pickRewards; __imp("src/core/run.js", m => ({ fencePrice, gainTrinket, pickRewards } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let TRINKETS, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketPool } = m));
+let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 const CARD_PRICE = { common: 40, uncommon: 65, rare: 100 };
 const TRINKET_PRICE = { common: 100, uncommon: 130, rare: 170 };
 const REMOVE_BASE = 60;
@@ -2311,13 +2452,14 @@ const TRINKETS_IN_STOCK = 2;
 
 /** Stock for one visit. Advances run.rng; call on a clone. */
 function stockFence(run) {
+  const mult = heatRules(run.heat ?? 0).fenceMult;
   const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool)
-    .map(id => ({ id, price: CARD_PRICE[cardDef(id).rarity], sold: false }));
+    .map(id => ({ id, price: Math.round(CARD_PRICE[cardDef(id).rarity] * mult), sold: false }));
   const pool = trinketPool(run);
   const trinkets = [];
   while (trinkets.length < TRINKETS_IN_STOCK && pool.length) {
     const id = pool.splice(nextInt(run.rng, pool.length), 1)[0];
-    trinkets.push({ id, price: TRINKET_PRICE[TRINKETS[id].rarity], sold: false });
+    trinkets.push({ id, price: Math.round(TRINKET_PRICE[TRINKETS[id].rarity] * mult), sold: false });
   }
   return { cards, trinkets, removed: false };
 }
@@ -2817,7 +2959,7 @@ const ROOM_IDS = Object.keys(ROOMS);
 
 /** What completing each treasure set gives (spec §12.5). Applied once, in core/den.js. */
 const SET_REWARDS = {
-  crown_jewels: { heatMax: 10, text: 'Heat levels 6–10 unlocked (coming with the Daily Heist update).' },
+  crown_jewels: { heatMax: 10, text: 'Heat levels 6–10 unlocked.' },
   guild_seals: { freeBuilds: 1, text: 'Your next room build is free.' },
   old_coins: { trinket: 'collectors_coin', text: 'A new Trinket joins the pool: the Collector’s Coin.' },
   saints_relics: { recipe: 'saints_ward', text: 'A secret recipe: Saint’s Ward.' },
@@ -2861,6 +3003,8 @@ let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, 
 let MATERIAL_IDS, materialDef; __imp("src/data/materials.js", m => ({ MATERIAL_IDS, materialDef } = m));
 let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
 let TRINKETS; __imp("src/data/trinkets.js", m => ({ TRINKETS } = m));
+let heatOpen; __imp("src/core/heat.js", m => ({ heatOpen } = m));
+let normalizeDaily, finishDaily; __imp("src/core/daily.js", m => ({ normalizeDaily, finishDaily } = m));
 /** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
 const BASE_HEAT = 5;
 
@@ -2868,7 +3012,7 @@ const emptyDen = () => ({
   materials: {}, trophies: [], recipes: [],
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
-  runs: 0, wins: 0, cavesOpened: 0, thief: 'wren',
+  runs: 0, wins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -2890,6 +3034,13 @@ function normalizeDen(d) {
   den.wins = count(d.wins);
   den.cavesOpened = count(d.cavesOpened);
   den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
+  den.heat = Number.isInteger(d.heat) && d.heat >= 0 && d.heat <= heatOpen(den) ? d.heat : 0;
+  for (const id of Object.keys(THIEVES)) {
+    const b = d.bestHeat?.[id];
+    if (Number.isInteger(b) && b >= 1 && b <= 10) den.bestHeat[id] = b;
+  }
+  const daily = normalizeDaily(d.daily);
+  if (daily) den.daily = daily;
   return den;
 }
 
@@ -2927,6 +3078,10 @@ function bankRun(den, run) {
   d.recipes.push(...recipes);
   d.runs += 1;
   if (outcome === 'won') d.wins += 1;
+  const thief = Object.hasOwn(THIEVES, run.thief ?? '') ? run.thief : 'wren';
+  const heatBest = outcome === 'won' && run.heat > (d.bestHeat[thief] ?? 0) && !run.daily ? run.heat : 0;
+  if (heatBest) d.bestHeat[thief] = heatBest;
+  if (run.daily) d.daily = finishDaily(d.daily, run);
   const caves = new Set((run.path ?? []).map(id => run.map?.nodes.find(n => n.id === id)?.cave).filter(c => c != null));
   d.cavesOpened += caves.size;
   const sets = [];
@@ -2942,7 +3097,7 @@ function bankRun(den, run) {
     if (prize.trinket && !d.trinkets.includes(prize.trinket)) d.trinkets.push(prize.trinket);
     if (prize.recipe && !d.recipes.includes(prize.recipe)) d.recipes.push(prize.recipe);
   }
-  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets } };
+  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null } };
 }
 
 /** End the run at a Hideout and go home with everything. */
@@ -3052,6 +3207,8 @@ let startRumor; __imp("src/core/rumor.js", m => ({ startRumor } = m));
 let startFind, revealCave, pickTreasure; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure } = m));
 let denPerks; __imp("src/core/den.js", m => ({ denPerks } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
+let heatRules, heatOpen; __imp("src/core/heat.js", m => ({ heatRules, heatOpen } = m));
+let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
@@ -3079,7 +3236,7 @@ const CAVE_WEIGHT = { common: 2, uncommon: 3, rare: 2 };
  * an empty Den gives the same run as none. thief: who plays (default: the Den's choice, else
  * Wren); their deck, items and craft discount apply with or without a Den.
  */
-function newRun(seed, handRule = 'keep5', den = null, thief = null) {
+function newRun(seed, handRule = 'keep5', den = null, thief = null, heat = null) {
   const who = Object.hasOwn(THIEVES, thief ?? '') ? thief : Object.hasOwn(THIEVES, den?.thief ?? '') ? den.thief : 'wren';
   const t = THIEVES[who];
   const rng = createRng(seed);
@@ -3097,6 +3254,10 @@ function newRun(seed, handRule = 'keep5', den = null, thief = null) {
     materials: {}, items: {}, recipes: [...STARTING_RECIPES], bench: null,
     treasures: [], foundRecipes: [], find: null, lastReveal: null, newTreasure: null,
   };
+  // Heat (spec §12.8): the Den's choice unless given, never above what the Den has opened.
+  run.heat = Math.max(0, Math.min(heat ?? den?.heat ?? 0, heat != null && !den ? heat : heatOpen(den)));
+  run.maxHp -= heatRules(run.heat).maxHpLoss;
+  run.hp = run.maxHp;
   for (const [k, n] of Object.entries(t.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
   if (t.craftDiscount) run.craftDiscount = t.craftDiscount;
   if (!den) return run;
@@ -3111,6 +3272,11 @@ function newRun(seed, handRule = 'keep5', den = null, thief = null) {
   run.mapChanceMult = p.mapChance;
   if (p.revealFirst && run.map.caves?.length) Object.assign(run, revealCave(run, 0), { lastReveal: null });
   return run;
+}
+
+/** Today's Daily Heist (spec §12.8): the date's seed, Wren, Heat 0 and no Den boosts. */
+function dailyRun(key, handRule = 'keep5') {
+  return { ...newRun(dailySeed(key), handRule, null, 'wren', 0), daily: key };
 }
 
 const NODE_SCREEN = { job: 'fight', mark: 'fight', vault: 'fight', cave: 'fight', hideout: 'hideout', fence: 'fence', rumor: 'rumor', workbench: 'workbench', crack: 'crack' };
@@ -3140,7 +3306,7 @@ function leaveHideout(run) {
 function rest(run) {
   if (run.screen !== 'hideout' || run.hideout?.done?.length) return run;
   const r = structuredClone(run);
-  r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * HIDEOUT_HEAL));
+  r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * (r.heat ? heatRules(r.heat).heal : HIDEOUT_HEAL)));
   r.screen = 'map';
   return r;
 }
@@ -3199,11 +3365,13 @@ const caveMapChance = run => CAVE_MAP_CHANCE * (run.mapChanceMult ?? 1);
 function startRunFight(run, enemyIds) {
   run.pendingFight = null;
   const seed = nextInt(run.rng, 2 ** 31);
-  const power = atKind(run, 'vault') ? 1 : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1);
+  const hr = heatRules(run.heat ?? 0);
+  const vault = atKind(run, 'vault');
+  const power = (vault ? hr.bossPower : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1)) * hr.power * (atMark(run) ? hr.markPower : 1);
   const caveFight = atKind(run, 'cave');
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
-  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren' });
+  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren', heat: hr });
 }
 
 function finishFight(run, combat) {
@@ -3230,7 +3398,7 @@ function finishFight(run, combat) {
     return r;
   }
   const [lo, hi] = atMark(r) ? GOLD_PER_MARK : GOLD_PER_JOB;
-  r.gold += lo + nextInt(r.rng, hi - lo + 1) + trinketSum(r.trinkets, 'jobGold');
+  r.gold += Math.round((lo + nextInt(r.rng, hi - lo + 1) + trinketSum(r.trinkets, 'jobGold')) * heatRules(r.heat ?? 0).goldMult);
   r.hp = Math.min(r.maxHp, r.hp + trinketSum(r.trinkets, 'healAfterFight'));
   r.newTrinket = null;
   if (atMark(r)) {
@@ -3317,7 +3485,7 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = []) {
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -3612,6 +3780,7 @@ function helpOverlay() {
       <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
       <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh, but what you bring home to the <b>Thieves’ Den</b> stays.</li>
       <li>New here? Tips pop up the first time each thing happens. Turn them back on any time with <b>Show tips again</b> in the ☰ menu or the Den.</li>
+      <li><b>Daily Heist</b> (in the Den): the same city for everyone each day, one try, as Wren with no Den boosts. Play on back-to-back days to build a streak. <b>Heat</b> opens after your first win: each level adds a twist that makes runs harder, and each thief remembers the highest Heat they’ve beaten.</li>
       <li>Play like an app, even offline: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, use the browser menu and <b>Install app</b> or <b>Add to Home screen</b>.</li>
       <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
     <h3 class="sub">Stops on the map</h3><ul class="help-list">
@@ -4095,6 +4264,9 @@ let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
 let buildBlocked, nextLevel; __imp("src/core/den.js", m => ({ buildBlocked, nextLevel } = m));
 let costHtml, materialsBar; __imp("src/ui/bench-view.js", m => ({ costHtml, materialsBar } = m));
+let HEAT; __imp("src/data/heat.js", m => ({ HEAT } = m));
+let heatOpen; __imp("src/core/heat.js", m => ({ heatOpen } = m));
+let canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ canPlayDaily, dateKey } = m));
 /** Pasted text goes back into the page, so escape it. */
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -4110,7 +4282,9 @@ function homeHtml(home) {
   ].filter(Boolean);
   const lost = Object.keys(home.lost).length ? `<p class="meta">Dropped while fleeing: ${matList(home.lost)}. (Knocked out, you keep half your materials.)</p>` : '';
   const sets = home.sets.map(s => `<p class="set-done">Set complete: <b>${TREASURE_SETS[s].name}</b>. ${SET_REWARDS[s].text}</p>`).join('');
-  return `<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
+  const heat = home.heatBest ? `<p class="set-done">Heat ${home.heatBest} beaten: a new best for ${THIEVES[home.thief]?.name ?? 'Wren'}.</p>` : '';
+  const daily = home.daily?.today ? `<p class="set-done">Daily Heist: ${home.daily.today.won ? 'you cracked the Vault' : `you reached floor ${home.daily.today.floor}`}. Streak ${home.daily.streak} ${home.daily.streak === 1 ? 'day' : 'days'}.</p>` : '';
+  return `${daily}${heat}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
     <p>${got.length ? got.join(' · ') : 'Nothing this time. Steal materials from enemy stashes to build Den rooms.'}</p>${lost}${sets}</div>`;
 }
 
@@ -4161,15 +4335,54 @@ function barracks(den) {
   }).join('');
 }
 
-/** ui: { backup: 'show'|'load'|'confirm', code, error } */
+/** The Heat picker (spec §12.8): locked until the first win, 6–10 need the Crown Jewels. */
+function heatHtml(den) {
+  const open = heatOpen(den);
+  if (!open) return `<p class="meta heat-lock">🔒 <b>Heat</b> (harder runs, one twist per level) opens after your first win.</p>`;
+  const h = den.heat ?? 0;
+  const who = THIEVES[den.thief]?.name ?? 'Wren';
+  const best = den.bestHeat?.[den.thief];
+  const twists = h ? `<ol class="heat-list">${HEAT.slice(1, h + 1).map(t => `<li><b>${t.name}</b> ${t.text}</li>`).join('')}</ol>` : '<p class="meta">Heat 0: the city as usual. Raise it for a harder run; each level adds a twist.</p>';
+  return `<div class="heat">
+    <div class="heat-row">
+      <span class="heat-label display">Heat</span>
+      <button class="btn ghost step" data-action="heat-down" aria-label="Lower Heat" ${h ? '' : 'disabled'}>−</button>
+      <b class="heat-n" aria-live="polite">${h}</b>
+      <button class="btn ghost step" data-action="heat-up" aria-label="Raise Heat" ${h < open ? '' : 'disabled'}>+</button>
+      <span class="meta">${best ? `${who}’s best: Heat ${best}` : `${who} hasn’t beaten any Heat yet`}</span>
+    </div>
+    ${twists}
+    ${open < 10 ? '<p class="meta">Heat 6–10 open when you complete the Crown Jewels set.</p>' : ''}
+  </div>`;
+}
+
+/** The Daily Heist panel: today's state and the streak. */
+function dailyHtml(den, ui) {
+  const key = dateKey(new Date());
+  const d = den.daily;
+  const streak = d?.streak && (d.last === key || canPlayDaily(d, key)) ? `Streak: ${d.streak} ${d.streak === 1 ? 'day' : 'days'}${d.bestStreak > d.streak ? ` (best ${d.bestStreak})` : ''}.` : '';
+  const live = d && !canPlayDaily(d, key);
+  const today = live
+    ? `<p><b>Today:</b> ${d.today?.done ? (d.today.won ? 'you cracked the Vault!' : `you reached floor ${d.today.floor}.`) : (ui.dailyLive ? 'under way. Continue it from the title screen.' : 'your try is used.')} A new city tomorrow.</p>`
+    : '<div class="screen-foot"><button class="btn" data-action="daily-start">Start today’s heist</button></div>';
+  return `<div class="daily">
+    <p class="meta">The same city for everyone today. One try a day, as Wren, with no Den boosts and no Heat. ${streak}${d?.played ? ` Played ${d.played}, cracked ${d.wins}, best floor ${d.bestFloor}.` : ''}</p>
+    ${today}
+  </div>`;
+}
+
+/** ui: { backup: 'show'|'load'|'confirm', code, error, dailyLive: today's daily run is saved } */
 function denHtml(den, ui = {}) {
   const stats = `Runs ${den.runs} · Wins ${den.wins} · Caves ${den.cavesOpened}`;
   const learned = den.recipes.length ? `<p class="meta">Recipes learned for good: ${den.recipes.map(id => RECIPES[id].name).join(', ')}.</p>` : '';
   return `<section class="screen den-screen">
     <header class="screen-head"><h2>The Thieves’ Den</h2><button class="btn ghost" data-action="den-title">Title</button></header>
     <p class="lead">${den.runs ? 'Home again. Build rooms with what you brought back, then head out.' : 'Your home between runs. Steal materials from enemy stashes, bring them home, and build rooms that help every run after.'}</p>
-    <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run as ${THIEVES[den.thief]?.name ?? 'Wren'}</button></div>
+    <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run as ${THIEVES[den.thief]?.name ?? 'Wren'}${den.heat ? ` · Heat ${den.heat}` : ''}</button></div>
+    ${heatHtml(den)}
     <p class="meta">${stats}</p>
+    <h3 class="sub">Daily Heist</h3>
+    ${dailyHtml(den, ui)}
     <h3 class="sub">Barracks <span class="meta">(who plays the next run)</span></h3>
     <ul class="thieves">${barracks(den)}</ul>
     <h3 class="sub">Materials at home</h3>
@@ -4218,7 +4431,8 @@ let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, 
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let fencePrice, canUpgrade, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, HIDEOUT_HEAL } = m));
+let fencePrice, canUpgrade; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade } = m));
+let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let nodeById, FLOORS; __imp("src/core/map.js", m => ({ nodeById, FLOORS } = m));
 let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost, canSell, MIN_DECK } = m));
@@ -4307,7 +4521,7 @@ function overHtml(run) {
 
 /** Hideout: rest, upgrade cards (sel = deck index being considered), or the secret upgrade. */
 function hideoutHtml(run, sel) {
-  const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * HIDEOUT_HEAL));
+  const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * heatRules(run.heat ?? 0).heal));
   const h = run.hideout ?? { upgradesLeft: 1, done: [] };
   const started = h.done?.length > 0;
   const cards = run.deck.map((id, i) => ({ id, i })).filter(({ i }) => canUpgrade(run, i));
@@ -4763,7 +4977,7 @@ const PAD = 34;        // px above the top floor and below the bottom one
 const NODE_INFO = {
   job: ['Job', 'A fight against one or two marks.'],
   mark: ['Mark', 'An elite target with rarer cards. Always drops a Trinket.'],
-  hideout: ['Hideout', 'Rest to heal 30% of your HP, upgrade a card, or craft one thing.'],
+  hideout: ['Hideout', 'Rest to heal some HP (30%, less at Heat 5+), upgrade a card, or craft one thing.'],
   workbench: ['Workbench', 'Craft items and cards from materials, and fit mods to cards.'],
   crack: ['Crack', 'A cracked wall. Light a Torch here to open a hidden cave.'],
   cave: ['Cave', 'A fight in the dark. Enemies carry more materials; rewards are rarer.'],
@@ -4803,7 +5017,7 @@ function mapHtml(run) {
   return `<section class="screen map-screen">
     <header class="screen-head">
       <h2>The city</h2>
-      <span class="map-stats">${run.floor ? `Floor ${run.floor} / ${FLOORS}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
+      <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${run.floor ? `Floor ${run.floor} / ${FLOORS}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
     </header>
     <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.</p>
     <div class="map-keys">
@@ -5621,7 +5835,9 @@ __done("src/ui/fx.js", { runFx, coinRain });
 // (selection, last log line); re-renders after every action.
 let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES, con; __imp("src/core/combat.js", m => ({ playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES, con } = m));
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
-let newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
+let chooseHeat; __imp("src/core/heat.js", m => ({ chooseHeat } = m));
+let startDaily, canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ startDaily, canPlayDaily, dateKey } = m));
+let newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
 let cardDef, upgradeId; __imp("src/data/cards.js", m => ({ cardDef, upgradeId } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
@@ -5723,6 +5939,7 @@ function showTitle() {
     <div class="screen-foot" style="justify-content:center">
       ${saved ? `<button class="btn" data-action="continue">Continue run${saved.run.floor ? ` (floor ${saved.run.floor})` : ''}</button>` : ''}
       <button class="btn ${saved ? 'ghost' : ''}" data-action="den">${saved ? 'The Den (new run)' : 'The Den: start a run'}</button>
+      ${canPlayDaily(loadDen(normalizeDen).daily, dateKey(new Date())) ? `<button class="btn ghost" data-action="den">Daily Heist ready</button>` : ''}
     </div>
     <div class="hand-style">
       <button class="btn ghost" data-action="hand-style" aria-label="Hand style: ${HAND_NAMES[handRule]}. Tap to change.">Hand: ${HAND_NAMES[handRule]}</button>
@@ -5750,7 +5967,7 @@ function showDen() {
   ui = {};
   setMood('map');
   lastScreen = lastGold = lastCaves = null;
-  app.innerHTML = denHtml(loadDen(normalizeDen), denUi);
+  app.innerHTML = denHtml(loadDen(normalizeDen), { ...denUi, dailyLive: loadGame()?.run?.daily === dateKey(new Date()) });
   if (denUi.toast) { app.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${denUi.toast}</div>`); denUi.toast = null; }
   scheduleTip('den');
 }
@@ -5762,6 +5979,19 @@ function startRun() {
   for (const id of new URLSearchParams(location.search).get('trinkets')?.split(',') ?? []) {
     if (TRINKETS[id]) run = gainTrinket(run, id);
   }
+  combat = null;
+  ui = {};
+  render();
+}
+
+/** Today's Daily Heist: uses up today's try, then plays Wren at Heat 0 with no Den boosts. */
+function startDailyRun() {
+  const key = dateKey(new Date());
+  const den = loadDen(normalizeDen);
+  if (!canPlayDaily(den.daily, key)) { denUi.toast = 'You’ve had today’s heist. A new city tomorrow.'; return showDen(); }
+  saveDen({ ...den, daily: startDaily(den.daily, key) });
+  denUi = {};
+  run = { ...dailyRun(key, handRule), startedAt: Date.now() };
   combat = null;
   ui = {};
   render();
@@ -6033,6 +6263,13 @@ app.addEventListener('click', ev => {
     case 'den': denUi = {}; return showDen();
     case 'den-title': denUi = {}; return showTitle();
     case 'den-start': return startRun();
+    case 'heat-up': case 'heat-down': {
+      const den = loadDen(normalizeDen);
+      const next = chooseHeat(den, (den.heat ?? 0) + (action === 'heat-up' ? 1 : -1));
+      if (next !== den) { saveDen(next); play('tap'); }
+      return showDen();
+    }
+    case 'daily-start': return startDailyRun();
     case 'den-thief': {
       const den = loadDen(normalizeDen);
       const next = chooseThief(den, el.dataset.id);
