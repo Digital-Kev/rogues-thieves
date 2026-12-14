@@ -896,6 +896,8 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .contract .pay { opacity: 1; }
 .contract.on { border-color: var(--gold, #e0b252); background: #e0b25222; }
 .run-tag.broken { opacity: .6; }
+.trait-tag { display: block; font-size: .8em; color: #f3c98b; margin-top: 2px; }
+.trait-tag b { text-transform: uppercase; letter-spacing: .04em; }
 
 </style>
 </head>
@@ -1111,11 +1113,33 @@ function trinketSum(ids = [], field) {
 __done("src/data/trinkets.js", { TRINKETS, trinketPool, trinketDef, trinketSum });
 })();
 
+// ---- src/data/traits.js
+(() => {
+// Mark traits (spec §13.3): one per Mark fight, picked from the fight's seed. Read by the engine:
+//   armoured  10 Block at the start of the fight and of each of its turns
+//   alert     −10% to steals against it (shown in the odds)
+//   greedy    one more pocket card and one sure stash material
+//   vicious   +2 damage on every hit
+const TRAITS = {
+  armoured: { name: 'Armoured', text: 'Starts the fight and each of its turns with 10 Block.' },
+  alert: { name: 'Alert', text: 'Watches its pockets: −10% to steal from it.' },
+  greedy: { name: 'Greedy', text: 'Carries one more pocket card and one more material.' },
+  vicious: { name: 'Vicious', text: '+2 damage on every hit.' },
+};
+const TRAIT_IDS = Object.keys(TRAITS);
+const ARMOURED_BLOCK = 10;
+const ALERT_TRAIT = 10;
+const VICIOUS_BONUS = 2;
+
+__done("src/data/traits.js", { TRAITS, TRAIT_IDS, ARMOURED_BLOCK, ALERT_TRAIT, VICIOUS_BONUS });
+})();
+
 // ---- src/core/effects.js
 (() => {
 // Runs a card's effect list. Mutates the (cloned) combat state and pushes UI events.
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
+let VICIOUS_BONUS; __imp("src/data/traits.js", m => ({ VICIOUS_BONUS } = m));
 const EXPOSED_MULT = 1.5;
 const WEAK_MULT = 0.75;
 const HIDDEN_MULT = 0.5;
@@ -1140,7 +1164,7 @@ function runEffects(state, user, effects, { target = 0, scale = 1, events }) {
       case 'damage': {
         for (let h = 0; h < (fx.hits ?? 1); h++) {
           if (!foe || foe.hp <= 0) break;
-          let dmg = amount;
+          let dmg = amount + (self.trait === 'vicious' ? VICIOUS_BONUS : 0);   // Mark trait (spec §13.3)
           if (self.statuses.weak > 0) dmg *= WEAK_MULT;
           if (foe.statuses.exposed > 0) dmg *= EXPOSED_MULT;
           if (foe === state.player && state.player.hidden) {
@@ -2509,6 +2533,7 @@ let runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MUL
 let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
+let TRAITS, ARMOURED_BLOCK; __imp("src/data/traits.js", m => ({ TRAITS, ARMOURED_BLOCK } = m));
 const PLAYER_MAX_HP = 60;
 const ENERGY_PER_TURN = 3;
 const HAND_SIZE = 5;
@@ -2547,7 +2572,7 @@ function makeCard(state, id, extra = {}) {
  * @param {{seed:number, deck:string[], enemyIds:string[], hp?:number, maxHp?:number, trinkets?:string[], power?:number}} opts
  * power scales enemy HP and every amount enemies play (deeper floors are harder).
  */
-function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren', heat = null, extraPocket = 0 }) {
+function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_MAX_HP, trinkets = [], power = 1, handRule = 'classic', caveFight = false, mapChance = 0, thief = 'wren', heat = null, extraPocket = 0, trait = null }) {
   const state = {
     thief,
     handRule: HAND_RULES.includes(handRule) ? handRule : 'classic',
@@ -2581,6 +2606,13 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
       statuses: emptyStatuses(),
     };
   });
+  // A Mark's trait (spec §13.3) sits on the first enemy.
+  const mark = state.enemies[0];
+  if (TRAITS[trait] && mark) {
+    mark.trait = trait;
+    if (trait === 'armoured') mark.block = ARMOURED_BLOCK;
+    if (trait === 'greedy' && enemyDef(mark.defId).pocket.length) mark.pocket.push(makeCard(state, enemyDef(mark.defId).pocket[0]));
+  }
   // Stashes roll from their own RNG, so adding them left every fight's draws and steals as they were.
   const stashRng = createRng((seed ^ 0x5bd1e995) >>> 0);
   state.enemies.forEach((e, i) => {
@@ -2590,6 +2622,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     for (const chance of [...(st?.chance ?? []), ...(caveFight && st ? [1] : [])]) {
       if (nextFloat(stashRng) < chance) e.stash.push({ uid: `m${state.nextUid++}`, mat: st.from[nextInt(stashRng, st.from.length)] });
     }
+    if (e.trait === 'greedy' && st) e.stash.push({ uid: `m${state.nextUid++}`, mat: st.from[nextInt(stashRng, st.from.length)] });
   });
   if (mapChance && state.enemies[0] && nextFloat(stashRng) < mapChance) state.enemies[0].stash.push({ uid: `m${state.nextUid++}`, mat: 'cave_map' });
   drawCards(state, HAND_SIZE);
@@ -2709,7 +2742,7 @@ function endTurn(state, toss = []) {
 
   s.enemies.forEach((enemy, i) => {
     if (enemy.hp <= 0 || s.phase !== 'player') return;
-    enemy.block = 0;
+    enemy.block = enemy.trait === 'armoured' ? ARMOURED_BLOCK : 0;
     const def = intentCard(enemy);
     if (enemy.fumbled) {
       // Its move was stolen: it loses this turn, and the next card waits for the next one.
@@ -2818,6 +2851,7 @@ let addToHand; __imp("src/core/deck.js", m => ({ addToHand } = m));
 let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, makeCard, checkEnd } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
+let ALERT_TRAIT; __imp("src/data/traits.js", m => ({ ALERT_TRAIT } = m));
 let runEffects; __imp("src/core/effects.js", m => ({ runEffects } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 const BASE_CHANCE = 60;
@@ -2850,6 +2884,7 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   const guard = from === 'stash' ? materialDef(card.mat).guard : cardDef(card.id).guard ?? 0;
   parts.push({ label: 'guard', amount: -guard });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
+  if (enemy.trait === 'alert') parts.push({ label: 'Alert', amount: -ALERT_TRAIT });
   if (state.heat?.stealPenalty) parts.push({ label: 'heat', amount: -state.heat.stealPenalty });
   const raw = parts.reduce((t, x) => t + x.amount, 0);
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
@@ -4263,6 +4298,7 @@ let denPerks; __imp("src/core/den.js", m => ({ denPerks } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let heatRules, heatOpen; __imp("src/core/heat.js", m => ({ heatRules, heatOpen } = m));
 let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
+let TRAIT_IDS; __imp("src/data/traits.js", m => ({ TRAIT_IDS } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
@@ -4467,7 +4503,8 @@ function startRunFight(run, enemyIds) {
   const caveFight = inCave(run);
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
-  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren', heat: hr, extraPocket: run.extraPocket ?? 0 });
+  return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren', heat: hr, extraPocket: run.extraPocket ?? 0,
+    trait: atMark(run) ? TRAIT_IDS[seed % TRAIT_IDS.length] : null });
 }
 
 function finishFight(run, combat) {
@@ -5008,6 +5045,7 @@ let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
+let TRAITS; __imp("src/data/traits.js", m => ({ TRAITS } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
 
@@ -5081,6 +5119,7 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
         <div class="intent ${e.fumbled ? 'fumble' : ''} ${e.conned ? 'conned' : ''}">${e.fumbled ? '<span>Fumbled: <b>loses its turn</b></span>' : `<span>${e.conned ? 'Conned: ' : 'Next: '}${intent.name}</span>${dmg ? `<span class="dmg">· <b>${dmg} dmg</b></span>` : ''}`}</div>
         ${e.block ? `<span class="blk">${e.block}</span>` : ''}
         ${def.phases ? `<div class="phase-tag">Phase ${e.phase + 1} of ${def.phases.length + 1}${def.phases[e.phase] ? ` · at ${def.phases[e.phase].atHp} HP the pocket refills` : ''}</div>` : ''}
+        ${TRAITS[e.trait] ? `<span class="trait-tag"><b>${TRAITS[e.trait].name}</b> ${TRAITS[e.trait].text}</span>` : ''}
         ${e.alert ? `<span class="alert-tag">Alert ×${e.alert} (−${ALERT_PENALTY * e.alert}% steal)</span>` : ''}
         ${statusBadges(e)}
       </div>
