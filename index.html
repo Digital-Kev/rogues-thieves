@@ -878,6 +878,15 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   .oil, .cave-foot, .cave-legend { justify-content: flex-start; }
 }
 
+/* The Undercity (spec §3.1b): spots beyond your lamp show as "?" */
+.node.dark { background: #121212; color: #9a8f7a; box-shadow: none; border: 2px dashed #4a443c; }
+/* Short, wide screens: the three ways on sit side by side so all fit without scrolling. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .onward .choice { width: min(100%, 760px); grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .onward .lead { margin: 4px 0; }
+  .onward .rumor-choice { border-radius: 16px; align-content: start; }
+}
+
 </style>
 </head>
 <body>
@@ -1293,6 +1302,127 @@ const CARDS = {
     text: 'Deal 8 damage twice. Apply Bleed 3.',
     effects: [{ type: 'damage', amount: 8, hits: 2 },{ type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
   },
+  // --- The Undercity (spec §3.1b): loot from the underground district's pockets ---
+  gnaw: {
+    name: 'Gnaw', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 5 damage. Apply Bleed 2.',
+    effects: [{ type: 'damage', amount: 5 }, { type: 'status', status: 'bleed', amount: 2, target: 'foe' }],
+  },
+  scurry: {
+    name: 'Scurry', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Gain 6 Block. Draw 1 card.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'draw', amount: 1 }],
+  },
+  plague_bite: {
+    name: 'Plague Bite', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 3 damage. Apply Bleed 4.',
+    effects: [{ type: 'damage', amount: 3 }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
+  },
+  sewer_hook: {
+    name: 'Sewer Hook', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 8 damage. Apply Weak 1.',
+    effects: [{ type: 'damage', amount: 8 }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  waders: {
+    name: 'Waders', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Gain 9 Block.',
+    effects: [{ type: 'block', amount: 9 }],
+  },
+  lucky_find: {
+    name: 'Lucky Find', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 6 Block. Draw 2 cards.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'draw', amount: 2 }],
+  },
+  grave_shovel: {
+    name: 'Grave Shovel', type: 'loot', cost: 2, rarity: 'common', guard: 15,
+    text: 'Deal 15 damage.',
+    effects: [{ type: 'damage', amount: 15 }],
+  },
+  burial_shroud: {
+    name: 'Burial Shroud', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 6 Block. Become Hidden.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'hidden', amount: 1 }],
+  },
+  cold_hands: {
+    name: 'Cold Hands', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 6 Block. Your next steal gets +20%.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'sleight', amount: 20 }],
+  },
+  pick_strike: {
+    name: 'Pick Strike', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 10 damage.',
+    effects: [{ type: 'damage', amount: 10 }],
+  },
+  shoring: {
+    name: 'Shoring', type: 'loot', cost: 2, rarity: 'common', guard: 15,
+    text: 'Gain 15 Block.',
+    effects: [{ type: 'block', amount: 15 }],
+  },
+  blasting_powder: {
+    name: 'Blasting Powder', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
+    text: 'Deal 8 damage twice. Apply Exposed 1.',
+    effects: [{ type: 'damage', amount: 8, hits: 2 }, { type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
+  },
+  bone_saw: {
+    name: 'Bone Saw', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 7 damage. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 7 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  ossuary_wall: {
+    name: 'Ossuary Wall', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
+    text: 'Gain 16 Block.',
+    effects: [{ type: 'block', amount: 16 }],
+  },
+  rattle_of_bones: {
+    name: 'Rattle of Bones', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 6 damage 3 times. Apply Weak 2.',
+    effects: [{ type: 'damage', amount: 6, hits: 3 }, { type: 'status', status: 'weak', amount: 2, target: 'foe' }],
+  },
+  wardens_keys: {
+    name: 'Warden’s Keys', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 7 Block. Draw 1 card. Your next steal gets +15%.',
+    effects: [{ type: 'block', amount: 7 }, { type: 'draw', amount: 1 }, { type: 'sleight', amount: 15 }],
+  },
+  iron_gate: {
+    name: 'Iron Gate', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 11 Block.',
+    effects: [{ type: 'block', amount: 11 }],
+  },
+  last_rites: {
+    name: 'Last Rites', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 20 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 20 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  lamp_hook: {
+    name: 'Lamp Hook', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 12 damage.',
+    effects: [{ type: 'damage', amount: 12 }],
+  },
+  wick_trimmer: {
+    name: 'Wick Trimmer', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 6 damage. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 6 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  lantern_glare: {
+    name: 'Lantern Glare', type: 'loot', cost: 1, rarity: 'rare', guard: 35,
+    text: 'Apply Weak 2. Apply Exposed 2.',
+    effects: [{ type: 'status', status: 'weak', amount: 2, target: 'foe' }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  snuff_the_lights: {
+    name: 'Snuff the Lights', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Gain 18 Block. Become Hidden.',
+    effects: [{ type: 'block', amount: 18 }, { type: 'hidden', amount: 1 }],
+  },
+  oil_flask: {
+    name: 'Oil Flask', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 10 damage twice. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 10, hits: 2 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  last_light: {
+    name: 'Last Light', type: 'loot', cost: 3, rarity: 'rare', guard: 35,
+    text: 'Deal 28 damage.',
+    effects: [{ type: 'damage', amount: 28 }],
+  },
   // Bigger cards for later in a run (spec §4.5). `from`: offered only from that floor on.
   cudgel: {
     name: 'Cudgel', type: 'strike', cost: 2, rarity: 'common',
@@ -1576,6 +1706,30 @@ const UPGRADES = {
   harbour_toll: { text: 'Deal 9 damage. Apply Exposed 3.', effects: [{ type: 'damage', amount: 9 },{ type: 'status', status: 'exposed', amount: 3, target: 'foe' }] },
   anchor_drop: { text: 'Deal 34 damage.', effects: [{ type: 'damage', amount: 34 }] },
   harbour_seal: { text: 'Deal 10 damage twice. Apply Bleed 4.', effects: [{ type: 'damage', amount: 10, hits: 2 },{ type: 'status', status: 'bleed', amount: 4, target: 'foe' }] },
+  gnaw: { text: 'Deal 7 damage. Apply Bleed 3.', effects: [dmg(7), st('bleed', 3)] },
+  scurry: { text: 'Gain 9 Block. Draw 1 card.', effects: [blk(9), draw(1)] },
+  plague_bite: { text: 'Deal 5 damage. Apply Bleed 6.', effects: [dmg(5), st('bleed', 6)] },
+  sewer_hook: { text: 'Deal 11 damage. Apply Weak 1.', effects: [dmg(11), st('weak', 1)] },
+  waders: { text: 'Gain 12 Block.', effects: [blk(12)] },
+  lucky_find: { text: 'Gain 8 Block. Draw 3 cards.', effects: [blk(8), draw(3)] },
+  grave_shovel: { text: 'Deal 20 damage.', effects: [dmg(20)] },
+  burial_shroud: { text: 'Gain 9 Block. Become Hidden.', effects: [blk(9), hidden] },
+  cold_hands: { text: 'Gain 8 Block. Your next steal gets +30%.', effects: [blk(8), sleight(30)] },
+  pick_strike: { text: 'Deal 13 damage.', effects: [dmg(13)] },
+  shoring: { text: 'Gain 20 Block.', effects: [blk(20)] },
+  blasting_powder: { text: 'Deal 10 damage twice. Apply Exposed 2.', effects: [dmg(10, 2), st('exposed', 2)] },
+  bone_saw: { text: 'Deal 9 damage. Apply Bleed 4.', effects: [dmg(9), st('bleed', 4)] },
+  ossuary_wall: { text: 'Gain 21 Block.', effects: [blk(21)] },
+  rattle_of_bones: { text: 'Deal 8 damage 3 times. Apply Weak 2.', effects: [dmg(8, 3), st('weak', 2)] },
+  wardens_keys: { text: 'Gain 9 Block. Draw 2 cards. Your next steal gets +20%.', effects: [blk(9), draw(2), sleight(20)] },
+  iron_gate: { text: 'Gain 15 Block.', effects: [blk(15)] },
+  last_rites: { text: 'Deal 26 damage. Apply Exposed 2.', effects: [dmg(26), st('exposed', 2)] },
+  lamp_hook: { text: 'Deal 16 damage.', effects: [dmg(16)] },
+  wick_trimmer: { text: 'Deal 8 damage. Apply Bleed 4.', effects: [dmg(8), st('bleed', 4)] },
+  lantern_glare: { text: 'Apply Weak 3. Apply Exposed 3.', effects: [st('weak', 3), st('exposed', 3)] },
+  snuff_the_lights: { text: 'Gain 24 Block. Become Hidden.', effects: [blk(24), hidden] },
+  oil_flask: { text: 'Deal 12 damage twice. Apply Bleed 4.', effects: [dmg(12, 2), st('bleed', 4)] },
+  last_light: { text: 'Deal 36 damage.', effects: [dmg(36)] },
   cudgel: { text: 'Deal 17 damage. Apply Weak 2.', effects: [dmg(17), { ...st('weak', 2) }] },
   bolt_the_door: { text: 'Gain 17 Block.', effects: [blk(17)] },
   cutpurse_gambit: { text: 'Draw 4 cards. Your next steal gets +25%.', effects: [draw(4), sleight(25)] },
@@ -1802,19 +1956,22 @@ __done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isUpgraded, upgradeI
 
 // ---- src/data/districts.js
 (() => {
-// Districts as data (spec §3.1, §3.1a). A run starts in the city; after its boss, `next`
-// names the district a player may push on to.
+// Districts as data (spec §3.1, §3.1a, §3.1b). A run starts in the city; after its boss, `next`
+// lists the districts a player may push on to (one per run).
 
 const DISTRICTS = {
   city: {
     id: 'city', name: 'The Old City', floors: 15, hideoutFloor: 14, caves: true,
+    // Where each cave can start, how many tunnel stops it runs, and whether a cracked wall marks it.
+    caveSpots: [{ from: 3, to: 5, lengths: [2, 3], crack: true }, { from: 7, to: 9, lengths: [3, 4], crack: false }],
+    lastCaveExit: 13,
     marksFrom: 5, hideoutsFrom: 4, benchesFrom: 3,
     power: 1, bossPower: 1, depthBase: 0,
     first: 'cutpurse', boss: 'magistrate', bossTreasure: 'crown_jewels',
     regular: ['cutpurse', 'watchman', 'hound', 'card_sharp', 'apprentice'],
     marks: ['captain', 'enforcer'],
     pairs: [['hound', 'cutpurse'], ['hound', 'apprentice'], ['cutpurse', 'card_sharp'], ['watchman', 'hound'], ['apprentice', 'card_sharp']],
-    next: 'docks',
+    next: ['docks', 'undercity'],
   },
   docks: {
     id: 'docks', name: 'The Docks', floors: 10, hideoutFloor: 9, caves: false,
@@ -1824,7 +1981,20 @@ const DISTRICTS = {
     regular: ['smuggler', 'dockhand', 'customs', 'gulls'],
     marks: ['bosun', 'quartermaster'],
     pairs: [['gulls', 'smuggler'], ['gulls', 'customs'], ['smuggler', 'dockhand'], ['customs', 'dockhand']],
-    next: null,
+    next: [],
+  },
+  // The underground district (spec §3.1b): a dark map and two caves that are open from the start.
+  undercity: {
+    id: 'undercity', name: 'The Undercity', floors: 10, hideoutFloor: 9, caves: true,
+    caveSpots: [{ from: 2, to: 2, lengths: [2], crack: false }, { from: 5, to: 5, lengths: [2], crack: false }],
+    lastCaveExit: 8, caveReveal: true, sight: 3,
+    marksFrom: 3, hideoutsFrom: 3, benchesFrom: 2,
+    power: 1.2, bossPower: 0.9, depthBase: 15,
+    first: 'tosher', boss: 'lamplighter', bossTreasure: 'saints_relics',
+    regular: ['rats', 'tosher', 'grave_robber', 'sapper'],
+    marks: ['bone_collector', 'warden'],
+    pairs: [['rats', 'tosher'], ['rats', 'grave_robber'], ['tosher', 'sapper'], ['grave_robber', 'sapper']],
+    next: [],
   },
 };
 
@@ -1948,6 +2118,54 @@ const ENEMIES = {
       text: 'The Harbourmaster rings the tide bell. The whole quay turns on you.',
     }],
     blurb: 'Every ship pays him. Tonight, so does he.',
+  },
+  // --- The Undercity (spec §3.1b), the underground district ---
+  rats: {
+    name: 'Sewer Rats', hp: 30, flail: 3, colors: ['#5a4d44', '#221d19'],
+    stash: { from: ['hide'], chance: [0.7] },
+    pocket: ['gnaw', 'scurry', 'plague_bite'],
+    blurb: 'A hundred small thieves who never share.',
+  },
+  tosher: {
+    name: 'Tosher', hp: 44, flail: 5, colors: ['#4d5a3a', '#1c2214'],
+    stash: { from: ['iron', 'cloth'], chance: [0.7] },
+    pocket: ['sewer_hook', 'waders', 'lucky_find'],
+    blurb: 'Sifts the sewers for dropped coins. Yours look dropped.',
+  },
+  grave_robber: {
+    name: 'Grave Robber', hp: 46, flail: 5, colors: ['#3d3a4d', '#17161e'],
+    stash: { from: ['cloth', 'gem'], chance: [0.6] },
+    pocket: ['grave_shovel', 'burial_shroud', 'cold_hands'],
+    blurb: 'The dead never complain. You might.',
+  },
+  sapper: {
+    name: 'Tunnel Sapper', hp: 48, flail: 6, colors: ['#6a4f2c', '#291e10'],
+    stash: { from: ['powder', 'iron'], chance: [0.7] },
+    pocket: ['pick_strike', 'shoring', 'blasting_powder'],
+    blurb: 'Digs under banks for a living. Tonight he dug into you.',
+  },
+  bone_collector: {
+    name: 'Bone Collector', hp: 70, flail: 7, elite: true, colors: ['#4a3b33', '#e6dcc4'],
+    stash: { from: ['hide', 'iron', 'gem'], chance: [1, 0.5] },
+    pocket: ['bone_saw', 'ossuary_wall', 'rattle_of_bones', 'bone_saw'],
+    blurb: 'Stacks the catacombs neatly. There is a space your size.',
+  },
+  warden: {
+    name: 'Catacomb Warden', hp: 68, flail: 6, elite: true, colors: ['#2f3d45', '#c9a227'],
+    stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
+    pocket: ['wardens_keys', 'iron_gate', 'last_rites', 'iron_gate'],
+    blurb: 'Holds every key to the dead. Lost one once. Never again.',
+  },
+  lamplighter: {
+    name: 'The Lamplighter', hp: 140, flail: 9, boss: true, colors: ['#3a2a1a', '#f3c04a'],
+    stash: { from: ['gem', 'powder'], chance: [1, 1, 0.5] },
+    pocket: ['lamp_hook', 'wick_trimmer', 'lantern_glare', 'lamp_hook'],
+    phases: [{
+      atHp: 70, block: 12,
+      pocket: ['snuff_the_lights', 'oil_flask', 'last_light', 'lamp_hook'],
+      text: 'The Lamplighter snuffs the lights. Only his lantern burns now.',
+    }],
+    blurb: 'Every lamp below the city is his. So is every shadow.',
   },
 };
 
@@ -2660,34 +2878,29 @@ function generateMap(rng, district = DISTRICTS.city) {
   }
   for (let f = 0; f < top - 1; f++) link(rng, floors[f], floors[f + 1]);
   let after = 0;
-  const caves = (district.caves ? CAVES : []).map((spec, i) => {
-    const c = addCave(rng, floors, spec, i, after);
+  const caves = (district.caves ? district.caveSpots : []).map((spec, i) => {
+    const c = addCave(rng, floors, spec, i, after, district.lastCaveExit);
+    if (district.caveReveal) c.cave.revealed = true;
     after = c.exitFloor;
     return c;
   });
   return { floors: top, nodes: [...floors.flat(), ...caves.flatMap(c => c.added)], caves: caves.map(c => c.cave) };
 }
 
-/** Where each cave's entrance can be, how long it runs, and whether a cracked wall marks it. */
-const CAVES = [
-  { from: 3, to: 5, lengths: [2, 3], crack: true },
-  { from: 7, to: 9, lengths: [3, 4], crack: false },
-];
 /** What the stops inside a cave are, by length. */
 const CAVE_LAYOUTS = {
   2: [['cave', 'cache'], ['vein', 'chest']],
   3: [['cave', 'vein', 'chest'], ['vein', 'cave', 'cache']],
   4: [['vein', 'cave', 'cache', 'chest'], ['cave', 'vein', 'cave', 'chest']],
 };
-const LAST_CAVE_EXIT = 13;
 const CAVE_KINDS = ['cave', 'vein', 'cache', 'chest'];
 
 /** A hidden side path from the rightmost node of a floor, rejoining the rightmost node further up. */
-function addCave(rng, floors, spec, index, after) {
+function addCave(rng, floors, spec, index, after, lastExit) {
   const from = Math.max(spec.from, after);
   const floor = from + nextInt(rng, Math.max(1, spec.to - from + 1));
-  // Caves rejoin by floor 13, so the Hideouts on floor 14 stay the last stop before the Vault.
-  const length = Math.min(spec.lengths[nextInt(rng, spec.lengths.length)], LAST_CAVE_EXIT - floor - 1);
+  // Caves rejoin by `lastExit` (the floor below the Hideouts), so the Hideouts stay the last stop before the Vault.
+  const length = Math.min(spec.lengths[nextInt(rng, spec.lengths.length)], lastExit - floor - 1);
   const layouts = CAVE_LAYOUTS[length];
   const kinds = layouts[nextInt(rng, layouts.length)];
   const entrance = floors[floor - 1].at(-1);
@@ -3016,6 +3229,8 @@ function resolveFind(run, action) {
 // Rooms are numbered row by row from the back (row 0) to the entrance row.
 
 /** Grid size and starting oil for each cave (the cracked-wall cave, then the deep one). */
+/** The city (and old saves, with no district) keep their layouts; other districts mix in their name. */
+const districtSalt = (d = 'city') => d === 'city' ? 0 : [...d].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const CAVE_SIZES = [{ cols: 3, rows: 3, oil: 5 }, { cols: 3, rows: 4, oil: 6 }];
 /** What fills the rooms besides the entrance; the treasure room goes in the back row. */
 const ROOM_KINDS = [
@@ -3030,8 +3245,8 @@ const POOL_HEAL = 0.1;
 const backTo = run => run.cave ? 'cave' : 'map';
 
 /** The room kinds of cave i in this run, seeded by the run's seed (a reload can't re-roll them). */
-function caveLayout(seed, i) {
-  const rng = createRng((seed * 7919 + 104729 * (i + 1)) >>> 0);
+function caveLayout(seed, i, district = 'city') {
+  const rng = createRng((seed * 7919 + 104729 * (i + 1) + districtSalt(district)) >>> 0);
   const { cols, rows } = CAVE_SIZES[i] ?? CAVE_SIZES[0];
   const k = ROOM_KINDS[i] ?? ROOM_KINDS[0];
   const treasure = k.treasure[nextInt(rng, k.treasure.length)];
@@ -3055,7 +3270,7 @@ function caveNeighbours(cave, n) {
 function enterCave(run, i) {
   const r = structuredClone(run);
   const size = CAVE_SIZES[i] ?? CAVE_SIZES[0];
-  const kinds = caveLayout(r.seed ?? 0, i);
+  const kinds = caveLayout(r.seed ?? 0, i, r.district);
   const pos = kinds.indexOf('entry');
   r.cave = {
     index: i, cols: size.cols, rows: size.rows, pos, oil: size.oil, lit: false, note: null,
@@ -3824,20 +4039,27 @@ const districtOf = run => DISTRICTS[run.district] ?? DISTRICTS.city;
 /** Floors counted across districts: Docks floor 4 is 19. Used for records and reward gates. */
 const depthOf = run => (run.floor ?? 0) + districtOf(run).depthBase;
 
-/** Can this run push on from its boss to another district? Not the Daily Heist. */
-const canPushOn = run => !run.daily && !!districtOf(run).next;
+/** The districts this run may push on to from its boss (spec §3.1a–b). Not the Daily Heist. */
+const waysOn = run => run.daily ? [] : (districtOf(run).next ?? []).map(id => DISTRICTS[id]).filter(Boolean);
+const canPushOn = run => waysOn(run).length > 0;
 
-/** At the crossroads after a boss: push on to the next district (new map, a 30% heal). */
-function pushOn(run) {
-  if (run.screen !== 'onward' || !canPushOn(run)) return run;
+/** At the crossroads after a boss: push on to a district (default the first way on); new map, a heal. */
+function pushOn(run, id = waysOn(run)[0]?.id) {
+  if (run.screen !== 'onward' || !waysOn(run).some(d => d.id === id)) return run;
   const r = structuredClone(run);
-  const d = DISTRICTS[districtOf(r).next];
+  const d = DISTRICTS[id];
   r.cavesBefore = (r.cavesBefore ?? 0) + new Set(r.path.map(id => nodeById(r.map, id)?.cave).filter(c => c != null)).size;
   r.district = d.id;
   r.map = generateMap(r.rng, d);
   Object.assign(r, { at: null, floor: 0, path: [], screen: 'map' });
   r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * PUSH_ON_HEAL));
   return r;
+}
+
+/** Can the map show what this spot is? A dark district (spec §3.1b) shows `sight` floors ahead, and its boss. */
+function inSight(run, node) {
+  const d = districtOf(run);
+  return !d.sight || node.kind === 'vault' || node.floor <= (run.floor ?? 0) + d.sight;
 }
 
 /** At the crossroads: end the run here, a win. */
@@ -4001,7 +4223,7 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinit
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, pushOn, goHome, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, waysOn, pushOn, inSight, goHome, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -4141,6 +4363,21 @@ const EXTRAS = {
   // A captain's cap with an anchor badge, and a bell.
   harbourmaster: `<path d="M16 26 C18 14 46 14 48 26 Z" fill="#f2ede0"/><path d="M14 26 L50 26 L46 30 L18 30 Z" fill="#14253b"/><path d="M32 17 v7 M29 21 h6 M28.5 22.5 C29 25 35 25 35.5 22.5" stroke="#e7b94a" stroke-width="1.4" fill="none"/>
     <path d="M50 46 C50 40 58 40 58 46 L59 52 L49 52 Z" fill="#c9a227"/><circle cx="54" cy="53.5" r="1.6" fill="#c9a227"/>`,
+  // --- The Undercity ---
+  // Three sets of beady eyes and a pink tail.
+  rats: `<circle cx="16" cy="50" r="1.4" fill="#e04a4a"/><circle cx="19" cy="50" r="1.4" fill="#e04a4a"/><circle cx="45" cy="52" r="1.4" fill="#e04a4a"/><circle cx="48" cy="52" r="1.4" fill="#e04a4a"/><path d="M50 56 C56 54 58 48 54 44" stroke="#d98a8a" stroke-width="1.6" fill="none"/>`,
+  // A flat cap and a long sieve pole.
+  tosher: `<path d="M18 27 C20 18 44 18 46 27 Z" fill="#3a4229"/><path d="M14 27 L46 27 L44 29.5 L16 29.5 Z" fill="#232a18"/><path d="M52 18 L52 58" stroke="#8a6a42" stroke-width="2"/><ellipse cx="52" cy="17" rx="4" ry="2" fill="none" stroke="#cfd8d8" stroke-width="1.3"/>`,
+  // A shovel over the shoulder and a lantern-pale face cloth.
+  grave_robber: `<path d="M8 22 L20 50" stroke="#7a5a3a" stroke-width="2.2"/><path d="M4 15 L12 13 L11 23 L6 24 Z" fill="#9aa3a8"/><path d="M21 40 C26 45 38 45 43 40 L43 44 C38 48 26 48 21 44 Z" fill="#cfc8b8"/>`,
+  // A miner's helmet with a candle, and a pickaxe.
+  sapper: `<path d="M17 27 C18 15 46 15 47 27 Z" fill="#8a6a2a"/><rect x="29.5" y="11" width="5" height="6" fill="#efe6cf"/><path d="M32 6 C34 8 34 10 32 11 C30 10 30 8 32 6 Z" fill="#f3c04a"/><path d="M48 42 C52 38 58 38 60 41" stroke="#9aa3a8" stroke-width="2.4" fill="none"/><path d="M54 39 L50 56" stroke="#7a5a3a" stroke-width="2"/>`,
+  // A necklace of small bones and a sack.
+  bone_collector: `<path d="M22 50 C26 55 38 55 42 50" stroke="#e6dcc4" stroke-width="2.4" fill="none" stroke-dasharray="1.5 2"/><circle cx="32" cy="55.5" r="2.6" fill="#e6dcc4"/><path d="M48 44 C46 52 50 58 56 58 C60 56 60 48 55 44 Z" fill="#6b5a45"/>`,
+  // A ring of iron keys and a hood band.
+  warden: `<path d="M19 30 C24 25 40 25 45 30" stroke="#c9a227" stroke-width="1.6" fill="none"/><circle cx="52" cy="48" r="4.5" fill="none" stroke="#c9a227" stroke-width="1.6"/><path d="M52 52 v6 h2 M50 52 v5 h-2" stroke="#c9a227" stroke-width="1.4" fill="none"/>`,
+  // A tall hat and a lit lantern on a pole.
+  lamplighter: `<rect x="22" y="6" width="20" height="16" rx="1.5" fill="#1a1410"/><rect x="16" y="20" width="32" height="4" rx="2" fill="#120e0b"/><rect x="22" y="17" width="20" height="2.5" fill="#f3c04a"/><path d="M54 14 L54 60" stroke="#3a2a1a" stroke-width="2"/><path d="M50 16 h8 v10 h-8 Z" fill="#2a2016"/><rect x="51.3" y="17.5" width="5.4" height="7" fill="#f3c04a"/><circle cx="54" cy="21" r="6" fill="#f3c04a" opacity=".25"/>`,
 };
 
 /** Wren (default colours) or an enemy, by its id in data/enemies.js. */
@@ -4335,7 +4572,8 @@ function helpOverlay() {
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
       <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault: the run is won.</li>
-      <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li></ul>
+      <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
+      <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
       <li><b>Sort the loot:</b> for each card you stole, <b>Keep in deck</b> to use it in later fights, or sell it to the fence for gold right away.</li>
       <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
@@ -5045,8 +5283,8 @@ let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, 
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let fencePrice, canUpgrade, districtOf, depthOf; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, districtOf, depthOf } = m));
-let DISTRICTS, PUSH_ON_HEAL; __imp("src/data/districts.js", m => ({ DISTRICTS, PUSH_ON_HEAL } = m));
+let fencePrice, canUpgrade, districtOf, depthOf, waysOn; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, districtOf, depthOf, waysOn } = m));
+let PUSH_ON_HEAL; __imp("src/data/districts.js", m => ({ PUSH_ON_HEAL } = m));
 let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
@@ -5055,14 +5293,21 @@ let canChoose, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ canC
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
+/** What beating each boss looks like. */
+const BOSS_END = {
+  magistrate: ['The vault is open', 'The Magistrate drops his keys. Everything inside is yours.'],
+  harbourmaster: ['The harbour is yours', 'The Harbourmaster goes off the end of the pier. Every ship in port just changed hands.'],
+  lamplighter: ['The lights are yours', 'The Lamplighter’s lantern rolls across the floor and goes out. Every shadow down here now belongs to you.'],
+};
+
 function fightEndHtml(combat, run) {
   const won = combat.phase === 'won';
   const names = combat.enemies.map(e => e.name).join(' and ');
   const boss = combat.enemies.some(e => enemyDef(e.defId).boss);
-  const docks = combat.enemies.some(e => e.defId === 'harbourmaster');
+  const [title, line] = BOSS_END[combat.enemies.find(e => enemyDef(e.defId).boss)?.defId] ?? BOSS_END.magistrate;
   return `<div class="overlay"><div class="panel">
-    <h2>${won ? (docks ? 'The harbour is yours' : boss ? 'The vault is open' : 'Clean getaway') : 'Caught for good'}</h2>
-    <p>${won ? (docks ? 'The Harbourmaster goes off the end of the pier. Every ship in port just changed hands.' : boss ? 'The Magistrate drops his keys. Everything inside is yours.' : `The ${names} drops in the gutter.`) : `${THIEVES[run.thief ?? 'wren']?.name ?? 'Wren'} slumps against the wall. The run is over.`}</p>
+    <h2>${won ? (boss ? title : 'Clean getaway') : 'Caught for good'}</h2>
+    <p>${won ? (boss ? line : `The ${names} drops in the gutter.`) : `${THIEVES[run.thief ?? 'wren']?.name ?? 'Wren'} slumps against the wall. The run is over.`}</p>
     <p class="meta">Turns: ${combat.turn} · HP left: ${combat.player.hp} / ${run.maxHp}${won ? ` · Stolen: ${combat.stolen.length}` : ''}</p>
     <button class="btn" data-action="finish">${won && !boss ? (combat.stolen.length ? 'Sort the loot' : 'Collect reward') : 'See how it went'}</button>
   </div></div>`;
@@ -5109,17 +5354,26 @@ function rewardHtml(run, sel) {
   </section>`;
 }
 
-/** After the Magistrate (spec §3.1a): head home with the win, or push on to the Docks. */
+/** How each way on is offered at the crossroads (spec §3.1a–b). */
+const WAY_ON = {
+  docks: (heal) => ['Push on to the Docks', `A boat ride: heal ${heal} HP. 10 floors of smugglers, and the Harbourmaster at the end.`],
+  undercity: (heal) => ['Climb down to the Undercity', `Rest in the dark: heal ${heal} HP. 10 unlit floors, two open caves, and the Lamplighter at the end.`],
+};
+
+/** After the Magistrate: head home with the win, or push on to the Docks or the Undercity. */
 function onwardHtml(run) {
-  const next = DISTRICTS[districtOf(run).next];
   const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * PUSH_ON_HEAL));
+  const ways = waysOn(run).map(d => {
+    const [label, what] = WAY_ON[d.id]?.(heal) ?? [`Push on to ${d.name}`, `Heal ${heal} HP.`];
+    return `<button class="btn rumor-choice" data-action="push-on" data-id="${d.id}">${label}<span>${what}</span></button>`;
+  }).join('');
   return `<section class="screen center onward">
     <h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
     <p class="lead">The Magistrate is down and the win is yours, whatever happens next.</p>
-    <p>A boat leaves for <b>${next.name}</b> tonight. ${next.floors} more floors, tougher marks, and the Harbourmaster at the end.</p>
+    <p>Go home now, or push on for a Grand Heist. Caught after this, you keep the win but only half your materials.</p>
     <div class="choice">
       <button class="btn ghost rumor-choice" data-action="go-home">Head home<span>End the run with everything you carry.</span></button>
-      <button class="btn rumor-choice" data-action="push-on">Push on to ${next.name.replace(/^The /, 'the ')}<span>Heal ${heal} HP on the boat. Caught there, you keep the win but only half your materials.</span></button>
+      ${ways}
     </div>
     <p class="meta">HP ${run.hp} / ${run.maxHp} · ${run.gold}g · Deck ${run.deck.length}</p>
   </section>`;
@@ -5130,11 +5384,11 @@ function overHtml(run) {
   const where = run.floor ? `${d.id === 'city' ? '' : d.name.replace(/^The /, 'the ') + ' '}floor ${run.floor} of ${d.floors}` : 'the first street';
   const head = run.grand
     ? `<h2 class="display" style="font-size:40px;margin:0">Grand Heist</h2>
-       <p class="lead">The Magistrate and the Harbourmaster, in one night. The city will talk about this for years.</p>
+       <p class="lead">The Magistrate and ${districtOf(run).id === 'undercity' ? 'the Lamplighter' : 'the Harbourmaster'}, in one night. The city will talk about this for years.</p>
        ${run.haul ? vaultHtml(run) : ''}`
     : run.caught
-    ? `<h2 class="display" style="font-size:40px;margin:0">Caught on the docks</h2>
-       <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}. The Magistrate’s vault still counts as a win; half your materials stay on the quay.</p>
+    ? `<h2 class="display" style="font-size:40px;margin:0">${districtOf(run).id === 'undercity' ? 'Lost in the dark' : 'Caught on the docks'}</h2>
+       <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}. The Magistrate’s vault still counts as a win; half your materials stay ${districtOf(run).id === 'undercity' ? 'in the tunnels' : 'on the quay'}.</p>
        ${run.haul ? vaultHtml(run) : ''}`
     : run.won
     ? `<h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
@@ -5607,6 +5861,7 @@ __done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicBut
 // The city map: floors from 1 (bottom) to 15 (the Vault, top). Pure HTML builder.
 let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 let FLOORS, reachableNodes, nodeById, isHidden; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById, isHidden } = m));
+let inSight; __imp("src/core/run.js", m => ({ inSight } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
 let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
@@ -5631,7 +5886,12 @@ const NODE_INFO = {
   vault: ['Vault', 'The Magistrate’s vault. The end of the run.'],
 };
 
-const DOCKS_VAULT = ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'];
+/** The top of each later district (spec §3.1a–b). */
+const BOSS_VAULT = {
+  docks: ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'],
+  undercity: ['Vault', 'The Lamplighter’s lamp room. Beat him for a Grand Heist.'],
+};
+const DARK = ['?', 'Too dark to see yet. You see 3 floors ahead.'];
 const TUNNEL = ['Tunnel', 'Inside the cave. When you follow the draught out, you come up at its far end.'];
 
 /** A cave lane stop: its first stop is the way in (spec §12.4a), the rest is tunnel. Old saves
@@ -5664,9 +5924,10 @@ function mapHtml(run) {
     return `<line x1="${xPct(n)}" y1="${yPx(n)}" x2="${xPct(t)}" y2="${yPx(t)}" class="${lit ? 'lit' : ''} ${n.cave != null || t.cave != null ? 'cave-line' : ''}"/>`;
   })).join('');
   const nodes = shown.map(n => {
-    const [label, what] = n.kind === 'vault' && district.id === 'docks' ? DOCKS_VAULT : n.cave != null ? caveInfo(run, n) : NODE_INFO[n.kind];
+    const dark = !inSight(run, n);
+    const [label, what] = dark ? DARK : n.kind === 'vault' && BOSS_VAULT[district.id] ? BOSS_VAULT[district.id] : n.cave != null ? caveInfo(run, n) : NODE_INFO[n.kind];
     const state = n.id === run.at ? 'here' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : '';
-    return `<button class="node k-${n.kind} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
+    return `<button class="node ${dark ? 'dark' : `k-${n.kind}`} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
       data-action="node" data-id="${n.id}" ${reach.has(n.id) ? '' : 'disabled'}
       aria-label="Floor ${n.floor}: ${label}. ${what}${state === 'open' ? ' You can go here.' : ''}">${label}</button>`;
   }).join('');
@@ -5676,7 +5937,7 @@ function mapHtml(run) {
       <h2>${district.id === 'city' ? 'The city' : district.name}</h2>
       <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${run.floor ? `Floor ${run.floor} / ${top}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
     </header>
-    <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.</p>
+    <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.${district.sight ? ` It’s dark: you see ${district.sight} floors ahead.` : ''}</p>
     <div class="map-keys">
       <div class="map-tools">
         <button class="mini" data-action="piles">Cards (${run.deck.length})</button>
@@ -5837,6 +6098,9 @@ const TIPS = [
   { id: 'workbench', when: c => c.screen === 'workbench', focus: null,
     title: 'A Workbench',
     text: 'Craft items, new cards and card mods from the materials you’ve stolen.' },
+  { id: 'undercity', when: c => c.screen === 'map' && c.district === 'undercity', focus: '.node.dark',
+    title: 'The Undercity',
+    text: 'It’s dark down here: you can only see what a spot is 3 floors ahead, so “?” spots are a gamble. Both caves are already open, and the Lamplighter waits at the top.' },
   { id: 'cave', when: c => c.screen === 'find' || c.screen === 'crack' || c.screen === 'cave', focus: null,
     title: 'A hidden cave',
     text: 'Explore room by room: each dark room costs 1 lamp oil, and you can follow the draught out any time. A Torch opens cracked walls (or adds oil inside), a Lockpick opens chests.' },
@@ -5867,6 +6131,7 @@ function tipContext(run, combat, where = null) {
   return {
     screen: run.screen,
     thief: run.thief ?? 'wren',
+    district: run.district ?? 'city',
     fight: live ? {
       stash: combat.enemies.some(e => e.hp > 0 && e.stash?.length),
       alerted: combat.enemies.some(e => e.hp > 0 && e.alert > 0),
@@ -6701,7 +6966,8 @@ function render() {
     }
     clearSave();
   } else saveGame(run, run.screen === 'fight' ? combat : null);
-  const caves = (run.map?.caves ?? []).filter(c => c.revealed).length;
+  // Caves a district opens from the start (the Undercity) are not news.
+  const caves = run.map && !districtOf(run).caveReveal ? run.map.caves.filter(c => c.revealed).length : 0;
   if (lastCaves != null && caves > lastCaves) {
     ui.fx = [...(ui.fx ?? []), { kind: 'banner', text: 'HIDDEN CAVE!', sub: 'A new path on your map', tone: 'good', ms: 1800 }];
     ui.toast ??= 'A hidden cave appears on your map.';
@@ -6972,7 +7238,7 @@ app.addEventListener('click', ev => {
       return showDen();
     }
     case 'retire': run = retire(run); return render();
-    case 'push-on': run = pushOn(run); return render();
+    case 'push-on': run = pushOn(run, el.dataset.id); return render();
     case 'go-home': run = goHome(run); return render();
     case 'crack': return crackVault(el);
     case 'continue': return continueRun();
