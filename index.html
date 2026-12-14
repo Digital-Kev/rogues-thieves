@@ -969,10 +969,143 @@ function addToHand(state, card) {
 __done("src/core/deck.js", { HAND_LIMIT, drawCards, addToHand });
 })();
 
+// ---- src/data/trinkets.js
+(() => {
+// Trinkets: passive items kept for the whole run (spec §4.6). Plain data; the engine reads
+// these fields:
+//   stealBonus       +% to every steal (shown in the odds breakdown)
+//   firstStealBonus  +% to the first steal attempt of each fight
+//   caughtReduce     less damage when a steal fails
+//   combatStart      effects run for Wren when a fight starts
+//   onSteal          effects run for Wren after a successful steal (foe = that enemy)
+//   onCaught         effects run for Wren after a failed steal (foe = that enemy)
+//   maxHp            more max HP (and the same amount healed) when picked up
+//   jobGold          more gold after every won fight
+//   sellBonus        share added to Fence sell prices (0.5 = +50%)
+//   healAfterFight   HP healed after every won fight
+//   hideoutUpgrades  extra card upgrades per Hideout visit
+//   upgradeHeal      share of max HP healed with each Hideout upgrade
+//   bleedBonus       +Bleed on every Bleed you apply to an enemy (spec §13.1)
+//   hiddenBlock      Block gained each time you become Hidden
+//   hiddenSteal      +% to steals while Hidden (shown in the odds)
+//   stolenPlayBlock  Block gained each time you play a stolen card
+//   (the Pawn Ticket is read by id in cardCost: a stolen card costs 1 less the first time)
+
+const TRINKETS = {
+  velvet_gloves: {
+    name: 'Velvet Gloves', rarity: 'common', text: 'Every steal gets +8%.',
+    stealBonus: 8,
+  },
+  lucky_penny: {
+    name: 'Lucky Penny', rarity: 'common', text: 'Your first steal each fight gets +20%.',
+    firstStealBonus: 20,
+  },
+  padded_coat: {
+    name: 'Padded Coat', rarity: 'common', text: 'Start each fight with 6 Block.',
+    combatStart: [{ type: 'block', amount: 6 }],
+  },
+  iron_flask: {
+    name: 'Iron Flask', rarity: 'common', text: '+8 max HP.',
+    maxHp: 8,
+  },
+  fat_purse: {
+    name: 'Fat Purse', rarity: 'common', text: '+8 gold after every fight you win.',
+    jobGold: 8,
+  },
+  bandage_roll: {
+    name: 'Bandage Roll', rarity: 'common', text: 'Heal 4 HP after every fight you win.',
+    healAfterFight: 4,
+  },
+  cats_paw: {
+    name: 'Cat’s Paw', rarity: 'uncommon', text: 'Getting caught costs 2 less HP.',
+    caughtReduce: 2,
+  },
+  lockpick_set: {
+    name: 'Lockpick Set', rarity: 'uncommon', text: 'After a successful steal, draw 1 card. Opens locked chests for free.', opensChests: true,
+    onSteal: [{ type: 'draw', amount: 1 }],
+  },
+  spiked_bracer: {
+    name: 'Spiked Bracer', rarity: 'uncommon', text: 'When you’re caught, deal 6 damage to that enemy.',
+    onCaught: [{ type: 'damage', amount: 6 }],
+  },
+  silver_tongue: {
+    name: 'Silver Tongue', rarity: 'uncommon', text: 'The Fence pays 50% more for stolen cards.',
+    sellBonus: 0.5,
+  },
+  shadow_cloak: {
+    name: 'Shadow Cloak', rarity: 'rare', text: 'Start each fight Hidden.',
+    combatStart: [{ type: 'hidden', amount: 1 }],
+  },
+  thieves_ledger: {
+    name: 'Thieves’ Ledger', rarity: 'rare', text: 'Start each fight with 1 extra energy.',
+    combatStart: [{ type: 'energy', amount: 1 }],
+  },
+  medic_bag: {
+    name: 'Field Medic’s Bag', rarity: 'common', text: 'Each upgrade at the Hideout also heals 10% of your max HP.',
+    upgradeHeal: 0.1,
+  },
+  tinkers_kit: {
+    name: 'Tinker’s Kit', rarity: 'uncommon', text: 'Upgrade 2 cards at each Hideout instead of 1.',
+    hideoutUpgrades: 1,
+  },
+  garrote: {
+    name: 'Garrote', rarity: 'rare', text: 'After a successful steal, deal 5 damage to that enemy.',
+    onSteal: [{ type: 'damage', amount: 5 }],
+  },
+  // Unlocked by completing the Old Coins set (spec §12.5). locked: out of every pool until then.
+  collectors_coin: {
+    name: 'Collector’s Coin', rarity: 'uncommon', locked: true, text: 'Every steal gets +5%. +5 gold after every fight you win.',
+    stealBonus: 5, jobGold: 5,
+  },
+  // Archetype trinkets (spec §13.1)
+  barbed_hooks: {
+    name: 'Barbed Hooks', rarity: 'uncommon', text: 'Every Bleed you apply is 1 more.',
+    bleedBonus: 1,
+  },
+  butchers_apron: {
+    name: 'Butcher’s Apron', rarity: 'common', text: 'Start each fight with Bleed 3 on the first enemy.',
+    combatStart: [{ type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  smoke_pouch: {
+    name: 'Smoke Pouch', rarity: 'common', text: 'Each time you become Hidden, gain 3 Block.',
+    hiddenBlock: 3,
+  },
+  night_eyes: {
+    name: 'Night Eyes', rarity: 'uncommon', text: 'Steals while you’re Hidden get +10% more.',
+    hiddenSteal: 10,
+  },
+  pawn_ticket: {
+    name: 'Pawn Ticket', rarity: 'uncommon', text: 'A stolen card costs 1 less the first time you play it.',
+  },
+  fences_ribbon: {
+    name: 'Fence’s Ribbon', rarity: 'common', text: 'Each time you play a stolen card, gain 2 Block.',
+    stolenPlayBlock: 2,
+  },
+};
+
+/** Trinkets the run may still find: not held, and not locked unless the Den unlocked it. */
+const trinketPool = run => Object.keys(TRINKETS).filter(id => !(run.trinkets ?? []).includes(id)
+  && (!TRINKETS[id].locked || (run.unlockedTrinkets ?? []).includes(id)));
+
+function trinketDef(id) {
+  const def = TRINKETS[id];
+  if (!def) throw new Error(`Unknown trinket: ${id}`);
+  return def;
+}
+
+/** Sum of one numeric field over a list of trinket ids. */
+function trinketSum(ids = [], field) {
+  return ids.reduce((t, id) => t + (trinketDef(id)[field] ?? 0), 0);
+}
+
+__done("src/data/trinkets.js", { TRINKETS, trinketPool, trinketDef, trinketSum });
+})();
+
 // ---- src/core/effects.js
 (() => {
 // Runs a card's effect list. Mutates the (cloned) combat state and pushes UI events.
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
+let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 const EXPOSED_MULT = 1.5;
 const WEAK_MULT = 0.75;
 const HIDDEN_MULT = 0.5;
@@ -988,7 +1121,11 @@ function runEffects(state, user, effects, { target = 0, scale = 1, events }) {
   const foe = user === 'player' ? state.enemies[target] : state.player;
   const foeId = user === 'player' ? target : 'player';
   for (const fx of effects) {
-    const amount = Math.floor(fx.amount * scale);
+    // Archetype boosts (spec §13.1): + the foe's status (fromFoeStatus), + per stolen card played (perStolen).
+    let base = fx.amount ?? 0;
+    if (fx.fromFoeStatus && foe) base += foe.statuses?.[fx.fromFoeStatus] ?? 0;
+    if (fx.perStolen && user === 'player') base += fx.perStolen * (state.player.stolenPlayed ?? 0);
+    const amount = Math.min(fx.max ?? Infinity, Math.floor(base * scale));
     switch (fx.type) {
       case 'damage': {
         for (let h = 0; h < (fx.hits ?? 1); h++) {
@@ -1012,12 +1149,32 @@ function runEffects(state, user, effects, { target = 0, scale = 1, events }) {
       case 'status': {
         const who = fx.target === 'self' ? self : foe;
         if (!who) break;
-        who.statuses[fx.status] = (who.statuses[fx.status] ?? 0) + amount;
-        events.push({ type: 'status', target: fx.target === 'self' ? user : foeId, status: fx.status, amount });
+        const extra = user === 'player' && fx.status === 'bleed' && who !== self ? trinketSum(state.trinkets ?? [], 'bleedBonus') : 0;
+        who.statuses[fx.status] = (who.statuses[fx.status] ?? 0) + amount + extra;
+        events.push({ type: 'status', target: fx.target === 'self' ? user : foeId, status: fx.status, amount: amount + extra });
         break;
       }
+      case 'multiplyStatus': {
+        const who = fx.target === 'self' ? self : foe;
+        if (!who) break;
+        const add = (who.statuses[fx.status] ?? 0) * (fx.times - 1);
+        who.statuses[fx.status] = (who.statuses[fx.status] ?? 0) + add;
+        events.push({ type: 'status', target: fx.target === 'self' ? user : foeId, status: fx.status, amount: add });
+        break;
+      }
+      case 'ifHidden':
+        if (user === 'player') runEffects(state, user, state.player.hidden ? fx.effects : (fx.else ?? []), { target, scale, events });
+        break;
+      case 'gold':
+        if (user === 'player') { state.player.goldGained = (state.player.goldGained ?? 0) + amount; events.push({ type: 'gold', amount }); }
+        break;
       case 'hidden':
-        if (user === 'player') { state.player.hidden = true; events.push({ type: 'hidden' }); }
+        if (user === 'player') {
+          state.player.hidden = true;
+          events.push({ type: 'hidden' });
+          const shield = trinketSum(state.trinkets ?? [], 'hiddenBlock');
+          if (shield) { state.player.block += shield; events.push({ type: 'block', target: 'player', amount: shield }); }
+        }
         break;
       case 'draw':
         if (user === 'player') drawCards(state, amount);
@@ -1682,6 +1839,100 @@ const CARDS = {
     text: 'Apply Weak 2. Apply Bleed 4.',
     effects: [{ type: 'status', status: 'weak', amount: 2, target: 'foe' }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
   },
+  // ── Archetypes (spec §13.1). archetype: a card reward offers at most one of each. ──
+  // Bleed: stack it, then cash it in.
+  open_vein: {
+    name: 'Open Vein', type: 'strike', cost: 1, rarity: 'common', archetype: 'bleed',
+    text: 'Deal 3 damage. Apply Bleed 4.',
+    effects: [{ type: 'damage', amount: 3 }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
+  },
+  serrated_edge: {
+    name: 'Serrated Edge', type: 'strike', cost: 1, rarity: 'common', archetype: 'bleed',
+    text: 'Deal 3 damage twice. Apply Bleed 2.',
+    effects: [{ type: 'damage', amount: 3, hits: 2 }, { type: 'status', status: 'bleed', amount: 2, target: 'foe' }],
+  },
+  clotting_wrap: {
+    name: 'Clotting Wrap', type: 'guard', cost: 1, rarity: 'common', archetype: 'bleed',
+    text: 'Gain 4 Block, plus 1 for each Bleed on the enemy.',
+    effects: [{ type: 'block', amount: 4, fromFoeStatus: 'bleed' }],
+  },
+  twist_the_knife: {
+    name: 'Twist the Knife', type: 'strike', cost: 1, rarity: 'uncommon', archetype: 'bleed',
+    text: 'Deal 2 damage, plus 1 for each Bleed on the enemy.',
+    effects: [{ type: 'damage', amount: 2, fromFoeStatus: 'bleed' }],
+  },
+  hemorrhage: {
+    name: 'Hemorrhage', type: 'trick', cost: 1, rarity: 'uncommon', archetype: 'bleed',
+    text: 'Double the enemy’s Bleed.',
+    effects: [{ type: 'multiplyStatus', status: 'bleed', times: 2, target: 'foe' }],
+  },
+  blood_price: {
+    name: 'Blood Price', type: 'strike', cost: 2, rarity: 'rare', archetype: 'bleed', from: 4,
+    text: 'Apply Bleed 6. Deal damage equal to the enemy’s Bleed.',
+    effects: [{ type: 'status', status: 'bleed', amount: 6, target: 'foe' }, { type: 'damage', amount: 0, fromFoeStatus: 'bleed' }],
+  },
+  // Shadows: stronger while Hidden.
+  ambush_from_cover: {
+    name: 'Ambush from Cover', type: 'strike', cost: 1, rarity: 'common', archetype: 'shadows',
+    text: 'Deal 6 damage. If you’re Hidden, deal 8 more.',
+    effects: [{ type: 'ifHidden', effects: [{ type: 'damage', amount: 8 }] }, { type: 'damage', amount: 6 }],
+  },
+  fade: {
+    name: 'Fade', type: 'guard', cost: 1, rarity: 'common', archetype: 'shadows',
+    text: 'Gain 3 Block. Become Hidden. Draw 1 card.',
+    effects: [{ type: 'block', amount: 3 }, { type: 'hidden', amount: 1 }, { type: 'draw', amount: 1 }],
+  },
+  slip_away: {
+    name: 'Slip Away', type: 'guard', cost: 1, rarity: 'common', archetype: 'shadows',
+    text: 'Gain 5 Block. If you’re Hidden, gain 7 more; if not, become Hidden.',
+    effects: [{ type: 'block', amount: 5 }, { type: 'ifHidden', effects: [{ type: 'block', amount: 7 }], else: [{ type: 'hidden', amount: 1 }] }],
+  },
+  knife_in_the_dark: {
+    name: 'Knife in the Dark', type: 'strike', cost: 2, rarity: 'uncommon', archetype: 'shadows',
+    text: 'Deal 10 damage. If you’re Hidden, deal 10 more and draw 1 card.',
+    effects: [{ type: 'ifHidden', effects: [{ type: 'damage', amount: 10 }, { type: 'draw', amount: 1 }] }, { type: 'damage', amount: 10 }],
+  },
+  cloak_and_dagger: {
+    name: 'Cloak and Dagger', type: 'trick', cost: 0, rarity: 'uncommon', archetype: 'shadows',
+    text: 'If you’re Hidden, draw 2 cards. If not, become Hidden.',
+    effects: [{ type: 'ifHidden', effects: [{ type: 'draw', amount: 2 }], else: [{ type: 'hidden', amount: 1 }] }],
+  },
+  night_work: {
+    name: 'Night Work', type: 'strike', cost: 2, rarity: 'rare', archetype: 'shadows', from: 4,
+    text: 'Deal 9 damage. If you’re Hidden, deal 9 twice more. Become Hidden.',
+    effects: [{ type: 'ifHidden', effects: [{ type: 'damage', amount: 9, hits: 2 }] }, { type: 'damage', amount: 9 }, { type: 'hidden', amount: 1 }],
+  },
+  // Fence's eye: grows with the stolen cards you've played this fight.
+  show_off: {
+    name: 'Show Off', type: 'strike', cost: 1, rarity: 'common', archetype: 'fence',
+    text: 'Deal 3 damage, plus 3 for each stolen card played this fight.',
+    effects: [{ type: 'damage', amount: 3, perStolen: 3 }],
+  },
+  second_hand_coat: {
+    name: 'Second-hand Coat', type: 'guard', cost: 1, rarity: 'common', archetype: 'fence',
+    text: 'Gain 4 Block, plus 3 for each stolen card played this fight.',
+    effects: [{ type: 'block', amount: 4, perStolen: 3 }],
+  },
+  practised_hands: {
+    name: 'Practised Hands', type: 'trick', cost: 0, rarity: 'common', archetype: 'fence',
+    text: 'Your next steal gets +5%, plus 10% for each stolen card played this fight.',
+    effects: [{ type: 'sleight', amount: 5, perStolen: 10 }],
+  },
+  fences_cut: {
+    name: 'Fence’s Cut', type: 'trick', cost: 1, rarity: 'uncommon', archetype: 'fence',
+    text: 'Draw 1 card. Win 2 gold, plus 3 for each stolen card played this fight (paid if you win).',
+    effects: [{ type: 'draw', amount: 1 }, { type: 'gold', amount: 2, perStolen: 3 }],
+  },
+  hot_goods: {
+    name: 'Hot Goods', type: 'strike', cost: 2, rarity: 'uncommon', archetype: 'fence',
+    text: 'Deal 5 damage twice, plus 2 per hit for each stolen card played this fight.',
+    effects: [{ type: 'damage', amount: 5, hits: 2, perStolen: 2 }],
+  },
+  master_fence: {
+    name: 'Master Fence', type: 'trick', cost: 1, rarity: 'rare', archetype: 'fence', from: 4,
+    text: 'Draw 1 card, plus 1 for each stolen card played this fight (up to 5).',
+    effects: [{ type: 'draw', amount: 1, perStolen: 1, max: 5 }],
+  },
 };
 
 // Upgraded versions (spec §4.4): stored in the deck as the id plus "+" (e.g. 'jab+').
@@ -1796,6 +2047,25 @@ const UPGRADES = {
   iron_ruling: { text: 'Deal 22 damage.', effects: [dmg(22)] },
   golden_seal: { text: 'Deal 9 damage twice.', effects: [dmg(9, 2)] },
   sentence: { text: 'Apply Weak 3. Apply Bleed 6.', effects: [st('weak', 3), st('bleed', 6)] },
+  // Archetypes (spec §13.1)
+  open_vein: { text: 'Deal 4 damage. Apply Bleed 6.', effects: [dmg(4), st('bleed', 6)] },
+  serrated_edge: { text: 'Deal 4 damage twice. Apply Bleed 3.', effects: [dmg(4, 2), st('bleed', 3)] },
+  clotting_wrap: { text: 'Gain 7 Block, plus 1 for each Bleed on the enemy.', effects: [{ ...blk(7), fromFoeStatus: 'bleed' }] },
+  twist_the_knife: { text: 'Deal 5 damage, plus 1 for each Bleed on the enemy.', effects: [{ ...dmg(5), fromFoeStatus: 'bleed' }] },
+  hemorrhage: { cost: 0, text: 'Double the enemy’s Bleed. Costs 0.', effects: [{ type: 'multiplyStatus', status: 'bleed', times: 2, target: 'foe' }] },
+  blood_price: { text: 'Apply Bleed 9. Deal damage equal to the enemy’s Bleed.', effects: [st('bleed', 9), { ...dmg(0), fromFoeStatus: 'bleed' }] },
+  ambush_from_cover: { text: 'Deal 8 damage. If you’re Hidden, deal 11 more.', effects: [{ type: 'ifHidden', effects: [dmg(11)] }, dmg(8)] },
+  fade: { text: 'Gain 6 Block. Become Hidden. Draw 1 card.', effects: [blk(6), hidden, draw(1)] },
+  slip_away: { text: 'Gain 8 Block. If you’re Hidden, gain 8 more; if not, become Hidden.', effects: [blk(8), { type: 'ifHidden', effects: [blk(8)], else: [hidden] }] },
+  knife_in_the_dark: { text: 'Deal 13 damage. If you’re Hidden, deal 13 more and draw 1 card.', effects: [{ type: 'ifHidden', effects: [dmg(13), draw(1)] }, dmg(13)] },
+  cloak_and_dagger: { text: 'If you’re Hidden, draw 3 cards. If not, become Hidden and draw 1.', effects: [{ type: 'ifHidden', effects: [draw(3)], else: [hidden, draw(1)] }] },
+  night_work: { text: 'Deal 12 damage. If you’re Hidden, deal 12 twice more. Become Hidden.', effects: [{ type: 'ifHidden', effects: [dmg(12, 2)] }, dmg(12), hidden] },
+  show_off: { text: 'Deal 5 damage, plus 4 for each stolen card played this fight.', effects: [{ ...dmg(5), perStolen: 4 }] },
+  second_hand_coat: { text: 'Gain 6 Block, plus 4 for each stolen card played this fight.', effects: [{ ...blk(6), perStolen: 4 }] },
+  practised_hands: { text: 'Your next steal gets +10%, plus 10% for each stolen card played this fight. Draw 1 card.', effects: [{ ...sleight(10), perStolen: 10 }, draw(1)] },
+  fences_cut: { text: 'Draw 2 cards. Win 3 gold, plus 4 for each stolen card played this fight (paid if you win).', effects: [draw(2), { type: 'gold', amount: 3, perStolen: 4 }] },
+  hot_goods: { text: 'Deal 7 damage twice, plus 3 per hit for each stolen card played this fight.', effects: [{ ...dmg(7, 2), perStolen: 3 }] },
+  master_fence: { cost: 0, text: 'Costs 0. Draw 1 card, plus 1 for each stolen card played this fight (up to 5).', effects: [{ ...draw(1), perStolen: 1, max: 5 }] },
 };
 
 /**
@@ -2218,109 +2488,6 @@ const ENEMY_PAIRS = DISTRICTS.city.pairs;
 __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY_PAIRS });
 })();
 
-// ---- src/data/trinkets.js
-(() => {
-// Trinkets: passive items kept for the whole run (spec §4.6). Plain data; the engine reads
-// these fields:
-//   stealBonus       +% to every steal (shown in the odds breakdown)
-//   firstStealBonus  +% to the first steal attempt of each fight
-//   caughtReduce     less damage when a steal fails
-//   combatStart      effects run for Wren when a fight starts
-//   onSteal          effects run for Wren after a successful steal (foe = that enemy)
-//   onCaught         effects run for Wren after a failed steal (foe = that enemy)
-//   maxHp            more max HP (and the same amount healed) when picked up
-//   jobGold          more gold after every won fight
-//   sellBonus        share added to Fence sell prices (0.5 = +50%)
-//   healAfterFight   HP healed after every won fight
-//   hideoutUpgrades  extra card upgrades per Hideout visit
-//   upgradeHeal      share of max HP healed with each Hideout upgrade
-
-const TRINKETS = {
-  velvet_gloves: {
-    name: 'Velvet Gloves', rarity: 'common', text: 'Every steal gets +8%.',
-    stealBonus: 8,
-  },
-  lucky_penny: {
-    name: 'Lucky Penny', rarity: 'common', text: 'Your first steal each fight gets +20%.',
-    firstStealBonus: 20,
-  },
-  padded_coat: {
-    name: 'Padded Coat', rarity: 'common', text: 'Start each fight with 6 Block.',
-    combatStart: [{ type: 'block', amount: 6 }],
-  },
-  iron_flask: {
-    name: 'Iron Flask', rarity: 'common', text: '+8 max HP.',
-    maxHp: 8,
-  },
-  fat_purse: {
-    name: 'Fat Purse', rarity: 'common', text: '+8 gold after every fight you win.',
-    jobGold: 8,
-  },
-  bandage_roll: {
-    name: 'Bandage Roll', rarity: 'common', text: 'Heal 4 HP after every fight you win.',
-    healAfterFight: 4,
-  },
-  cats_paw: {
-    name: 'Cat’s Paw', rarity: 'uncommon', text: 'Getting caught costs 2 less HP.',
-    caughtReduce: 2,
-  },
-  lockpick_set: {
-    name: 'Lockpick Set', rarity: 'uncommon', text: 'After a successful steal, draw 1 card. Opens locked chests for free.', opensChests: true,
-    onSteal: [{ type: 'draw', amount: 1 }],
-  },
-  spiked_bracer: {
-    name: 'Spiked Bracer', rarity: 'uncommon', text: 'When you’re caught, deal 6 damage to that enemy.',
-    onCaught: [{ type: 'damage', amount: 6 }],
-  },
-  silver_tongue: {
-    name: 'Silver Tongue', rarity: 'uncommon', text: 'The Fence pays 50% more for stolen cards.',
-    sellBonus: 0.5,
-  },
-  shadow_cloak: {
-    name: 'Shadow Cloak', rarity: 'rare', text: 'Start each fight Hidden.',
-    combatStart: [{ type: 'hidden', amount: 1 }],
-  },
-  thieves_ledger: {
-    name: 'Thieves’ Ledger', rarity: 'rare', text: 'Start each fight with 1 extra energy.',
-    combatStart: [{ type: 'energy', amount: 1 }],
-  },
-  medic_bag: {
-    name: 'Field Medic’s Bag', rarity: 'common', text: 'Each upgrade at the Hideout also heals 10% of your max HP.',
-    upgradeHeal: 0.1,
-  },
-  tinkers_kit: {
-    name: 'Tinker’s Kit', rarity: 'uncommon', text: 'Upgrade 2 cards at each Hideout instead of 1.',
-    hideoutUpgrades: 1,
-  },
-  garrote: {
-    name: 'Garrote', rarity: 'rare', text: 'After a successful steal, deal 5 damage to that enemy.',
-    onSteal: [{ type: 'damage', amount: 5 }],
-  },
-  // Unlocked by completing the Old Coins set (spec §12.5). locked: out of every pool until then.
-  collectors_coin: {
-    name: 'Collector’s Coin', rarity: 'uncommon', locked: true, text: 'Every steal gets +5%. +5 gold after every fight you win.',
-    stealBonus: 5, jobGold: 5,
-  },
-};
-
-/** Trinkets the run may still find: not held, and not locked unless the Den unlocked it. */
-const trinketPool = run => Object.keys(TRINKETS).filter(id => !(run.trinkets ?? []).includes(id)
-  && (!TRINKETS[id].locked || (run.unlockedTrinkets ?? []).includes(id)));
-
-function trinketDef(id) {
-  const def = TRINKETS[id];
-  if (!def) throw new Error(`Unknown trinket: ${id}`);
-  return def;
-}
-
-/** Sum of one numeric field over a list of trinket ids. */
-function trinketSum(ids = [], field) {
-  return ids.reduce((t, id) => t + (trinketDef(id)[field] ?? 0), 0);
-}
-
-__done("src/data/trinkets.js", { TRINKETS, trinketPool, trinketDef, trinketSum });
-})();
-
 // ---- src/core/combat.js
 (() => {
 // Combat rules. Every exported action takes a state and returns {state, events};
@@ -2331,7 +2498,7 @@ let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
 let runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT; __imp("src/core/effects.js", m => ({ runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT } = m));
 let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
+let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
 const PLAYER_MAX_HP = 60;
 const ENERGY_PER_TURN = 3;
 const HAND_SIZE = 5;
@@ -2475,9 +2642,11 @@ function con(state, enemyIndex) {
 }
 
 /** What a card in a fight costs now: a Light card is 1 cheaper until first played. */
-function cardCost(card) {
+/** What a card costs now. With the combat state, the Pawn Ticket (spec §13.1) counts too. */
+function cardCost(card, state = null) {
   const def = cardDef(card.id);
-  return Math.max(0, def.cost - (def.light && !card.lightUsed ? 1 : 0));
+  const pawn = card.stolenFrom && !card.pawnUsed && state?.trinkets?.includes('pawn_ticket') ? 1 : 0;
+  return Math.max(0, def.cost - (def.light && !card.lightUsed ? 1 : 0) - pawn);
 }
 
 function playCard(state, handIndex, targetIndex = firstAlive(state)) {
@@ -2485,7 +2654,7 @@ function playCard(state, handIndex, targetIndex = firstAlive(state)) {
   const card = state.hand[handIndex];
   if (!card) return refused(state, 'No such card.');
   const def = cardDef(card.id);
-  const cost = cardCost(card);
+  const cost = cardCost(card, state);
   if (cost > state.player.energy) return refused(state, 'Not enough energy.');
 
   if (!(state.enemies[targetIndex]?.hp > 0)) targetIndex = firstAlive(state);
@@ -2494,6 +2663,12 @@ function playCard(state, handIndex, targetIndex = firstAlive(state)) {
   s.player.energy -= cost;
   const [played] = s.hand.splice(handIndex, 1);
   if (def.light) played.lightUsed = true;
+  if (played.stolenFrom) {
+    played.pawnUsed = true;
+    s.player.stolenPlayed = (s.player.stolenPlayed ?? 0) + 1;
+    const ribbon = trinketSum(s.trinkets, 'stolenPlayBlock');
+    if (ribbon) { s.player.block += ribbon; events.push({ type: 'block', target: 'player', amount: ribbon }); }
+  }
   runEffects(s, 'player', def.effects, { target: targetIndex, events });
   s.discard.push(played);
   checkEnd(s, events);
@@ -2659,6 +2834,7 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
     const t = trinketDef(id);
     if (t.stealBonus) parts.push({ label: t.name, amount: t.stealBonus });
     if (t.firstStealBonus && !p.stealsTried) parts.push({ label: t.name, amount: t.firstStealBonus });
+    if (t.hiddenSteal && p.hidden) parts.push({ label: t.name, amount: t.hiddenSteal });
   }
   const guard = from === 'stash' ? materialDef(card.mat).guard : cardDef(card.id).guard ?? 0;
   parts.push({ label: 'guard', amount: -guard });
@@ -4196,6 +4372,7 @@ function startRunFight(run, enemyIds) {
 function finishFight(run, combat) {
   const r = structuredClone(run);
   r.hp = combat.player.hp;
+  if (combat.phase !== 'lost') r.gold += combat.player.goldGained ?? 0;   // gold from cards (spec §13.1)
   r.materials = { ...(r.materials ?? {}) };
   r.lastReveal = null;
   for (const m of combat.taken ?? []) {
@@ -4306,7 +4483,11 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinit
     const total = pool.reduce((t, id) => t + weight[CARDS[id].rarity], 0);
     let roll = nextFloat(rng) * total;
     const i = pool.findIndex(id => (roll -= weight[CARDS[id].rarity]) < 0);
-    out.push(pool.splice(i, 1)[0]);
+    const id = pool.splice(i, 1)[0];
+    out.push(id);
+    // At most one card of each archetype per offer (spec §13.1).
+    const a = CARDS[id].archetype;
+    if (a) for (let k = pool.length - 1; k >= 0; k--) if (CARDS[pool[k]].archetype === a) pool.splice(k, 1);
   }
   return out;
 }
@@ -4750,9 +4931,9 @@ function statusBadges(who, hidden = false) {
   return out.length ? `<div class="sts">${out.join('')}</div>` : '';
 }
 
-function cardHtml(card, { action, attrs = '', classes = '', extra = '' } = {}) {
+function cardHtml(card, { action, attrs = '', classes = '', extra = '', state = null } = {}) {
   const d = cardDef(card.id);
-  const cost = cardCost(card);
+  const cost = cardCost(card, state);
   const cls = ['card', d.type, card.stolenFrom ? 'stolen' : '', isUpgraded(card.id) ? 'up' : '', d.mod ? 'modded' : '', classes].join(' ');
   return `<button class="${cls}" data-action="${action}" ${attrs} aria-label="${d.name}, costs ${cost}. ${d.text}">
     <span class="cost ${cost < d.cost ? 'cheap' : ''}">${cost}</span>
@@ -4820,7 +5001,7 @@ function inspectorHtml(s, ui) {
   if (sel?.kind === 'hand') {
     const card = s.hand[sel.index];
     const d = cardDef(card.id);
-    const cost = cardCost(card);
+    const cost = cardCost(card, s);
     const ok = cost <= s.player.energy;
     return `<h3 class="big-name display">${d.name}</h3>
       <p class="big-text">${markKeywords(d.text)}</p>
@@ -4880,8 +5061,8 @@ function combatHtml(s, ui, run) {
   const p = s.player;
   const who = THIEVES[s.thief ?? 'wren']?.name ?? 'Wren';
   const hand = s.hand.map((c, i) => cardHtml(c, {
-    action: 'hand', attrs: `data-index="${i}"`,
-    classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardCost(c) > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
+    action: 'hand', attrs: `data-index="${i}"`, state: s,
+    classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardCost(c, s) > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
   })).join('');
   const pips = Array.from({ length: Math.max(p.maxEnergy, p.energy) }, (_, i) => `<i class="${i < p.energy ? 'on' : ''}"></i>`).join('');
   const canSteal = p.stealsLeft > 0 ? 'Steal ready' : 'Stolen this turn';
