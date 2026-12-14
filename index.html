@@ -837,6 +837,10 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   .bar .bar-right { grid-column: 3; grid-row: 2; }
 }
 
+/* The crossroads after the Magistrate (spec §3.1a). */
+.onward .choice { width: min(100%, 420px); margin: 8px auto; }
+.onward .btn:not(.ghost).rumor-choice span { color: inherit; opacity: .8; }
+
 </style>
 </head>
 <body>
@@ -1136,6 +1140,122 @@ const CARDS = {
     text: 'Deal 4 damage twice.',
     effects: [{ type: 'damage', amount: 4, hits: 2 }],
   },
+  // --- The Docks (spec §3.1a): loot from the second district's pockets ---
+  hook_knife: {
+    name: 'Hook Knife', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 7 damage. Apply Bleed 2.',
+    effects: [{ type: 'damage', amount: 7 },{ type: 'status', status: 'bleed', amount: 2, target: 'foe' }],
+  },
+  false_bottom: {
+    name: 'False Bottom', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Gain 8 Block. Draw 1 card.',
+    effects: [{ type: 'block', amount: 8 },{ type: 'draw', amount: 1 }],
+  },
+  contraband_run: {
+    name: 'Contraband Run', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 5 damage twice.',
+    effects: [{ type: 'damage', amount: 5, hits: 2 }],
+  },
+  cargo_hook: {
+    name: 'Cargo Hook', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 9 damage.',
+    effects: [{ type: 'damage', amount: 9 }],
+  },
+  crate_stack: {
+    name: 'Crate Stack', type: 'loot', cost: 2, rarity: 'common', guard: 15,
+    text: 'Gain 14 Block.',
+    effects: [{ type: 'block', amount: 14 }],
+  },
+  heave: {
+    name: 'Heave', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
+    text: 'Deal 16 damage. Apply Weak 1.',
+    effects: [{ type: 'damage', amount: 16 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  tariff: {
+    name: 'Tariff', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 6 damage. Apply Exposed 1.',
+    effects: [{ type: 'damage', amount: 6 },{ type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
+  },
+  inspection: {
+    name: 'Inspection', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 6 Block. Apply Weak 2.',
+    effects: [{ type: 'block', amount: 6 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }],
+  },
+  seal_the_hold: {
+    name: 'Seal the Hold', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 10 Block.',
+    effects: [{ type: 'block', amount: 10 }],
+  },
+  peck: {
+    name: 'Peck', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 4 damage twice.',
+    effects: [{ type: 'damage', amount: 4, hits: 2 }],
+  },
+  swoop: {
+    name: 'Swoop', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 6 damage. Apply Weak 1.',
+    effects: [{ type: 'damage', amount: 6 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  squabble: {
+    name: 'Squabble', type: 'loot', cost: 1, rarity: 'common', guard: 15,
+    text: 'Deal 3 damage 3 times.',
+    effects: [{ type: 'damage', amount: 3, hits: 3 }],
+  },
+  cutlass: {
+    name: 'Cutlass', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 11 damage.',
+    effects: [{ type: 'damage', amount: 11 }],
+  },
+  grog: {
+    name: 'Grog Ration', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 10 Block. Draw 1 card.',
+    effects: [{ type: 'block', amount: 10 },{ type: 'draw', amount: 1 }],
+  },
+  boarding_axe: {
+    name: 'Boarding Axe', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 18 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 18 },{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  manifest: {
+    name: 'Cargo Manifest', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 6 Block. Draw 1 card.',
+    effects: [{ type: 'block', amount: 6 },{ type: 'draw', amount: 1 }],
+  },
+  iron_ration: {
+    name: 'Iron Ration', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Gain 9 Block. Apply Weak 1.',
+    effects: [{ type: 'block', amount: 9 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  press_gang: {
+    name: 'Press Gang', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 7 damage twice. Apply Weak 2.',
+    effects: [{ type: 'damage', amount: 7, hits: 2 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }],
+  },
+  harbour_chain: {
+    name: 'Harbour Chain', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 12 damage.',
+    effects: [{ type: 'damage', amount: 12 }],
+  },
+  tide_bell: {
+    name: 'Tide Bell', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
+    text: 'Gain 14 Block. Apply Weak 1.',
+    effects: [{ type: 'block', amount: 14 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  harbour_toll: {
+    name: 'Harbour Toll', type: 'loot', cost: 1, rarity: 'rare', guard: 35,
+    text: 'Deal 6 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 6 },{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  anchor_drop: {
+    name: 'Anchor Drop', type: 'loot', cost: 3, rarity: 'rare', guard: 35,
+    text: 'Deal 26 damage.',
+    effects: [{ type: 'damage', amount: 26 }],
+  },
+  harbour_seal: {
+    name: 'Harbourmaster’s Seal', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 8 damage twice. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 8, hits: 2 },{ type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
   // Bigger cards for later in a run (spec §4.5). `from`: offered only from that floor on.
   cudgel: {
     name: 'Cudgel', type: 'strike', cost: 2, rarity: 'common',
@@ -1396,6 +1516,29 @@ const sleight = amount => ({ type: 'sleight', amount });
 const hidden = { type: 'hidden', amount: 1 };
 
 const UPGRADES = {
+  hook_knife: { text: 'Deal 9 damage. Apply Bleed 3.', effects: [{ type: 'damage', amount: 9 },{ type: 'status', status: 'bleed', amount: 3, target: 'foe' }] },
+  false_bottom: { text: 'Gain 11 Block. Draw 1 card.', effects: [{ type: 'block', amount: 11 },{ type: 'draw', amount: 1 }] },
+  contraband_run: { text: 'Deal 7 damage twice.', effects: [{ type: 'damage', amount: 7, hits: 2 }] },
+  cargo_hook: { text: 'Deal 12 damage.', effects: [{ type: 'damage', amount: 12 }] },
+  crate_stack: { text: 'Gain 19 Block.', effects: [{ type: 'block', amount: 19 }] },
+  heave: { text: 'Deal 21 damage. Apply Weak 2.', effects: [{ type: 'damage', amount: 21 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }] },
+  tariff: { text: 'Deal 8 damage. Apply Exposed 2.', effects: [{ type: 'damage', amount: 8 },{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }] },
+  inspection: { text: 'Gain 9 Block. Apply Weak 2.', effects: [{ type: 'block', amount: 9 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }] },
+  seal_the_hold: { text: 'Gain 14 Block.', effects: [{ type: 'block', amount: 14 }] },
+  peck: { text: 'Deal 6 damage twice.', effects: [{ type: 'damage', amount: 6, hits: 2 }] },
+  swoop: { text: 'Deal 9 damage. Apply Weak 1.', effects: [{ type: 'damage', amount: 9 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }] },
+  squabble: { text: 'Deal 4 damage 3 times.', effects: [{ type: 'damage', amount: 4, hits: 3 }] },
+  cutlass: { text: 'Deal 15 damage.', effects: [{ type: 'damage', amount: 15 }] },
+  grog: { text: 'Gain 13 Block. Draw 1 card.', effects: [{ type: 'block', amount: 13 },{ type: 'draw', amount: 1 }] },
+  boarding_axe: { text: 'Deal 24 damage. Apply Exposed 2.', effects: [{ type: 'damage', amount: 24 },{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }] },
+  manifest: { text: 'Gain 8 Block. Draw 2 cards.', effects: [{ type: 'block', amount: 8 },{ type: 'draw', amount: 2 }] },
+  iron_ration: { text: 'Gain 12 Block. Apply Weak 1.', effects: [{ type: 'block', amount: 12 },{ type: 'status', status: 'weak', amount: 1, target: 'foe' }] },
+  press_gang: { text: 'Deal 10 damage twice. Apply Weak 2.', effects: [{ type: 'damage', amount: 10, hits: 2 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }] },
+  harbour_chain: { text: 'Deal 16 damage.', effects: [{ type: 'damage', amount: 16 }] },
+  tide_bell: { text: 'Gain 18 Block. Apply Weak 2.', effects: [{ type: 'block', amount: 18 },{ type: 'status', status: 'weak', amount: 2, target: 'foe' }] },
+  harbour_toll: { text: 'Deal 9 damage. Apply Exposed 3.', effects: [{ type: 'damage', amount: 9 },{ type: 'status', status: 'exposed', amount: 3, target: 'foe' }] },
+  anchor_drop: { text: 'Deal 34 damage.', effects: [{ type: 'damage', amount: 34 }] },
+  harbour_seal: { text: 'Deal 10 damage twice. Apply Bleed 4.', effects: [{ type: 'damage', amount: 10, hits: 2 },{ type: 'status', status: 'bleed', amount: 4, target: 'foe' }] },
   cudgel: { text: 'Deal 17 damage. Apply Weak 2.', effects: [dmg(17), { ...st('weak', 2) }] },
   bolt_the_door: { text: 'Gain 17 Block.', effects: [blk(17)] },
   cutpurse_gambit: { text: 'Draw 4 cards. Your next steal gets +25%.', effects: [draw(4), sleight(25)] },
@@ -1620,12 +1763,47 @@ function modFits(id, modId) {
 __done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
 })();
 
+// ---- src/data/districts.js
+(() => {
+// Districts as data (spec §3.1, §3.1a). A run starts in the city; after its boss, `next`
+// names the district a player may push on to.
+
+const DISTRICTS = {
+  city: {
+    id: 'city', name: 'The Old City', floors: 15, hideoutFloor: 14, caves: true,
+    marksFrom: 5, hideoutsFrom: 4, benchesFrom: 3,
+    power: 1, bossPower: 1, depthBase: 0,
+    first: 'cutpurse', boss: 'magistrate', bossTreasure: 'crown_jewels',
+    regular: ['cutpurse', 'watchman', 'hound', 'card_sharp', 'apprentice'],
+    marks: ['captain', 'enforcer'],
+    pairs: [['hound', 'cutpurse'], ['hound', 'apprentice'], ['cutpurse', 'card_sharp'], ['watchman', 'hound'], ['apprentice', 'card_sharp']],
+    next: 'docks',
+  },
+  docks: {
+    id: 'docks', name: 'The Docks', floors: 10, hideoutFloor: 9, caves: false,
+    marksFrom: 3, hideoutsFrom: 3, benchesFrom: 2,
+    power: 1.2, bossPower: 0.9, depthBase: 15,
+    first: 'smuggler', boss: 'harbourmaster', bossTreasure: 'old_coins',
+    regular: ['smuggler', 'dockhand', 'customs', 'gulls'],
+    marks: ['bosun', 'quartermaster'],
+    pairs: [['gulls', 'smuggler'], ['gulls', 'customs'], ['smuggler', 'dockhand'], ['customs', 'dockhand']],
+    next: null,
+  },
+};
+
+/** Healing from the boat ride to the next district: this share of max HP. */
+const PUSH_ON_HEAL = 0.5;
+
+__done("src/data/districts.js", { DISTRICTS, PUSH_ON_HEAL });
+})();
+
 // ---- src/data/enemies.js
 (() => {
 // Enemies as data. The pocket is both the enemy's move list (played in order)
 // and the cards the player can steal. stash: materials it may carry (spec §12.2); each
 // number in chance is one roll to carry a material picked from `from`.
 
+let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 const ENEMIES = {
   cutpurse: {
     name: 'Cutpurse', hp: 40, flail: 4, colors: ['#7d3b34', '#2a1c1a'],
@@ -1685,13 +1863,62 @@ const ENEMIES = {
     }],
     blurb: 'He wrote the laws you break. Tonight he guards the vault himself.',
   },
+
+  // --- The Docks (spec §3.1a), the second district ---
+  smuggler: {
+    name: 'Smuggler', hp: 42, flail: 5, colors: ['#2f5a5d', '#13262a'],
+    stash: { from: ['cloth', 'powder'], chance: [0.7] },
+    pocket: ['hook_knife', 'false_bottom', 'contraband_run'],
+    blurb: 'Every coat he owns has a second lining.',
+  },
+  dockhand: {
+    name: 'Dockhand', hp: 50, flail: 6, colors: ['#6a4a2c', '#2a1d12'],
+    stash: { from: ['iron', 'hide'], chance: [0.7] },
+    pocket: ['cargo_hook', 'crate_stack', 'heave'],
+    blurb: 'Lifts crates all day. Lifts purses at night.',
+  },
+  customs: {
+    name: 'Customs Officer', hp: 40, flail: 4, colors: ['#3b4a6b', '#171d2b'],
+    stash: { from: ['cloth', 'gem'], chance: [0.6] },
+    pocket: ['tariff', 'inspection', 'seal_the_hold'],
+    blurb: 'Taxes everything that comes off a boat, including you.',
+  },
+  gulls: {
+    name: 'Harbour Gulls', hp: 28, flail: 3, colors: ['#9aa3a8', '#3a4044'],
+    stash: { from: ['hide'], chance: [0.7] },
+    pocket: ['peck', 'swoop', 'squabble'],
+    blurb: 'A flock that steals chips. You steal from them.',
+  },
+  bosun: {
+    name: 'Pirate Bosun', hp: 72, flail: 7, elite: true, colors: ['#5a2a2a', '#d9c48a'],
+    stash: { from: ['iron', 'hide', 'gem'], chance: [1, 0.5] },
+    pocket: ['cutlass', 'grog', 'boarding_axe', 'cutlass'],
+    blurb: 'Retired from piracy. Piracy did not retire from him.',
+  },
+  quartermaster: {
+    name: 'Quartermaster', hp: 66, flail: 6, elite: true, colors: ['#4b5a3a', '#1b2114'],
+    stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
+    pocket: ['manifest', 'iron_ration', 'press_gang', 'iron_ration'],
+    blurb: 'Counts every barrel twice. Will notice one missing.',
+  },
+  harbourmaster: {
+    name: 'The Harbourmaster', hp: 140, flail: 9, boss: true, colors: ['#1f3a5a', '#e7b94a'],
+    stash: { from: ['gem', 'iron'], chance: [1, 1, 0.5] },
+    pocket: ['harbour_chain', 'tide_bell', 'harbour_toll', 'harbour_chain'],
+    phases: [{
+      atHp: 70, block: 12,
+      pocket: ['anchor_drop', 'harbour_seal', 'tide_bell', 'harbour_chain'],
+      text: 'The Harbourmaster rings the tide bell. The whole quay turns on you.',
+    }],
+    blurb: 'Every ship pays him. Tonight, so does he.',
+  },
 };
 
-/** Elite enemies for Mark nodes. */
-const MARKS = ['captain', 'enforcer'];
+/** The city's Marks (elites). Each district's lists live in data/districts.js. */
+const MARKS = DISTRICTS.city.marks;
 
 /** Regular enemies a Job can roll after the first fight. */
-const REGULAR_ENEMIES = ['cutpurse', 'watchman', 'hound', 'card_sharp', 'apprentice'];
+const REGULAR_ENEMIES = DISTRICTS.city.regular;
 
 function enemyDef(id) {
   const def = ENEMIES[id];
@@ -1700,13 +1927,7 @@ function enemyDef(id) {
 }
 
 /** Two-enemy Jobs (spec §3.1). Each enemy in a pair starts at 60% HP (GROUP_HP_SCALE). */
-const ENEMY_PAIRS = [
-  ['hound', 'cutpurse'],
-  ['hound', 'apprentice'],
-  ['cutpurse', 'card_sharp'],
-  ['watchman', 'hound'],
-  ['apprentice', 'card_sharp'],
-];
+const ENEMY_PAIRS = DISTRICTS.city.pairs;
 
 __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY_PAIRS });
 })();
@@ -2368,6 +2589,7 @@ __done("src/core/daily.js", { dateKey, prevKey, dailySeed, canPlayDaily, startDa
 // Caves (spec §12.4): map.caves lists hidden side paths. Cave nodes carry `cave` (their cave's
 // index) and sit in a lane right of the main map; they can't be reached until revealed.
 let nextInt, nextFloat; __imp("src/core/rng.js", m => ({ nextInt, nextFloat } = m));
+let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 const FLOORS = 15;
 const MAX_FENCES = 2;
 const MAX_BENCHES = 2;
@@ -2380,29 +2602,33 @@ const BRANCH_CHANCE = 0.4;
 /** Weights for floors 2–13. Marks and Hideouts are dropped on early floors, Fences once MAX_FENCES are placed. */
 const KIND_WEIGHTS = { job: 42, rumor: 20, hideout: 10, fence: 9, mark: 13, workbench: 8 };
 
-/** @param {{s:number}} rng advanced in place */
-function generateMap(rng) {
+/**
+ * @param {{s:number}} rng advanced in place
+ * @param {object} district from data/districts.js (default: the city). map.floors is its height.
+ */
+function generateMap(rng, district = DISTRICTS.city) {
   const floors = [];
+  const top = district.floors;
   let fences = 0, benches = 0;
-  for (let f = 1; f <= FLOORS; f++) {
-    const count = f === FLOORS ? 1 : 2 + nextInt(rng, 3);
+  for (let f = 1; f <= top; f++) {
+    const count = f === top ? 1 : 2 + nextInt(rng, 3);
     const row = [];
     for (let c = 0; c < count; c++) {
-      const kind = pickKind(rng, f, fences, benches);
+      const kind = pickKind(rng, f, fences, benches, district);
       if (kind === 'fence') fences++;
       if (kind === 'workbench') benches++;
       row.push({ id: `f${f}n${c}`, floor: f, col: c, cols: count, kind, next: [] });
     }
     floors.push(row);
   }
-  for (let f = 0; f < FLOORS - 1; f++) link(rng, floors[f], floors[f + 1]);
+  for (let f = 0; f < top - 1; f++) link(rng, floors[f], floors[f + 1]);
   let after = 0;
-  const caves = CAVES.map((spec, i) => {
+  const caves = (district.caves ? CAVES : []).map((spec, i) => {
     const c = addCave(rng, floors, spec, i, after);
     after = c.exitFloor;
     return c;
   });
-  return { nodes: [...floors.flat(), ...caves.flatMap(c => c.added)], caves: caves.map(c => c.cave) };
+  return { floors: top, nodes: [...floors.flat(), ...caves.flatMap(c => c.added)], caves: caves.map(c => c.cave) };
 }
 
 /** Where each cave's entrance can be, how long it runs, and whether a cracked wall marks it. */
@@ -2438,14 +2664,14 @@ function addCave(rng, floors, spec, index, after) {
   return { added, exitFloor: floor + length + 1, cave: { entrance: entrance.id, exit: exit.id, nodes: added.map(n => n.id), revealed: false, crack: spec.crack } };
 }
 
-function pickKind(rng, floor, fences, benches) {
+function pickKind(rng, floor, fences, benches, d) {
   if (floor === 1) return 'job';
-  if (floor === HIDEOUT_FLOOR) return 'hideout';
-  if (floor === FLOORS) return 'vault';
+  if (floor === d.hideoutFloor) return 'hideout';
+  if (floor === d.floors) return 'vault';
   const options = Object.entries(KIND_WEIGHTS).filter(([k]) =>
-    !(k === 'mark' && floor < MARKS_FROM_FLOOR) && !(k === 'hideout' && floor < HIDEOUTS_FROM_FLOOR) &&
+    !(k === 'mark' && floor < d.marksFrom) && !(k === 'hideout' && floor < d.hideoutsFrom) &&
     !(k === 'fence' && fences >= MAX_FENCES) &&
-    !(k === 'workbench' && (benches >= MAX_BENCHES || floor < BENCHES_FROM_FLOOR)));
+    !(k === 'workbench' && (benches >= MAX_BENCHES || floor < d.benchesFrom)));
   let roll = nextFloat(rng) * options.reduce((t, [, w]) => t + w, 0);
   for (const [k, w] of options) if ((roll -= w) < 0) return k;
   return 'job';
@@ -2505,7 +2731,7 @@ __done("src/core/map.js", { FLOORS, MAX_FENCES, MAX_BENCHES, BENCHES_FROM_FLOOR,
 // The Fence (shop, spec §3.2): buy cards and Trinkets, remove a card, sell stolen cards.
 // Same rules as run.js: inputs never mutated; a refused action returns the same run.
 let nextInt; __imp("src/core/rng.js", m => ({ nextInt } = m));
-let fencePrice, gainTrinket, pickRewards; __imp("src/core/run.js", m => ({ fencePrice, gainTrinket, pickRewards } = m));
+let fencePrice, gainTrinket, pickRewards, depthOf; __imp("src/core/run.js", m => ({ fencePrice, gainTrinket, pickRewards, depthOf } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let TRINKETS, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketPool } = m));
 let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
@@ -2520,7 +2746,7 @@ const TRINKETS_IN_STOCK = 2;
 /** Stock for one visit. Advances run.rng; call on a clone. */
 function stockFence(run) {
   const mult = heatRules(run.heat ?? 0).fenceMult;
-  const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool, run.floor ?? 0)
+  const cards = pickRewards(run.rng, CARDS_IN_STOCK, undefined, run.pool, depthOf(run))
     .map(id => ({ id, price: Math.round(CARD_PRICE[cardDef(id).rarity] * mult), sold: false }));
   const pool = trinketPool(run);
   const trinkets = [];
@@ -3079,7 +3305,7 @@ const emptyDen = () => ({
   materials: {}, trophies: [], recipes: [],
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
-  runs: 0, wins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
+  runs: 0, wins: 0, grandWins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -3100,6 +3326,7 @@ function normalizeDen(d) {
   den.runs = count(d.runs);
   den.wins = count(d.wins);
   den.cavesOpened = count(d.cavesOpened);
+  den.grandWins = count(d.grandWins);
   den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
   den.heat = Number.isInteger(d.heat) && d.heat >= 0 && d.heat <= heatOpen(den) ? d.heat : 0;
   for (const id of Object.keys(THIEVES)) {
@@ -3141,7 +3368,7 @@ function bankRun(den, run) {
   for (const m of MATERIAL_IDS) {
     const n = count(run.materials?.[m]);
     if (!n) continue;
-    const keep = outcome === 'lost' ? Math.floor(n / 2) : n;
+    const keep = outcome === 'lost' || run.caught ? Math.floor(n / 2) : n;
     if (keep) { materials[m] = keep; d.materials[m] = (d.materials[m] ?? 0) + keep; }
     if (n - keep) lost[m] = n - keep;
   }
@@ -3151,12 +3378,13 @@ function bankRun(den, run) {
   d.recipes.push(...recipes);
   d.runs += 1;
   if (outcome === 'won') d.wins += 1;
+  if (run.grand) d.grandWins = (d.grandWins ?? 0) + 1;
   const thief = Object.hasOwn(THIEVES, run.thief ?? '') ? run.thief : 'wren';
   const heatBest = outcome === 'won' && run.heat > (d.bestHeat[thief] ?? 0) && !run.daily ? run.heat : 0;
   if (heatBest) d.bestHeat[thief] = heatBest;
   if (run.daily) d.daily = finishDaily(d.daily, run);
   const caves = new Set((run.path ?? []).map(id => run.map?.nodes.find(n => n.id === id)?.cave).filter(c => c != null));
-  d.cavesOpened += caves.size;
+  d.cavesOpened += caves.size + count(run.cavesBefore);
   const sets = [];
   for (const set of Object.keys(TREASURE_SETS)) {
     if (d.sets.includes(set)) continue;
@@ -3272,7 +3500,7 @@ let createRng, nextInt, nextFloat; __imp("src/core/rng.js", m => ({ createRng, n
 let startCombat, PLAYER_MAX_HP; __imp("src/core/combat.js", m => ({ startCombat, PLAYER_MAX_HP } = m));
 let CARDS, cardDef, isUpgraded, upgradeId; __imp("src/data/cards.js", m => ({ CARDS, cardDef, isUpgraded, upgradeId } = m));
 let STARTING_RECIPES; __imp("src/data/crafting.js", m => ({ STARTING_RECIPES } = m));
-let REGULAR_ENEMIES, ENEMY_PAIRS, MARKS; __imp("src/data/enemies.js", m => ({ REGULAR_ENEMIES, ENEMY_PAIRS, MARKS } = m));
+let DISTRICTS, PUSH_ON_HEAL; __imp("src/data/districts.js", m => ({ DISTRICTS, PUSH_ON_HEAL } = m));
 let TRINKETS, trinketSum, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketSum, trinketPool } = m));
 let generateMap, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ generateMap, reachableNodes, nodeById } = m));
 let stockFence; __imp("src/core/fence.js", m => ({ stockFence } = m));
@@ -3415,15 +3643,43 @@ function hideoutSecret(run) {
   return r;
 }
 
+/** The district the run is in (spec §3.1a). Old saves have none: the city. */
+const districtOf = run => DISTRICTS[run.district] ?? DISTRICTS.city;
+
+/** Floors counted across districts: Docks floor 4 is 19. Used for records and reward gates. */
+const depthOf = run => (run.floor ?? 0) + districtOf(run).depthBase;
+
+/** Can this run push on from its boss to another district? Not the Daily Heist. */
+const canPushOn = run => !run.daily && !!districtOf(run).next;
+
+/** At the crossroads after a boss: push on to the next district (new map, a 30% heal). */
+function pushOn(run) {
+  if (run.screen !== 'onward' || !canPushOn(run)) return run;
+  const r = structuredClone(run);
+  const d = DISTRICTS[districtOf(r).next];
+  r.cavesBefore = (r.cavesBefore ?? 0) + new Set(r.path.map(id => nodeById(r.map, id)?.cave).filter(c => c != null)).size;
+  r.district = d.id;
+  r.map = generateMap(r.rng, d);
+  Object.assign(r, { at: null, floor: 0, path: [], screen: 'map' });
+  r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * PUSH_ON_HEAL));
+  return r;
+}
+
+/** At the crossroads: end the run here, a win. */
+function goHome(run) {
+  return run.screen === 'onward' ? { ...structuredClone(run), screen: 'over' } : run;
+}
+
 /** Which enemies the next Job is against. Advances the run's RNG after the first fight. */
 function nextEnemies(run) {
-  if (atKind(run, 'vault')) return ['magistrate'];
-  if (atMark(run)) return [MARKS[nextInt(run.rng, MARKS.length)]];
-  if (run.fightsWon === 0) return ['cutpurse'];
+  const d = districtOf(run);
+  if (atKind(run, 'vault')) return [d.boss];
+  if (atMark(run)) return [d.marks[nextInt(run.rng, d.marks.length)]];
+  if (run.fightsWon === 0) return [d.first];
   if (run.fightsWon >= PAIRS_FROM_WIN && nextFloat(run.rng) < PAIR_CHANCE) {
-    return [...ENEMY_PAIRS[nextInt(run.rng, ENEMY_PAIRS.length)]];
+    return [...d.pairs[nextInt(run.rng, d.pairs.length)]];
   }
-  return [REGULAR_ENEMIES[nextInt(run.rng, REGULAR_ENEMIES.length)]];
+  return [d.regular[nextInt(run.rng, d.regular.length)]];
 }
 
 /** Is the run standing on a Mark node? (Marks are elite fights that drop a Trinket.) */
@@ -3442,7 +3698,8 @@ function startRunFight(run, enemyIds) {
   const seed = nextInt(run.rng, 2 ** 31);
   const hr = heatRules(run.heat ?? 0);
   const vault = atKind(run, 'vault');
-  const power = (vault ? hr.bossPower : 1 + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1)) * hr.power * (atMark(run) ? hr.markPower : 1);
+  const d = districtOf(run);
+  const power = (vault ? hr.bossPower * d.bossPower : d.power + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1)) * hr.power * (atMark(run) ? hr.markPower : 1);
   const caveFight = atKind(run, 'cave');
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
@@ -3460,16 +3717,19 @@ function finishFight(run, combat) {
   }
   if (combat.phase === 'lost') {
     r.killedBy = combat.enemies.filter(e => e.hp > 0).map(e => e.name);
+    // Knocked out after the boss was beaten (in the Docks): the win stays, materials halve.
+    if (r.won) r.caught = true;
     r.screen = 'over';
     return r;
   }
   r.fightsWon += 1;
   r.cardsStolen += combat.stolen.length;
   if (atKind(r, 'vault')) {
-    const jewel = pickTreasure(r, ['crown_jewels']);
+    const jewel = pickTreasure(r, [districtOf(r).bossTreasure]);
     if (jewel) r.treasures = [...(r.treasures ?? []), jewel];
+    if (r.won) r.grand = true;      // the second boss: a Grand Heist
     r.won = true;
-    r.screen = 'over';
+    r.screen = canPushOn(r) ? 'onward' : 'over';
     return r;
   }
   const [lo, hi] = atMark(r) ? GOLD_PER_MARK : GOLD_PER_JOB;
@@ -3490,7 +3750,7 @@ function finishFight(run, combat) {
     if (seal) { r.treasures = [...(r.treasures ?? []), seal]; r.newTreasure = seal; }
   }
   r.loot = combat.stolen.map(c => ({ id: c.id, stolenFrom: c.stolenFrom }));
-  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool, r.floor ?? 0);
+  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool, depthOf(r));
   r.screen = r.loot.length ? 'loot' : 'reward';
   return r;
 }
@@ -3564,7 +3824,7 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinit
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, pushOn, goHome, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -3688,6 +3948,22 @@ const EXTRAS = {
   magistrate: `<path d="M17 28 C17 16 47 16 47 28 C47 22 17 22 17 28 Z" fill="#f2ede0"/>
     <circle cx="16" cy="32" r="4.5" fill="#f2ede0"/><circle cx="15" cy="40" r="4.5" fill="#e6dfcd"/><circle cx="48" cy="32" r="4.5" fill="#e6dfcd"/><circle cx="49" cy="40" r="4.5" fill="#d9d1bd"/>
     <path d="M22 50 C26 56 38 56 42 50" stroke="#e7b94a" stroke-width="2" fill="none" stroke-dasharray="2.5 1.5"/><circle cx="32" cy="56" r="3" fill="#e7b94a"/>`,
+  // --- The Docks ---
+  // A knotted scarf over the mouth.
+  smuggler: `<path d="M20 40 C26 46 38 46 44 40 L44 46 C38 50 26 50 20 46 Z" fill="#7a2f2f"/><path d="M44 43 L52 50 L49 52 Z" fill="#7a2f2f"/>`,
+  // A coil of rope over one shoulder and a cargo hook.
+  dockhand: `<circle cx="14" cy="52" r="7" fill="none" stroke="#b08a52" stroke-width="2.5"/><path d="M50 40 L50 50 C50 55 56 55 56 50" stroke="#cfd8d8" stroke-width="2.2" fill="none"/>`,
+  // A peaked customs cap with a badge.
+  customs: `<path d="M18 25 C22 15 42 15 46 25 Z" fill="#2c3a58"/><path d="M16 25 L48 25 L44 29 L20 29 Z" fill="#111827"/><rect x="29" y="18" width="6" height="4" rx="1" fill="#e7b94a"/>`,
+  // Two gull beaks and a white crest.
+  gulls: `<path d="M22 20 C28 12 36 12 42 20 C36 17 28 17 22 20 Z" fill="#f2f2f2"/><path d="M29 38 L35 38 L32 44 Z" fill="#e7a83a"/><path d="M50 30 L60 28 L52 34 Z" fill="#e7a83a"/>`,
+  // A tricorne and a gold earring.
+  bosun: `<path d="M8 27 L32 13 L56 27 C46 23 18 23 8 27 Z" fill="#1d1414"/><path d="M8 27 C18 24 46 24 56 27" stroke="#d9c48a" stroke-width="1.5" fill="none"/><circle cx="46" cy="38" r="2.4" fill="none" stroke="#e7b94a" stroke-width="1.4"/>`,
+  // A ledger under the arm and a pencil behind the ear.
+  quartermaster: `<rect x="46" y="44" width="12" height="15" rx="1.5" fill="#6b4a2a"/><rect x="48" y="46" width="8" height="2" fill="#e8e2d0"/><path d="M14 26 L22 20" stroke="#e7b94a" stroke-width="2"/>`,
+  // A captain's cap with an anchor badge, and a bell.
+  harbourmaster: `<path d="M16 26 C18 14 46 14 48 26 Z" fill="#f2ede0"/><path d="M14 26 L50 26 L46 30 L18 30 Z" fill="#14253b"/><path d="M32 17 v7 M29 21 h6 M28.5 22.5 C29 25 35 25 35.5 22.5" stroke="#e7b94a" stroke-width="1.4" fill="none"/>
+    <path d="M50 46 C50 40 58 40 58 46 L59 52 L49 52 Z" fill="#c9a227"/><circle cx="54" cy="53.5" r="1.6" fill="#c9a227"/>`,
 };
 
 /** Wren (default colours) or an enemy, by its id in data/enemies.js. */
@@ -3881,7 +4157,8 @@ function helpOverlay() {
       <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave. Or <b>craft</b> one thing, as at a Workbench. Or <b>retire</b>: end the run there and go home to the Den with everything you carry.</li>
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
-      <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault and end the run rich.</li></ul>
+      <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault: the run is won.</li>
+      <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
       <li><b>Sort the loot:</b> for each card you stole, <b>Keep in deck</b> to use it in later fights, or sell it to the fence for gold right away.</li>
       <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
@@ -3895,7 +4172,7 @@ function helpOverlay() {
       <li>Every map hides <b>two caves</b>: side paths on the right of the map that rejoin it further up. You can’t see them until you find a way in:
         a <b>Crack</b> in a wall (light a Torch there), a <b>cave map</b> (sometimes in an enemy’s stash; steal it and win the fight), or the Sewer Rat <b>rumor</b>.</li>
       <li>Inside: <b>Cave</b> fights (more materials, rarer card rewards), a <b>Vein</b> of materials, a <b>Cache</b> with a treasure or a recipe, and a locked <b>Chest</b> that needs a Lockpick.</li>
-      <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Carried-home treasures go on the Den’s Trophy Wall, and a completed set unlocks something: ${Object.entries(TREASURE_SETS).map(([k, v]) => `${v.name}: ${SET_REWARDS[k].text.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}`).join('; ')}.</li></ul>
+      <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins (the Harbourmaster and caves) and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Carried-home treasures go on the Den’s Trophy Wall, and a completed set unlocks something: ${Object.entries(TREASURE_SETS).map(([k, v]) => `${v.name}: ${SET_REWARDS[k].text.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}`).join('; ')}.</li></ul>
     <h3 class="sub">The Thieves’ Den</h3><ul class="help-list">
       <li>Your home between runs. When a run ends you bring things home: <b>win or retire</b> and you keep every material and treasure you carry; <b>knocked out</b>, you keep half your materials (rounded down) and every treasure. Gold never comes home. Recipes you learn are yours for good.</li>
       <li>Spend materials at home to build <b>rooms</b>, each helping every run after: ${Object.values(ROOMS).map(r => `<b>${r.name}</b> ${r.levels.map(l => l.text.replace(/\.$/, '')).join(', then ').toLowerCase()}`).join('; ')}.</li>
@@ -4524,10 +4801,11 @@ let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, 
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let fencePrice, canUpgrade; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade } = m));
+let fencePrice, canUpgrade, districtOf, depthOf; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, districtOf, depthOf } = m));
+let DISTRICTS, PUSH_ON_HEAL; __imp("src/data/districts.js", m => ({ DISTRICTS, PUSH_ON_HEAL } = m));
 let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
-let nodeById, FLOORS; __imp("src/core/map.js", m => ({ nodeById, FLOORS } = m));
+let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
 let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost, canSell, MIN_DECK } = m));
 let canChoose, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ canChoose, describeOps, rumorChance } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
@@ -4537,9 +4815,10 @@ function fightEndHtml(combat, run) {
   const won = combat.phase === 'won';
   const names = combat.enemies.map(e => e.name).join(' and ');
   const boss = combat.enemies.some(e => enemyDef(e.defId).boss);
+  const docks = combat.enemies.some(e => e.defId === 'harbourmaster');
   return `<div class="overlay"><div class="panel">
-    <h2>${won ? (boss ? 'The vault is open' : 'Clean getaway') : 'Caught for good'}</h2>
-    <p>${won ? (boss ? 'The Magistrate drops his keys. Everything inside is yours.' : `The ${names} drops in the gutter.`) : `${THIEVES[run.thief ?? 'wren']?.name ?? 'Wren'} slumps against the wall. The run is over.`}</p>
+    <h2>${won ? (docks ? 'The harbour is yours' : boss ? 'The vault is open' : 'Clean getaway') : 'Caught for good'}</h2>
+    <p>${won ? (docks ? 'The Harbourmaster goes off the end of the pier. Every ship in port just changed hands.' : boss ? 'The Magistrate drops his keys. Everything inside is yours.' : `The ${names} drops in the gutter.`) : `${THIEVES[run.thief ?? 'wren']?.name ?? 'Wren'} slumps against the wall. The run is over.`}</p>
     <p class="meta">Turns: ${combat.turn} · HP left: ${combat.player.hp} / ${run.maxHp}${won ? ` · Stolen: ${combat.stolen.length}` : ''}</p>
     <button class="btn" data-action="finish">${won && !boss ? (combat.stolen.length ? 'Sort the loot' : 'Collect reward') : 'See how it went'}</button>
   </div></div>`;
@@ -4586,9 +4865,34 @@ function rewardHtml(run, sel) {
   </section>`;
 }
 
+/** After the Magistrate (spec §3.1a): head home with the win, or push on to the Docks. */
+function onwardHtml(run) {
+  const next = DISTRICTS[districtOf(run).next];
+  const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * PUSH_ON_HEAL));
+  return `<section class="screen center onward">
+    <h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
+    <p class="lead">The Magistrate is down and the win is yours, whatever happens next.</p>
+    <p>A boat leaves for <b>${next.name}</b> tonight. ${next.floors} more floors, tougher marks, and the Harbourmaster at the end.</p>
+    <div class="choice">
+      <button class="btn ghost rumor-choice" data-action="go-home">Head home<span>End the run with everything you carry.</span></button>
+      <button class="btn rumor-choice" data-action="push-on">Push on to ${next.name.replace(/^The /, 'the ')}<span>Heal ${heal} HP on the boat. Caught there, you keep the win but only half your materials.</span></button>
+    </div>
+    <p class="meta">HP ${run.hp} / ${run.maxHp} · ${run.gold}g · Deck ${run.deck.length}</p>
+  </section>`;
+}
+
 function overHtml(run) {
-  const where = run.floor ? `floor ${run.floor} of ${FLOORS}` : 'the first street';
-  const head = run.won
+  const d = districtOf(run);
+  const where = run.floor ? `${d.id === 'city' ? '' : d.name.replace(/^The /, 'the ') + ' '}floor ${run.floor} of ${d.floors}` : 'the first street';
+  const head = run.grand
+    ? `<h2 class="display" style="font-size:40px;margin:0">Grand Heist</h2>
+       <p class="lead">The Magistrate and the Harbourmaster, in one night. The city will talk about this for years.</p>
+       ${run.haul ? vaultHtml(run) : ''}`
+    : run.caught
+    ? `<h2 class="display" style="font-size:40px;margin:0">Caught on the docks</h2>
+       <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}. The Magistrate’s vault still counts as a win; half your materials stay on the quay.</p>
+       ${run.haul ? vaultHtml(run) : ''}`
+    : run.won
     ? `<h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
        <p class="lead">The Magistrate’s keys are yours. One door left.</p>
        ${run.haul ? vaultHtml(run) : ''}`
@@ -4600,7 +4904,7 @@ function overHtml(run) {
   return `<section class="screen center">
     ${head}
     <dl class="stats">
-      <div><dt>Floor reached</dt><dd>${run.floor}</dd></div>
+      <div><dt>Floor reached</dt><dd>${depthOf(run)}</dd></div>
       <div><dt>Jobs pulled</dt><dd>${run.fightsWon}</dd></div>
       <div><dt>Cards stolen</dt><dd>${run.cardsStolen}</dd></div>
       <div><dt>Gold</dt><dd>${run.gold}</dd></div>
@@ -4767,7 +5071,7 @@ function vaultHtml(run) {
   </div>`;
 }
 
-__done("src/ui/screens.js", { fightEndHtml, lootHtml, rewardHtml, overHtml, hideoutHtml, rumorHtml, clock, fenceHtml });
+__done("src/ui/screens.js", { fightEndHtml, lootHtml, rewardHtml, onwardHtml, overHtml, hideoutHtml, rumorHtml, clock, fenceHtml });
 })();
 
 // ---- src/ui/sound.js
@@ -5057,6 +5361,7 @@ __done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicBut
 // ---- src/ui/map-view.js
 (() => {
 // The city map: floors from 1 (bottom) to 15 (the Vault, top). Pure HTML builder.
+let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 let FLOORS, reachableNodes, nodeById, isHidden; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById, isHidden } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
@@ -5082,25 +5387,30 @@ const NODE_INFO = {
   vault: ['Vault', 'The Magistrate’s vault. The end of the run.'],
 };
 
+const DOCKS_VAULT = ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'];
+
 /** Revealed caves take a lane on the right; the main map shrinks to make room. */
 let caveLane = false;
 const CAVE_X = 90;
 const xPct = n => n.cave != null ? CAVE_X : ((n.col + 0.5) / n.cols) * (caveLane ? 78 : 100);
-const yPx = n => PAD + (FLOORS - n.floor) * ROW;
+let top = FLOORS;
+const yPx = n => PAD + (top - n.floor) * ROW;
 
 function mapHtml(run) {
   caveLane = (run.map.caves ?? []).some(c => c.revealed);
+  top = run.map.floors ?? FLOORS;
+  const district = DISTRICTS[run.district] ?? DISTRICTS.city;
   const shown = run.map.nodes.filter(n => !isHidden(run.map, n.id));
   const reach = new Set(reachableNodes(run.map, run.at));
   const path = new Set(run.path);
-  const height = PAD * 2 + (FLOORS - 1) * ROW;
+  const height = PAD * 2 + (top - 1) * ROW;
   const lines = shown.flatMap(n => n.next.filter(id => !isHidden(run.map, id)).map(id => {
     const t = nodeById(run.map, id);
     const lit = (path.has(n.id) && path.has(id)) || (n.id === run.at && reach.has(id));
     return `<line x1="${xPct(n)}" y1="${yPx(n)}" x2="${xPct(t)}" y2="${yPx(t)}" class="${lit ? 'lit' : ''} ${n.cave != null || t.cave != null ? 'cave-line' : ''}"/>`;
   })).join('');
   const nodes = shown.map(n => {
-    const [label, what] = NODE_INFO[n.kind];
+    const [label, what] = n.kind === 'vault' && district.id === 'docks' ? DOCKS_VAULT : NODE_INFO[n.kind];
     const state = n.id === run.at ? 'here' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : '';
     return `<button class="node k-${n.kind} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
       data-action="node" data-id="${n.id}" ${reach.has(n.id) ? '' : 'disabled'}
@@ -5109,8 +5419,8 @@ function mapHtml(run) {
   const key = Object.values(NODE_INFO).map(([l, w]) => `<li><b>${l}</b> ${w}</li>`).join('');
   return `<section class="screen map-screen">
     <header class="screen-head">
-      <h2>The city</h2>
-      <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${run.floor ? `Floor ${run.floor} / ${FLOORS}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
+      <h2>${district.id === 'city' ? 'The city' : district.name}</h2>
+      <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${run.floor ? `Floor ${run.floor} / ${top}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
     </header>
     <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.</p>
     <div class="map-keys">
@@ -5930,7 +6240,7 @@ let playCard, endTurn, firstAlive, revealsCards, discardNeeded, HAND_RULES, con;
 let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CAUGHT_DAMAGE } = m));
 let chooseHeat; __imp("src/core/heat.js", m => ({ chooseHeat } = m));
 let startDaily, canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ startDaily, canPlayDaily, dateKey } = m));
-let newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout; __imp("src/core/run.js", m => ({ newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout } = m));
+let newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout, pushOn, goHome, depthOf, districtOf; __imp("src/core/run.js", m => ({ newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout, pushOn, goHome, depthOf, districtOf } = m));
 let cardDef, upgradeId; __imp("src/data/cards.js", m => ({ cardDef, upgradeId } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
@@ -5941,7 +6251,7 @@ let useTorch, resolveFind; __imp("src/core/cave.js", m => ({ useTorch, resolveFi
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
-let fightEndHtml, lootHtml, rewardHtml, overHtml, hideoutHtml, rumorHtml, fenceHtml; __imp("src/ui/screens.js", m => ({ fightEndHtml, lootHtml, rewardHtml, overHtml, hideoutHtml, rumorHtml, fenceHtml } = m));
+let fightEndHtml, lootHtml, rewardHtml, overHtml, onwardHtml, hideoutHtml, rumorHtml, fenceHtml; __imp("src/ui/screens.js", m => ({ fightEndHtml, lootHtml, rewardHtml, overHtml, onwardHtml, hideoutHtml, rumorHtml, fenceHtml } = m));
 let buyCard, buyTrinket, removeCard, sellCard, leaveFence; __imp("src/core/fence.js", m => ({ buyCard, buyTrinket, removeCard, sellCard, leaveFence } = m));
 let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, finishRumor } = m));
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
@@ -6128,7 +6438,7 @@ function render() {
     if (run.endedAt == null) {
       run.endedAt = Date.now();
       if (run.won) run.haul = vaultHaul(run);
-      const { record, news } = updateRecord(loadRecord(), run);
+      const { record, news } = updateRecord(loadRecord(), { ...run, floor: depthOf(run) });
       saveRecord(record);
       run.recordNews = news;
       const banked = bankRun(loadDen(normalizeDen), run);
@@ -6234,6 +6544,7 @@ function drawScreen() {
     case 'rumor': app.innerHTML = rumorHtml(run); return;
     case 'fence': app.innerHTML = fenceHtml(run, ui.fenceMode, ui.fenceSel); return;
     case 'over': app.innerHTML = overHtml(run); return;
+    case 'onward': app.innerHTML = onwardHtml(run); return;
   }
 }
 
@@ -6406,6 +6717,8 @@ app.addEventListener('click', ev => {
       return showDen();
     }
     case 'retire': run = retire(run); return render();
+    case 'push-on': run = pushOn(run); return render();
+    case 'go-home': run = goHome(run); return render();
     case 'crack': return crackVault(el);
     case 'continue': return continueRun();
     // --- map and nodes ---
