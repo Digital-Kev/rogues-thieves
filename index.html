@@ -841,6 +841,43 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .onward .choice { width: min(100%, 420px); margin: 8px auto; }
 .onward .btn:not(.ghost).rumor-choice span { color: inherit; opacity: .8; }
 
+/* ---------- Room-by-room caves (spec §12.4a) ---------- */
+.cave-screen { --cave: #b48cff; }
+.cave-body { display: grid; gap: 14px; justify-items: center; margin-top: 10px; }
+.cave-grid {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(64px, 88px)); gap: 8px;
+  padding: 12px; border-radius: 18px; background: radial-gradient(circle at 50% 80%, #b48cff1a, #0008 75%);
+  box-shadow: inset 0 0 0 2px #b48cff33;
+}
+.room {
+  aspect-ratio: 1; min-height: 64px; display: grid; place-items: center; position: relative;
+  border-radius: 12px; border: 0; font: 700 28px/1 "Alegreya Sans", system-ui, sans-serif; color: var(--lamp);
+  background: #1d2b30; box-shadow: inset 0 0 0 1px #ffffff14; padding: 0;
+}
+.room.dark { background: #0a1214; box-shadow: none; }
+.room.dim { background: #16232a; color: var(--muted); }
+.room.visited { background: #2a3a40; }
+.room.spent { opacity: .55; }
+.room.here { background: #3a3350; box-shadow: inset 0 0 0 3px var(--cave), 0 0 18px #b48cff66; }
+.room .you { position: absolute; bottom: 4px; right: 6px; font-size: 12px; color: var(--cave); }
+.room.open { cursor: pointer; box-shadow: inset 0 0 0 2px var(--cave), 0 0 12px #b48cff55; }
+.room.open:active { transform: scale(.96); }
+.room.k-trap.dim, .room.k-trap.open { color: var(--harm); }
+.cave-side { display: grid; gap: 10px; justify-items: center; text-align: center; max-width: 440px; }
+.oil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.oil .drop { width: 14px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--coin); box-shadow: 0 0 8px #e7b94a99; display: inline-block; }
+.oil b { color: var(--coin); margin-left: 4px; }
+.cave-note { min-height: 2.9em; }
+.cave-foot { justify-content: center; gap: 10px; flex-wrap: wrap; }
+.cave-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .cave-screen .screen-head h2 { font-size: 26px; }
+  .cave-body { grid-template-columns: auto 1fr; align-items: start; margin-top: 4px; }
+  .cave-grid { grid-template-columns: repeat(var(--cols), 64px); gap: 6px; padding: 8px; }
+  .cave-side { justify-items: start; text-align: left; }
+  .oil, .cave-foot, .cave-legend { justify-content: flex-start; }
+}
+
 </style>
 </head>
 <body>
@@ -2850,7 +2887,7 @@ __done("src/data/treasures.js", { TREASURE_SETS, TREASURES, treasureDef });
 (() => {
 // Caves and treasures (spec §12.4–12.5). Same rules as run.js: plain data in, a new run out,
 // inputs never mutated, a refused action returns the same run, randomness from run.rng.
-let nextInt, nextFloat; __imp("src/core/rng.js", m => ({ nextInt, nextFloat } = m));
+let nextInt, nextFloat, createRng, shuffle; __imp("src/core/rng.js", m => ({ nextInt, nextFloat, createRng, shuffle } = m));
 let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
 let TREASURES, treasureDef; __imp("src/data/treasures.js", m => ({ TREASURES, treasureDef } = m));
 let FOUND_RECIPES; __imp("src/data/crafting.js", m => ({ FOUND_RECIPES } = m));
@@ -2931,18 +2968,23 @@ const canOpenChest = run => trinketSum(run.trinkets, 'opensChests') > 0 || (run.
  */
 function resolveFind(run, action) {
   if (action === 'leave' && (run.screen === 'find' || run.screen === 'crack')) {
-    return { ...structuredClone(run), screen: 'map', find: null };
+    const r = { ...structuredClone(run), find: null };
+    r.screen = backTo(r);
+    // In a cave, anything but a locked chest is spent once you walk away; the chest waits.
+    if (r.cave && !(run.find?.kind === 'chest' && !run.find.opened)) r.cave.rooms[r.cave.pos].cleared = true;
+    return r;
   }
   if (run.screen !== 'find' || !run.find) return run;
   const f = run.find;
   const r = structuredClone(run);
   r.materials = { ...(r.materials ?? {}) };
-  const done = () => { r.find = null; r.screen = 'map'; return r; };
+  const done = () => { r.find = null; r.screen = backTo(r); if (r.cave) r.cave.rooms[r.cave.pos].cleared = true; return r; };
   if (f.kind === 'chest' && !f.opened) {
     if (action !== 'open' || !canOpenChest(run)) return run;
     if (!trinketSum(r.trinkets, 'opensChests')) r.items = { ...r.items, lockpick: r.items.lockpick - 1 };
     r.gold += f.gold;
     r.find = { ...f, opened: true };
+    if (r.cave) { r.cave.rooms[r.cave.pos].cleared = true; r.cave.rooms[r.cave.pos].find = null; }
     return r;
   }
   if (f.treasure && (action === 'sell' || action === 'keep')) {
@@ -2966,7 +3008,123 @@ function resolveFind(run, action) {
   return run;
 }
 
-__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind });
+// --- Room-by-room caves (spec §12.4a) ---
+// run.cave = { index, cols, rows, rooms: [{ kind, seen, visited, cleared, find? }], pos, oil, lit, note }
+// Rooms are numbered row by row from the back (row 0) to the entrance row.
+
+/** Grid size and starting oil for each cave (the cracked-wall cave, then the deep one). */
+const CAVE_SIZES = [{ cols: 3, rows: 3, oil: 5 }, { cols: 3, rows: 4, oil: 6 }];
+/** What fills the rooms besides the entrance; the treasure room goes in the back row. */
+const ROOM_KINDS = [
+  { rest: ['fight', 'fight', 'vein', 'vein', 'pool', 'trap', 'echo'], treasure: ['cache', 'chest'] },
+  { rest: ['fight', 'fight', 'fight', 'vein', 'vein', 'pool', 'trap', 'trap', 'echo', 'cache'], treasure: ['chest'] },
+];
+const TORCH_OIL = 3;
+const TRAP_DAMAGE = 5;
+const POOL_HEAL = 0.1;
+
+/** Where the run goes after a stop: back into the cave if it's in one. */
+const backTo = run => run.cave ? 'cave' : 'map';
+
+/** The room kinds of cave i in this run, seeded by the run's seed (a reload can't re-roll them). */
+function caveLayout(seed, i) {
+  const rng = createRng((seed * 7919 + 104729 * (i + 1)) >>> 0);
+  const { cols, rows } = CAVE_SIZES[i] ?? CAVE_SIZES[0];
+  const k = ROOM_KINDS[i] ?? ROOM_KINDS[0];
+  const treasure = k.treasure[nextInt(rng, k.treasure.length)];
+  const rest = shuffle(rng, k.rest);
+  const spot = nextInt(rng, cols);               // a back-row room for the treasure
+  const entry = (rows - 1) * cols + Math.floor(cols / 2);
+  const out = [];
+  for (let n = 0; n < cols * rows; n++) out.push(n === entry ? 'entry' : n === spot ? treasure : rest.pop());
+  return out;
+}
+
+/** Rooms next to room n (up, down, left, right). */
+function caveNeighbours(cave, n) {
+  const { cols, rows } = cave;
+  const r = Math.floor(n / cols), c = n % cols;
+  return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
+    .filter(([y, x]) => y >= 0 && y < rows && x >= 0 && x < cols).map(([y, x]) => y * cols + x);
+}
+
+/** Open cave i's room grid; called by chooseNode when the run steps onto the cave's first stop. */
+function enterCave(run, i) {
+  const r = structuredClone(run);
+  const size = CAVE_SIZES[i] ?? CAVE_SIZES[0];
+  const kinds = caveLayout(r.seed ?? 0, i);
+  const pos = kinds.indexOf('entry');
+  r.cave = {
+    index: i, cols: size.cols, rows: size.rows, pos, oil: size.oil, lit: false, note: null,
+    rooms: kinds.map((kind, n) => ({ kind, seen: n === pos, visited: n === pos, cleared: n === pos })),
+  };
+  showTraps(r.cave, pos);
+  r.screen = 'cave';
+  return r;
+}
+
+/** Traps next to a room you're in show themselves. */
+function showTraps(cave, n) {
+  for (const m of caveNeighbours(cave, n)) if (cave.rooms[m].kind === 'trap') cave.rooms[m].seen = true;
+}
+
+/** Step into a neighbouring room. A dark room costs 1 oil and fires once; visited rooms are free. */
+function moveInCave(run, n) {
+  const c = run.cave;
+  if (run.screen !== 'cave' || !c || !caveNeighbours(c, c.pos).includes(n)) return run;
+  const fresh = !c.rooms[n].visited;
+  if (fresh && c.oil <= 0) return run;
+  const r = structuredClone(run);
+  const cave = r.cave;
+  const room = cave.rooms[n];
+  cave.pos = n;
+  cave.note = null;
+  if (!fresh) {
+    // A chest left locked is still there.
+    if (!room.cleared && room.find) { r.find = structuredClone(room.find); r.screen = 'find'; }
+    return r;
+  }
+  cave.oil -= 1;
+  Object.assign(room, { visited: true, seen: true });
+  showTraps(cave, n);
+  cave.note = room.kind;
+  if (room.kind === 'fight') { room.cleared = true; r.screen = 'fight'; return r; }
+  if (['vein', 'cache', 'chest'].includes(room.kind)) {
+    startFind(r, { kind: room.kind, floor: r.floor });
+    if (room.kind === 'chest') room.find = structuredClone(r.find);
+    return r;
+  }
+  room.cleared = true;
+  if (room.kind === 'pool') r.hp = Math.min(r.maxHp, r.hp + Math.round(r.maxHp * POOL_HEAL));
+  if (room.kind === 'trap' && !cave.lit) r.hp = Math.max(1, r.hp - TRAP_DAMAGE);
+  if (room.kind === 'echo') for (const m of caveNeighbours(cave, n)) cave.rooms[m].seen = true;
+  return r;
+}
+
+/** Burn a Torch from the pack: +3 oil, and traps can't hurt you for the rest of this cave. */
+function burnTorch(run) {
+  if (run.screen !== 'cave' || !run.cave || !(run.items?.torch > 0)) return run;
+  const r = structuredClone(run);
+  r.items = { ...r.items, torch: r.items.torch - 1 };
+  r.cave.oil += TORCH_OIL;
+  r.cave.lit = true;
+  return r;
+}
+
+/** Follow the draught out: back on the map at the cave's last stop, its exit the next choice. */
+function leaveCave(run) {
+  if (run.screen !== 'cave' || !run.cave) return run;
+  const r = structuredClone(run);
+  const ids = r.map.caves[r.cave.index].nodes;
+  for (const id of ids) if (!r.path.includes(id)) r.path.push(id);
+  r.at = ids.at(-1);
+  r.floor = nodeById(r.map, r.at).floor;
+  r.cave = null;
+  r.screen = 'map';
+  return r;
+}
+
+__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, leaveCave });
 })();
 
 // ---- src/data/rumors.js
@@ -3505,7 +3663,7 @@ let TRINKETS, trinketSum, trinketPool; __imp("src/data/trinkets.js", m => ({ TRI
 let generateMap, reachableNodes, nodeById; __imp("src/core/map.js", m => ({ generateMap, reachableNodes, nodeById } = m));
 let stockFence; __imp("src/core/fence.js", m => ({ stockFence } = m));
 let startRumor; __imp("src/core/rumor.js", m => ({ startRumor } = m));
-let startFind, revealCave, pickTreasure; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure } = m));
+let startFind, revealCave, pickTreasure, enterCave, backTo; __imp("src/core/cave.js", m => ({ startFind, revealCave, pickTreasure, enterCave, backTo } = m));
 let denPerks; __imp("src/core/den.js", m => ({ denPerks } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let heatRules, heatOpen; __imp("src/core/heat.js", m => ({ heatRules, heatOpen } = m));
@@ -3592,6 +3750,8 @@ function chooseNode(run, id) {
   r.at = id;
   r.floor = node.floor;
   r.path.push(id);
+  // A revealed cave's first stop opens its room grid (spec §12.4a).
+  if (node.cave != null && r.map.caves?.[node.cave]?.nodes[0] === id) return enterCave(r, node.cave);
   r.screen = NODE_SCREEN[node.kind];
   if (['vein', 'cache', 'chest'].includes(node.kind)) startFind(r, node);
   if (node.kind === 'fence') r.shop = stockFence(r);
@@ -3688,6 +3848,8 @@ function atMark(run) {
 }
 
 const atKind = (run, kind) => !!run.at && nodeById(run.map, run.at)?.kind === kind;
+/** A fight inside a cave: a room of the grid, or an old save's cave stop. */
+const inCave = run => !!run.cave || atKind(run, 'cave');
 
 /** Chance a Job enemy carries a cave map (the Map Room doubles it). */
 const caveMapChance = run => CAVE_MAP_CHANCE * (run.mapChanceMult ?? 1);
@@ -3700,7 +3862,7 @@ function startRunFight(run, enemyIds) {
   const vault = atKind(run, 'vault');
   const d = districtOf(run);
   const power = (vault ? hr.bossPower * d.bossPower : d.power + FLOOR_POWER * Math.max(0, (run.floor ?? 1) - 1)) * hr.power * (atMark(run) ? hr.markPower : 1);
-  const caveFight = atKind(run, 'cave');
+  const caveFight = inCave(run);
   const caveAhead = (run.map.caves ?? []).some(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
   const mapChance = caveAhead && !caveFight && !atKind(run, 'vault') ? caveMapChance(run) : 0;
   return startCombat({ seed, deck: run.deck, enemyIds, hp: run.hp, maxHp: run.maxHp, trinkets: run.trinkets, power, handRule: run.handRule ?? 'classic', caveFight, mapChance, thief: run.thief ?? 'wren', heat: hr });
@@ -3750,7 +3912,7 @@ function finishFight(run, combat) {
     if (seal) { r.treasures = [...(r.treasures ?? []), seal]; r.newTreasure = seal; }
   }
   r.loot = combat.stolen.map(c => ({ id: c.id, stolenFrom: c.stolenFrom }));
-  r.rewards = pickRewards(r.rng, 3, atKind(r, 'cave') ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool, depthOf(r));
+  r.rewards = pickRewards(r.rng, 3, inCave(r) ? CAVE_WEIGHT : RARITY_WEIGHT, r.pool, depthOf(r));
   r.screen = r.loot.length ? 'loot' : 'reward';
   return r;
 }
@@ -3789,7 +3951,7 @@ function chooseReward(run, index) {
   const r = structuredClone(run);
   if (index !== null && r.rewards[index]) r.deck.push(r.rewards[index]);
   r.rewards = [];
-  r.screen = 'map';
+  r.screen = backTo(r);
   return r;
 }
 
@@ -4171,7 +4333,8 @@ function helpOverlay() {
     <h3 class="sub">Caves and treasures</h3><ul class="help-list">
       <li>Every map hides <b>two caves</b>: side paths on the right of the map that rejoin it further up. You can’t see them until you find a way in:
         a <b>Crack</b> in a wall (light a Torch there), a <b>cave map</b> (sometimes in an enemy’s stash; steal it and win the fight), or the Sewer Rat <b>rumor</b>.</li>
-      <li>Inside: <b>Cave</b> fights (more materials, rarer card rewards), a <b>Vein</b> of materials, a <b>Cache</b> with a treasure or a recipe, and a locked <b>Chest</b> that needs a Lockpick.</li>
+      <li>Inside, a cave is a dark grid of rooms. Tap a room next to you to step in. Each dark room costs 1 <b>lamp oil</b>; walking back through rooms you know is free. Burn a <b>Torch</b> for 3 more oil, and traps can’t hurt you for the rest of that cave. <b>Follow the draught out</b> whenever you like, keeping everything you found.</li>
+      <li>Rooms: <b>Fight</b> (more materials, rarer card rewards), <b>Vein</b> of materials, <b>Cache</b> with a treasure or a recipe, locked <b>Chest</b> (needs a Lockpick; it waits if you can’t open it yet), <b>Pool</b> (heal 10%), <b>Trap</b> (−5 HP; you see it before you step in) and <b>Echo</b> (shows the rooms around it). The back row always hides a chest or a cache.</li>
       <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins (the Harbourmaster and caves) and Saints’ Relics (caves). When you find one, sell it for gold or carry it home. Carried-home treasures go on the Den’s Trophy Wall, and a completed set unlocks something: ${Object.entries(TREASURE_SETS).map(([k, v]) => `${v.name}: ${SET_REWARDS[k].text.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}`).join('; ')}.</li></ul>
     <h3 class="sub">The Thieves’ Den</h3><ul class="help-list">
       <li>Your home between runs. When a run ends you bring things home: <b>win or retire</b> and you keep every material and treasure you carry; <b>knocked out</b>, you keep half your materials (rounded down) and every treasure. Gold never comes home. Recipes you learn are yours for good.</li>
@@ -4522,7 +4685,7 @@ let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, ITEMS } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let canOpenChest; __imp("src/core/cave.js", m => ({ canOpenChest } = m));
+let canOpenChest, caveNeighbours, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
@@ -4620,7 +4783,73 @@ function crackHtml(run) {
   </section>`;
 }
 
-__done("src/ui/cave-view.js", { treasureHtml, findHtml, crackHtml });
+// --- Room-by-room caves (spec §12.4a) ---
+/** Each room kind's icon and name, for the grid and its legend. */
+const ROOM_INFO = {
+  entry: { icon: '🕳️', name: 'Way in' },
+  fight: { icon: '⚔️', name: 'Fight' },
+  vein: { icon: '⛏️', name: 'Vein' },
+  cache: { icon: '📦', name: 'Cache' },
+  chest: { icon: '🧰', name: 'Chest' },
+  pool: { icon: '⛲', name: 'Pool' },
+  trap: { icon: '⚠️', name: 'Trap' },
+  echo: { icon: '🦇', name: 'Echo' },
+  empty: { icon: '·', name: 'Empty' },
+};
+
+function caveNote(run) {
+  const c = run.cave;
+  switch (c.note) {
+    case 'pool': return `Cold, clear water. You drink and feel steadier (+${Math.round(run.maxHp * POOL_HEAL)} HP).`;
+    case 'trap': return c.lit ? 'A tripwire glints in the torchlight. You step over it.' : `A tripwire! Loose rock comes down on you (−${TRAP_DAMAGE} HP).`;
+    case 'echo': return 'Your footsteps echo. You can hear the shape of the rooms around you.';
+    case 'fight': return 'The cave goes quiet again.';
+    case 'empty': return 'Nothing here but dripping water.';
+    default: return c.oil > 0 ? 'Dark rooms cost 1 lamp oil to enter. Rooms you’ve been in are free to walk back through.' : 'Your lamp is out. You can still walk back through rooms you know, or follow the draught out.';
+  }
+}
+
+/** The cave screen: a dark grid of rooms, the lamp, and the way out. */
+function caveHtml(run) {
+  const c = run.cave;
+  const near = new Set(caveNeighbours(c, c.pos));
+  const known = new Set(c.rooms.flatMap((r, n) => r.visited ? caveNeighbours(c, n) : []));
+  const tiles = c.rooms.map((room, n) => {
+    const here = n === c.pos;
+    const show = room.seen || room.visited;
+    const lit = room.visited || known.has(n);
+    const can = near.has(n) && (room.visited || c.oil > 0);
+    const info = ROOM_INFO[room.kind] ?? ROOM_INFO.empty;
+    const label = !lit ? '' : show ? info.icon : '?';
+    const name = here ? `You are here: ${info.name}` : show ? info.name + (room.visited ? (room.cleared ? ', done' : ', still locked') : '') : lit ? 'Unknown room' : 'Dark';
+    const cls = ['room', here && 'here', room.visited && 'visited', room.cleared && !here && room.kind !== 'entry' && 'spent', lit && !room.visited && 'dim', !lit && 'dark', can && !here && 'open', show && `k-${room.kind}`].filter(Boolean).join(' ');
+    return can && !here
+      ? `<button class="${cls}" data-action="cave-move" data-index="${n}" aria-label="${name}">${label}</button>`
+      : `<div class="${cls}" aria-label="${name}" role="img">${label}${here ? '<span class="you" aria-hidden="true">◆</span>' : ''}</div>`;
+  }).join('');
+  const drops = Array.from({ length: Math.max(c.oil, 0) }, () => '<i class="drop full"></i>').join('');
+  const torches = run.items?.torch ?? 0;
+  const deep = c.index > 0;
+  const legend = ['fight', 'vein', 'cache', 'chest', 'pool', 'trap', 'echo'].map(k => `<span>${ROOM_INFO[k].icon} ${ROOM_INFO[k].name}</span>`).join('');
+  return `<section class="screen cave-screen">
+    <header class="screen-head"><h2>${deep ? 'The deep cave' : 'The cave'}</h2><span class="purse">${run.hp}/${run.maxHp} HP · ${run.gold} gold</span></header>
+    <div class="cave-body">
+      <div class="cave-grid" style="--cols:${c.cols}">${tiles}</div>
+      <div class="cave-side">
+        <div class="oil" aria-label="Lamp oil: ${c.oil}"><span class="meta">Lamp oil</span> ${drops || '<span class="bad">out</span>'} <b>${c.oil}</b>${c.lit ? ' <span class="meta">· torch lit</span>' : ''}</div>
+        <p class="lead cave-note">${caveNote(run)}</p>
+        <div class="screen-foot cave-foot">
+          <button class="btn ghost" data-action="cave-torch" ${torches ? '' : 'disabled'}>${torches ? `Burn a Torch (+${TORCH_OIL} oil) · ${torches} left` : 'No Torch to burn'}</button>
+          <button class="btn" data-action="cave-leave">Follow the draught out</button>
+        </div>
+        <div class="cave-legend meta">${legend}</div>
+        <p class="meta">A lit Torch also keeps you safe from traps for the rest of this cave. The back of the cave always hides a chest or a cache.</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+__done("src/ui/cave-view.js", { treasureHtml, findHtml, crackHtml, ROOM_INFO, caveHtml });
 })();
 
 // ---- src/ui/den-view.js
@@ -5378,7 +5607,7 @@ const NODE_INFO = {
   hideout: ['Hideout', 'Rest to heal some HP (30%, less at Heat 5+), upgrade a card, or craft one thing.'],
   workbench: ['Workbench', 'Craft items and cards from materials, and fit mods to cards.'],
   crack: ['Crack', 'A cracked wall. Light a Torch here to open a hidden cave.'],
-  cave: ['Cave', 'A fight in the dark. Enemies carry more materials; rewards are rarer.'],
+  cave: ['Cave', 'A dark cave. Explore it room by room while your lamp oil lasts: fights, veins, caches, chests, pools and traps.'],
   vein: ['Vein', 'A seam of materials to dig out.'],
   cache: ['Cache', 'A hidden stash: a treasure or a recipe.'],
   chest: ['Chest', 'A locked chest. Needs a Lockpick.'],
@@ -5388,6 +5617,16 @@ const NODE_INFO = {
 };
 
 const DOCKS_VAULT = ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'];
+const TUNNEL = ['Tunnel', 'Inside the cave. When you follow the draught out, you come up at its far end.'];
+
+/** A cave lane stop: its first stop is the way in (spec §12.4a), the rest is tunnel. Old saves
+ *  still part-way along a lane keep their stops as they were. */
+function caveInfo(run, n) {
+  const cave = run.map.caves[n.cave];
+  if (cave.nodes[0] === n.id) return NODE_INFO.cave;
+  const midLane = run.at && cave.nodes.includes(run.at) && !cave.nodes.every(id => run.path.includes(id));
+  return midLane ? NODE_INFO[n.kind] : TUNNEL;
+}
 
 /** Revealed caves take a lane on the right; the main map shrinks to make room. */
 let caveLane = false;
@@ -5410,7 +5649,7 @@ function mapHtml(run) {
     return `<line x1="${xPct(n)}" y1="${yPx(n)}" x2="${xPct(t)}" y2="${yPx(t)}" class="${lit ? 'lit' : ''} ${n.cave != null || t.cave != null ? 'cave-line' : ''}"/>`;
   })).join('');
   const nodes = shown.map(n => {
-    const [label, what] = n.kind === 'vault' && district.id === 'docks' ? DOCKS_VAULT : NODE_INFO[n.kind];
+    const [label, what] = n.kind === 'vault' && district.id === 'docks' ? DOCKS_VAULT : n.cave != null ? caveInfo(run, n) : NODE_INFO[n.kind];
     const state = n.id === run.at ? 'here' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : '';
     return `<button class="node k-${n.kind} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
       data-action="node" data-id="${n.id}" ${reach.has(n.id) ? '' : 'disabled'}
@@ -5583,9 +5822,9 @@ const TIPS = [
   { id: 'workbench', when: c => c.screen === 'workbench', focus: null,
     title: 'A Workbench',
     text: 'Craft items, new cards and card mods from the materials you’ve stolen.' },
-  { id: 'cave', when: c => c.screen === 'find' || c.screen === 'crack', focus: null,
+  { id: 'cave', when: c => c.screen === 'find' || c.screen === 'crack' || c.screen === 'cave', focus: null,
     title: 'A hidden cave',
-    text: 'Caves hold veins, caches and chests. A Torch opens cracked walls and a Lockpick opens chests. Treasures go on your Trophy Wall at home.' },
+    text: 'Explore room by room: each dark room costs 1 lamp oil, and you can follow the draught out any time. A Torch opens cracked walls (or adds oil inside), a Lockpick opens chests.' },
   { id: 'over', when: c => c.screen === 'over', focus: '.home-haul',
     title: 'Run over',
     text: 'Win, retire or lose, you bring things home to the Den. Build rooms with them, then try again.' },
@@ -6246,8 +6485,8 @@ let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, ITEMS } = m));
 let craft, fitMod, hideoutCraft, leaveBench, modBlocked; __imp("src/core/craft.js", m => ({ craft, fitMod, hideoutCraft, leaveBench, modBlocked } = m));
 let workbenchHtml; __imp("src/ui/bench-view.js", m => ({ workbenchHtml } = m));
-let findHtml, crackHtml; __imp("src/ui/cave-view.js", m => ({ findHtml, crackHtml } = m));
-let useTorch, resolveFind; __imp("src/core/cave.js", m => ({ useTorch, resolveFind } = m));
+let findHtml, crackHtml, caveHtml; __imp("src/ui/cave-view.js", m => ({ findHtml, crackHtml, caveHtml } = m));
+let useTorch, resolveFind, moveInCave, burnTorch, leaveCave; __imp("src/core/cave.js", m => ({ useTorch, resolveFind, moveInCave, burnTorch, leaveCave } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
@@ -6511,7 +6750,7 @@ function moodFor() {
       return run.newTrinket || ids.some(id => cardDef(id).rarity === 'rare') ? 'mystic' : 'loot';
     }
     case 'over': return run.won ? 'vault' : null;
-    case 'find': case 'crack': return 'mystic';
+    case 'find': case 'crack': case 'cave': return 'mystic';
     default: return 'map';
   }
 }
@@ -6538,6 +6777,7 @@ function drawScreen() {
     case 'hideout': app.innerHTML = hideoutHtml(run, ui.upSel); return;
     case 'find': app.innerHTML = findHtml(run); return;
     case 'crack': app.innerHTML = crackHtml(run); return;
+    case 'cave': app.innerHTML = caveHtml(run); return;
     case 'workbench':
       app.innerHTML = workbenchHtml(run, { mod: ui.benchMod });
       return;
@@ -6779,6 +7019,17 @@ app.addEventListener('click', ev => {
       ui.sel = { kind: 'stash', enemy, index }; play('tap'); return render();
     }
     case 'torch': run = useTorch(run); play('upgrade'); return render();
+    case 'cave-move': {
+      const before = run.hp;
+      run = moveInCave(run, index);
+      if (run.hp > before) play('heal');
+      else if (run.hp < before) play('caught');
+      else play('tap');
+      if (run.screen === 'fight') startFight();
+      return render();
+    }
+    case 'cave-torch': run = burnTorch(run); play('upgrade'); return render();
+    case 'cave-leave': run = leaveCave(run); return render();
     case 'find': {
       const act = el.dataset.do;
       run = resolveFind(run, act);
