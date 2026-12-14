@@ -899,6 +899,17 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .trait-tag { display: block; font-size: .8em; color: #f3c98b; margin-top: 2px; }
 .trait-tag b { text-transform: uppercase; letter-spacing: .04em; }
 
+/* Feats board (spec §13.4) */
+.feats { background: #00000030; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.feats summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.feat-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+.feat { display: flex; gap: 10px; align-items: flex-start; font-size: .92em; }
+.feat .pay { display: block; font-size: .9em; opacity: .85; }
+.feat.done { opacity: .7; }
+.feat-mark { font-weight: bold; color: var(--gold, #e0b252); min-width: 1.2em; }
+.feat-bar { display: inline-block; width: 110px; height: 7px; border-radius: 4px; background: #ffffff1a; margin: 4px 8px 0 0; vertical-align: middle; overflow: hidden; }
+.feat-bar i { display: block; height: 100%; background: var(--gold, #e0b252); }
+
 </style>
 </head>
 <body>
@@ -3814,6 +3825,7 @@ function lightLantern(run) {
   if (run.screen !== 'cave' || !run.cave || !(run.items?.lantern > 0)) return run;
   const r = structuredClone(run);
   takeItem(r, 'lantern');
+  r.lanternsLit = (r.lanternsLit ?? 0) + 1;     // for the In the Dark feat (spec §13.4)
   r.cave.rooms.forEach(room => { room.seen = true; });
   r.cave.oil += LANTERN_OIL;
   return r;
@@ -4183,6 +4195,90 @@ const THIEF_IDS = Object.keys(THIEVES);
 __done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES, THIEF_IDS });
 })();
 
+// ---- src/data/feats.js
+(() => {
+// Feats (spec §13.4): one-time challenges on the Den's board. Plain data. Each feat is earned
+// when a run is banked and every condition holds on featStats (core/feats.js):
+//   need: { stat: n }  the stat is at least n
+//   max:  { stat: n }  the stat is at most n
+//   pay:  Den materials paid once, when the feat is earned
+// Stats from the run: won, grand, heat (if won), caught, fences, fightSteals, runSteals, deck,
+// gold, lanterns, contract (1 if kept), daily (1 for a won Daily Heist), wren/mags/bram (1 for
+// the thief who won), docks/undercity (1 for a Grand Heist there). From the Den, after banking:
+// wins, sets, caves, stolenTotal.
+const FEATS = {
+  first_score: { name: 'First Score', text: 'Win a run.', need: { won: 1 }, pay: { cloth: 2, iron: 2 } },
+  clean_job: { name: 'Clean Job', text: 'Win without ever being caught stealing.', need: { won: 1 }, max: { caught: 0 }, pay: { cloth: 2, powder: 2 } },
+  honest_work: { name: 'Honest Work', text: 'Win without stopping at a Fence.', need: { won: 1 }, max: { fences: 0 }, pay: { hide: 2, rope: 2 } },
+  five_finger_feast: { name: 'Five-Finger Feast', text: 'Steal 5 cards in one fight.', need: { fightSteals: 5 }, pay: { iron: 2, powder: 1 } },
+  sticky_fingers: { name: 'Sticky Fingers', text: 'Steal 20 cards in one run.', need: { runSteals: 20 }, pay: { cloth: 3, rope: 2 } },
+  light_fingers: { name: 'Light Fingers', text: 'Steal 100 cards in all.', need: { stolenTotal: 100 }, progress: 'stolenTotal', pay: { gem: 1, cloth: 2 } },
+  grand_heist: { name: 'Grand Heist', text: 'Beat a second boss in one night.', need: { grand: 1 }, pay: { gem: 1, iron: 2 } },
+  harbour_master: { name: 'King of the Quay', text: 'Pull off a Grand Heist in the Docks.', need: { docks: 1 }, pay: { rope: 3, oil: 2 } },
+  in_the_dark: { name: 'In the Dark', text: 'Pull off a Grand Heist in the Undercity without lighting a Lantern.', need: { undercity: 1 }, max: { lanterns: 0 }, pay: { oil: 3, gem: 1 } },
+  some_heat: { name: 'Feeling the Heat', text: 'Win at Heat 3 or more.', need: { heat: 3 }, pay: { powder: 3, iron: 2 } },
+  white_hot: { name: 'White Hot', text: 'Win at Heat 5 or more.', need: { heat: 5 }, pay: { gem: 1, powder: 3 } },
+  rookie_no_more: { name: 'Rookie No More', text: 'Win as Wren.', need: { wren: 1 }, pay: { cloth: 2, hide: 1 } },
+  the_long_con: { name: 'The Long Con', text: 'Win as Mags.', need: { mags: 1 }, pay: { cloth: 2, powder: 2 } },
+  break_and_enter: { name: 'Break and Enter', text: 'Win as Bram.', need: { bram: 1 }, pay: { iron: 3, rope: 1 } },
+  travel_light: { name: 'Travel Light', text: 'Win with 12 cards or fewer in your deck.', need: { won: 1 }, max: { deck: 12 }, pay: { hide: 3, cloth: 1 } },
+  magpie: { name: 'Magpie', text: 'Win with 30 cards or more in your deck.', need: { won: 1, deck: 30 }, pay: { iron: 2, hide: 2 } },
+  deep_pockets: { name: 'Fat Purse', text: 'End a run with 300 gold or more.', need: { gold: 300 }, pay: { gem: 1 } },
+  collector: { name: 'Collector', text: 'Complete a treasure set.', need: { sets: 1 }, pay: { gem: 1, oil: 2 } },
+  cave_crawler: { name: 'Cave Crawler', text: 'Go into 10 hidden caves in all.', need: { caves: 10 }, progress: 'caves', pay: { oil: 3, rope: 2 } },
+  man_of_your_word: { name: 'Good for It', text: 'Keep a contract.', need: { contract: 1 }, pay: { iron: 2, cloth: 2 } },
+};
+const FEAT_IDS = Object.keys(FEATS);
+
+__done("src/data/feats.js", { FEATS, FEAT_IDS });
+})();
+
+// ---- src/core/feats.js
+(() => {
+// Feats (spec §13.4): which ones a banked run earns, and progress on the counted ones.
+let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
+let contractState; __imp("src/core/contracts.js", m => ({ contractState } = m));
+/** The numbers feats are checked against: the run's own record, plus the Den's totals. */
+function featStats(den, run) {
+  const won = run.won ? 1 : 0;
+  const thief = run.thief ?? 'wren';
+  return {
+    won, grand: run.grand ? 1 : 0, heat: won ? run.heat ?? 0 : 0,
+    caught: run.timesCaught ?? 0,
+    fences: (run.path ?? []).filter(id => run.map?.nodes.find(n => n.id === id)?.kind === 'fence').length,
+    fightSteals: run.bestFightSteals ?? 0, runSteals: run.cardsStolen ?? 0,
+    deck: run.deck?.length ?? 0, gold: run.gold ?? 0, lanterns: run.lanternsLit ?? 0,
+    contract: contractState(run) === 'kept' ? 1 : 0,
+    daily: won && run.daily ? 1 : 0,
+    wren: won && thief === 'wren' ? 1 : 0, mags: won && thief === 'mags' ? 1 : 0, bram: won && thief === 'bram' ? 1 : 0,
+    docks: run.grand && run.district === 'docks' ? 1 : 0, undercity: run.grand && run.district === 'undercity' ? 1 : 0,
+    wins: den.wins ?? 0, sets: den.sets?.length ?? 0, caves: den.cavesOpened ?? 0, stolenTotal: den.stolenTotal ?? 0,
+  };
+}
+
+/** Feats this run earns that aren't on the Den's board yet. */
+function earnedFeats(den, run) {
+  const s = featStats(den, run);
+  const held = new Set(den.feats ?? []);
+  return FEAT_IDS.filter(id => {
+    if (held.has(id)) return false;
+    const f = FEATS[id];
+    return Object.entries(f.need ?? {}).every(([k, n]) => s[k] >= n)
+      && Object.entries(f.max ?? {}).every(([k, n]) => s[k] <= n);
+  });
+}
+
+/** For a counted feat: how far the Den has got. Null for the others. */
+function featProgress(den, id) {
+  const f = FEATS[id];
+  if (!f?.progress) return null;
+  const have = f.progress === 'caves' ? den.cavesOpened ?? 0 : den[f.progress] ?? 0;
+  return { have: Math.min(have, f.need[f.progress]), goal: f.need[f.progress] };
+}
+
+__done("src/core/feats.js", { featStats, earnedFeats, featProgress });
+})();
+
 // ---- src/core/den.js
 (() => {
 // The Thieves' Den (spec §12.1, §12.6, §12.9): what carries between runs, the rooms you build,
@@ -4197,6 +4293,8 @@ let heatOpen; __imp("src/core/heat.js", m => ({ heatOpen } = m));
 let normalizeDaily, finishDaily; __imp("src/core/daily.js", m => ({ normalizeDaily, finishDaily } = m));
 let CONTRACTS; __imp("src/data/contracts.js", m => ({ CONTRACTS } = m));
 let contractState; __imp("src/core/contracts.js", m => ({ contractState } = m));
+let FEATS; __imp("src/data/feats.js", m => ({ FEATS } = m));
+let earnedFeats; __imp("src/core/feats.js", m => ({ earnedFeats } = m));
 /** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
 const BASE_HEAT = 5;
 
@@ -4205,6 +4303,7 @@ const emptyDen = () => ({
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
   runs: 0, wins: 0, grandWins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
+  feats: [], stolenTotal: 0,
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -4226,6 +4325,8 @@ function normalizeDen(d) {
   den.wins = count(d.wins);
   den.cavesOpened = count(d.cavesOpened);
   den.grandWins = count(d.grandWins);
+  den.feats = ids(d.feats, FEATS);
+  den.stolenTotal = count(d.stolenTotal);
   den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
   den.heat = Number.isInteger(d.heat) && d.heat >= 0 && d.heat <= heatOpen(den) ? d.heat : 0;
   for (const id of Object.keys(THIEVES)) {
@@ -4304,7 +4405,14 @@ function bankRun(den, run) {
     if (prize.trinket && !d.trinkets.includes(prize.trinket)) d.trinkets.push(prize.trinket);
     if (prize.recipe && !d.recipes.includes(prize.recipe)) d.recipes.push(prize.recipe);
   }
-  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract } };
+  // Feats (spec §13.4), checked last so they see this run's totals; each pays once.
+  d.stolenTotal += count(run.cardsStolen);
+  const feats = earnedFeats(d, run);
+  for (const id of feats) {
+    d.feats.push(id);
+    for (const [m, n] of Object.entries(FEATS[id].pay)) d.materials[m] = (d.materials[m] ?? 0) + n;
+  }
+  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract, feats } };
 }
 
 /** End the run at a Hideout and go home with everything. */
@@ -4652,6 +4760,7 @@ function finishFight(run, combat) {
   }
   r.fightsWon += 1;
   r.cardsStolen += combat.stolen.length;
+  r.bestFightSteals = Math.max(r.bestFightSteals ?? 0, combat.stolen.length);   // for feats (spec §13.4)
   if (atKind(r, 'vault')) {
     const jewel = pickTreasure(r, [districtOf(r).bossTreasure]);
     if (jewel) r.treasures = [...(r.treasures ?? []), jewel];
@@ -5685,6 +5794,25 @@ let heatOpen; __imp("src/core/heat.js", m => ({ heatOpen } = m));
 let canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ canPlayDaily, dateKey } = m));
 let CONTRACTS; __imp("src/data/contracts.js", m => ({ CONTRACTS } = m));
 let contractOffer; __imp("src/core/contracts.js", m => ({ contractOffer } = m));
+let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
+let featProgress; __imp("src/core/feats.js", m => ({ featProgress } = m));
+const payText = pay => Object.entries(pay).map(([m, n]) => `${MATERIALS[m].icon} ${n}`).join(' ');
+
+/** The Feats board (spec §13.4): done ones ticked, counted ones with a bar. A fold-out. */
+function featsHtml(den) {
+  const done = new Set(den.feats ?? []);
+  const rows = FEAT_IDS.map(id => {
+    const f = FEATS[id];
+    const p = !done.has(id) && featProgress(den, id);
+    const bar = p ? `<span class="feat-bar" role="img" aria-label="${p.have} of ${p.goal}"><i style="width:${Math.round(100 * p.have / p.goal)}%"></i></span><span class="meta">${p.have} / ${p.goal}</span>` : '';
+    return `<li class="feat ${done.has(id) ? 'done' : ''}"><span class="feat-mark" aria-hidden="true">${done.has(id) ? '✓' : '○'}</span>
+      <span><b>${f.name}</b> ${f.text} <span class="pay">${done.has(id) ? 'Earned' : `Pay: ${payText(f.pay)}`}</span>${bar}</span></li>`;
+  }).join('');
+  return `<details class="feats"><summary class="sub">Feats ${done.size} / ${FEAT_IDS.length}</summary>
+    <p class="meta">One-time challenges. Each pays its materials into the Den the first time you do it.</p>
+    <ul class="feat-list">${rows}</ul></details>`;
+}
+
 /** Today's contracts (spec §13.2): pick one, or none, before starting the run. */
 function contractsHtml(ui) {
   const pick = ui.contract ?? null;
@@ -5715,7 +5843,8 @@ function homeHtml(home) {
   const heat = home.heatBest ? `<p class="set-done">Heat ${home.heatBest} beaten: a new best for ${THIEVES[home.thief]?.name ?? 'Wren'}.</p>` : '';
   const daily = home.daily?.today ? `<p class="set-done">Daily Heist: ${home.daily.today.won ? 'you cracked the Vault' : `you reached floor ${home.daily.today.floor}`}. Streak ${home.daily.streak} ${home.daily.streak === 1 ? 'day' : 'days'}.</p>` : '';
   const deal = home.contract ? `<p class="${home.contract.kept ? 'set-done' : 'meta'}">Contract <b>${CONTRACTS[home.contract.id].name}</b>: ${home.contract.kept ? `kept. Paid ${Object.entries(CONTRACTS[home.contract.id].pay).map(([m, n]) => `${MATERIALS[m].icon} ${n}`).join(' ')} into the Den.` : 'not kept, so no pay.'}</p>` : '';
-  return `${daily}${heat}${deal}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
+  const feats = (home.feats ?? []).map(id => `<p class="set-done">Feat earned: <b>${FEATS[id].name}</b>. ${FEATS[id].text} Paid ${payText(FEATS[id].pay)} into the Den.</p>`).join('');
+  return `${daily}${heat}${deal}${feats}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
     <p>${got.length ? got.join(' · ') : 'Nothing this time. Steal materials from enemy stashes to build Den rooms.'}</p>${lost}${sets}</div>`;
 }
 
@@ -5812,6 +5941,7 @@ function denHtml(den, ui = {}) {
     <div class="screen-foot den-go"><button class="btn big" data-action="den-start">Start a run as ${THIEVES[den.thief]?.name ?? 'Wren'}${den.heat ? ` · Heat ${den.heat}` : ''}</button></div>
     ${heatHtml(den)}
     ${contractsHtml(ui)}
+    ${featsHtml(den)}
     <p class="meta">${stats}</p>
     <h3 class="sub">Daily Heist</h3>
     ${dailyHtml(den, ui)}
