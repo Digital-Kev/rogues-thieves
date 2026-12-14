@@ -1074,6 +1074,10 @@ __done("src/core/effects.js", { EXPOSED_MULT, WEAK_MULT, HIDDEN_MULT, runEffects
 const ITEMS = {
   torch: { name: 'Torch', icon: '🔥', text: 'Opens a cracked wall into a cave.' },
   lockpick: { name: 'Lockpick', icon: '🗝️', text: 'Opens one locked chest.' },
+  // More recipes (spec §12.3a): items you use yourself.
+  bandage: { name: 'Bandage', icon: '🩹', text: 'Use on the map or in a cave: heal 10 HP.' },
+  rope_ladder: { name: 'Rope Ladder', icon: '🧗', text: 'In a cave: climb out at its far end from any room.' },
+  lantern: { name: 'Lantern', icon: '🏮', text: 'In a cave: shows every room and adds 2 lamp oil.' },
 };
 
 const RECIPES = {
@@ -1089,6 +1093,13 @@ const RECIPES = {
   jeweled_dagger: { name: 'Jewelled Dagger', cost: { iron: 1, gem: 1 }, makes: { card: 'jeweled_dagger' } },
   decoy: { name: 'Decoy', cost: { cloth: 2, hide: 1 }, makes: { card: 'decoy' } },
   iron_knuckles: { name: 'Iron Knuckles', cost: { iron: 2, hide: 1 }, makes: { card: 'iron_knuckles' } },
+  // More recipes (spec §12.3a), found the same way. Rope comes from the Docks, oil from the Undercity.
+  bandage: { name: 'Bandage', cost: { cloth: 1, hide: 1 }, makes: { item: 'bandage' } },
+  rope_ladder: { name: 'Rope Ladder', cost: { rope: 2 }, makes: { item: 'rope_ladder' } },
+  lantern: { name: 'Lantern', cost: { iron: 1, oil: 1 }, makes: { item: 'lantern' } },
+  garrotte: { name: 'Garrotte', cost: { rope: 1, iron: 1 }, makes: { card: 'garrotte' } },
+  firebomb: { name: 'Firebomb', cost: { oil: 1, powder: 1 }, makes: { card: 'firebomb' } },
+  oil_slick: { name: 'Oil Slick', cost: { oil: 1, cloth: 1 }, makes: { card: 'oil_slick' } },
   // secret: never found in a run; learned by completing the Saints' Relics set (spec §12.5).
   saints_ward: { name: 'Saint’s Ward', cost: { cloth: 1, gem: 1 }, makes: { card: 'saints_ward' }, secret: true },
 };
@@ -1841,6 +1852,22 @@ Object.assign(CARDS, {
     text: 'Deal 5 damage twice.',
     effects: [{ type: 'damage', amount: 5, hits: 2 }],
   },
+  // More recipes (spec §12.3a): made with rope and lamp oil.
+  garrotte: {
+    name: 'Garrotte', type: 'strike', cost: 1, rarity: 'crafted',
+    text: 'Deal 7 damage. Apply Weak 2.',
+    effects: [{ type: 'damage', amount: 7 }, { type: 'status', status: 'weak', amount: 2, target: 'foe' }],
+  },
+  firebomb: {
+    name: 'Firebomb', type: 'strike', cost: 2, rarity: 'crafted',
+    text: 'Deal 9 damage twice. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 9, hits: 2 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
+  },
+  oil_slick: {
+    name: 'Oil Slick', type: 'guard', cost: 1, rarity: 'crafted',
+    text: 'Gain 6 Block. Apply Weak 2. Draw 1 card.',
+    effects: [{ type: 'block', amount: 6 }, { type: 'status', status: 'weak', amount: 2, target: 'foe' }, { type: 'draw', amount: 1 }],
+  },
 });
 Object.assign(UPGRADES, {
   caltrops: { text: 'Gain 6 Block. Apply Bleed 5.', effects: [blk(6), st('bleed', 5)] },
@@ -1851,6 +1878,9 @@ Object.assign(UPGRADES, {
   jeweled_dagger: { text: 'Deal 14 damage. Your next steal gets +25%.', effects: [dmg(14), sleight(25)] },
   decoy: { text: 'Gain 9 Block. Become Hidden.', effects: [blk(9), hidden] },
   iron_knuckles: { text: 'Deal 7 damage twice.', effects: [dmg(7, 2)] },
+  garrotte: { text: 'Deal 10 damage. Apply Weak 2.', effects: [dmg(10), st('weak', 2)] },
+  firebomb: { text: 'Deal 12 damage twice. Apply Bleed 4.', effects: [dmg(12, 2), st('bleed', 4)] },
+  oil_slick: { text: 'Gain 9 Block. Apply Weak 2. Draw 1 card.', effects: [blk(9), st('weak', 2), draw(1)] },
 });
 
 // Training Yard cards (spec §12.6): offered as rewards and at the Fence only once that room
@@ -1988,6 +2018,7 @@ const DISTRICTS = {
     id: 'undercity', name: 'The Undercity', floors: 10, hideoutFloor: 9, caves: true,
     caveSpots: [{ from: 2, to: 2, lengths: [2], crack: false }, { from: 5, to: 5, lengths: [2], crack: false }],
     lastCaveExit: 8, caveReveal: true, sight: 3,
+    veinMats: ['cloth', 'iron', 'powder', 'hide', 'oil', 'oil'],
     marksFrom: 3, hideoutsFrom: 3, benchesFrom: 2,
     power: 1.2, bossPower: 0.9, depthBase: 15,
     first: 'tosher', boss: 'lamplighter', bossTreasure: 'saints_relics',
@@ -2074,13 +2105,13 @@ const ENEMIES = {
   // --- The Docks (spec §3.1a), the second district ---
   smuggler: {
     name: 'Smuggler', hp: 42, flail: 5, colors: ['#2f5a5d', '#13262a'],
-    stash: { from: ['cloth', 'powder'], chance: [0.7] },
+    stash: { from: ['cloth', 'powder', 'rope'], chance: [0.7] },
     pocket: ['hook_knife', 'false_bottom', 'contraband_run'],
     blurb: 'Every coat he owns has a second lining.',
   },
   dockhand: {
     name: 'Dockhand', hp: 50, flail: 6, colors: ['#6a4a2c', '#2a1d12'],
-    stash: { from: ['iron', 'hide'], chance: [0.7] },
+    stash: { from: ['iron', 'hide', 'rope', 'rope'], chance: [0.7] },
     pocket: ['cargo_hook', 'crate_stack', 'heave'],
     blurb: 'Lifts crates all day. Lifts purses at night.',
   },
@@ -2098,13 +2129,13 @@ const ENEMIES = {
   },
   bosun: {
     name: 'Pirate Bosun', hp: 72, flail: 7, elite: true, colors: ['#5a2a2a', '#d9c48a'],
-    stash: { from: ['iron', 'hide', 'gem'], chance: [1, 0.5] },
+    stash: { from: ['iron', 'hide', 'gem', 'rope'], chance: [1, 0.5] },
     pocket: ['cutlass', 'grog', 'boarding_axe', 'cutlass'],
     blurb: 'Retired from piracy. Piracy did not retire from him.',
   },
   quartermaster: {
     name: 'Quartermaster', hp: 66, flail: 6, elite: true, colors: ['#4b5a3a', '#1b2114'],
-    stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
+    stash: { from: ['cloth', 'iron', 'gem', 'rope'], chance: [1, 0.5] },
     pocket: ['manifest', 'iron_ration', 'press_gang', 'iron_ration'],
     blurb: 'Counts every barrel twice. Will notice one missing.',
   },
@@ -2128,7 +2159,7 @@ const ENEMIES = {
   },
   tosher: {
     name: 'Tosher', hp: 44, flail: 5, colors: ['#4d5a3a', '#1c2214'],
-    stash: { from: ['iron', 'cloth'], chance: [0.7] },
+    stash: { from: ['iron', 'cloth', 'oil'], chance: [0.7] },
     pocket: ['sewer_hook', 'waders', 'lucky_find'],
     blurb: 'Sifts the sewers for dropped coins. Yours look dropped.',
   },
@@ -2140,7 +2171,7 @@ const ENEMIES = {
   },
   sapper: {
     name: 'Tunnel Sapper', hp: 48, flail: 6, colors: ['#6a4f2c', '#291e10'],
-    stash: { from: ['powder', 'iron'], chance: [0.7] },
+    stash: { from: ['powder', 'iron', 'oil'], chance: [0.7] },
     pocket: ['pick_strike', 'shoring', 'blasting_powder'],
     blurb: 'Digs under banks for a living. Tonight he dug into you.',
   },
@@ -2152,13 +2183,13 @@ const ENEMIES = {
   },
   warden: {
     name: 'Catacomb Warden', hp: 68, flail: 6, elite: true, colors: ['#2f3d45', '#c9a227'],
-    stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
+    stash: { from: ['cloth', 'iron', 'gem', 'oil'], chance: [1, 0.5] },
     pocket: ['wardens_keys', 'iron_gate', 'last_rites', 'iron_gate'],
     blurb: 'Holds every key to the dead. Lost one once. Never again.',
   },
   lamplighter: {
     name: 'The Lamplighter', hp: 140, flail: 9, boss: true, colors: ['#3a2a1a', '#f3c04a'],
-    stash: { from: ['gem', 'powder'], chance: [1, 1, 0.5] },
+    stash: { from: ['gem', 'powder', 'oil'], chance: [1, 1, 0.5] },
     pocket: ['lamp_hook', 'wick_trimmer', 'lantern_glare', 'lamp_hook'],
     phases: [{
       atHp: 70, block: 12,
@@ -2573,6 +2604,8 @@ const MATERIALS = {
   iron: { name: 'Iron', icon: '🔩', guard: 0, text: 'Nails, rings and buckles. For blades and picks.' },
   powder: { name: 'Powder', icon: '💥', guard: 0, text: 'Black powder in a twist of paper. Handle gently.' },
   hide: { name: 'Hide', icon: '🐾', guard: 0, text: 'Tough leather. For grips and straps.' },
+  rope: { name: 'Rope', icon: '➰', guard: 5, text: 'Tarred ship’s rope from the Docks. For ladders and garrottes.' },
+  oil: { name: 'Lamp Oil', icon: '🛢️', guard: 5, text: 'Thick oil from the Undercity’s lamps. Burns hot.' },
   gem: { name: 'Gem', icon: '💎', guard: 15, text: 'Rare and well hidden. Worth the trouble.' },
   // Not a material: a stash find that reveals a hidden cave when the fight is won (spec §12.4).
   cave_map: { name: 'Cave map', icon: '🗺️', guard: 20, notMaterial: true, text: 'A scrawled map to a hidden cave. Steal it and the cave appears on your map.' },
@@ -3108,6 +3141,7 @@ let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
 let TREASURES, treasureDef; __imp("src/data/treasures.js", m => ({ TREASURES, treasureDef } = m));
 let FOUND_RECIPES; __imp("src/data/crafting.js", m => ({ FOUND_RECIPES } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
+let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 /** Materials a vein can hold (gems are rarer). */
 const VEIN_MATS = ['cloth', 'iron', 'powder', 'hide'];
 const VEIN_GEM_CHANCE = 0.15;
@@ -3144,7 +3178,8 @@ function useTorch(run) {
 function startFind(r, node) {
   if (node.kind === 'vein') {
     const gem = nextFloat(r.rng) < VEIN_GEM_CHANCE;
-    r.find = { kind: 'vein', mat: gem ? 'gem' : VEIN_MATS[nextInt(r.rng, VEIN_MATS.length)], n: gem ? 2 : 2 + nextInt(r.rng, 2) };
+    const mats = DISTRICTS[r.district]?.veinMats ?? VEIN_MATS;
+    r.find = { kind: 'vein', mat: gem ? 'gem' : mats[nextInt(r.rng, mats.length)], n: gem ? 2 : 2 + nextInt(r.rng, 2) };
   } else if (node.kind === 'cache') {
     const recipe = unknownRecipe(r);
     const sets = node.floor >= DEEP_FLOOR ? ['old_coins', 'saints_relics', 'crown_jewels'] : ['old_coins', 'old_coins', 'saints_relics'];
@@ -3329,6 +3364,38 @@ function burnTorch(run) {
   return r;
 }
 
+/** Items from the pack (spec §12.3a). Each returns the same run when it can't be used. */
+const BANDAGE_HEAL = 10;
+const LANTERN_OIL = 2;
+const takeItem = (r, id) => { r.items = { ...r.items, [id]: r.items[id] - 1 }; };
+
+/** Heal 10 HP from a Bandage, on the map or in a cave, when below full HP. */
+function useBandage(run) {
+  if (!['map', 'cave'].includes(run.screen) || !(run.items?.bandage > 0) || run.hp >= run.maxHp) return run;
+  const r = structuredClone(run);
+  takeItem(r, 'bandage');
+  r.hp = Math.min(r.maxHp, r.hp + BANDAGE_HEAL);
+  return r;
+}
+
+/** Climb out of a cave by Rope Ladder: out at its far end, as if you'd reached the back row. */
+function climbOut(run) {
+  if (run.screen !== 'cave' || !run.cave || !(run.items?.rope_ladder > 0)) return run;
+  const r = structuredClone(run);
+  takeItem(r, 'rope_ladder');
+  return exitCave(r, true);
+}
+
+/** Light a Lantern: every room's kind shows, and the lamp gets 2 more oil. */
+function lightLantern(run) {
+  if (run.screen !== 'cave' || !run.cave || !(run.items?.lantern > 0)) return run;
+  const r = structuredClone(run);
+  takeItem(r, 'lantern');
+  r.cave.rooms.forEach(room => { room.seen = true; });
+  r.cave.oil += LANTERN_OIL;
+  return r;
+}
+
 /** Has the run been in the cave's back row, where the draught comes from? */
 const reachedBack = cave => cave.rooms.slice(0, cave.cols).some(room => room.visited);
 
@@ -3340,8 +3407,13 @@ const reachedBack = cave => cave.rooms.slice(0, cave.cols).some(room => room.vis
 function leaveCave(run) {
   if (run.screen !== 'cave' || !run.cave) return run;
   const r = structuredClone(run);
+  return exitCave(r, reachedBack(r.cave));
+}
+
+/** Out of the cave onto the map (mutates the clone): at its far end, or back at the entrance. */
+function exitCave(r, farEnd) {
   const cave = r.map.caves[r.cave.index];
-  if (reachedBack(r.cave)) {
+  if (farEnd) {
     for (const id of cave.nodes) if (!r.path.includes(id)) r.path.push(id);
     r.at = cave.nodes.at(-1);
   } else {
@@ -3354,7 +3426,7 @@ function leaveCave(run) {
   return r;
 }
 
-__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, reachedBack, leaveCave });
+__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, BANDAGE_HEAL, LANTERN_OIL, useBandage, climbOut, lightLantern, reachedBack, leaveCave });
 })();
 
 // ---- src/data/rumors.js
@@ -3363,9 +3435,18 @@ __done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTr
 // A choice is either sure:   { label, ops: [...], requires?: { gold } }
 //             or a gamble:   { label, chance: 0–100, win: [...], lose: [...] }
 // Ops (one key each): { gold: n } { hp: n } { maxHp: n } { card: id } { trinket: 'random' }
-//                     { upgrade: 'random' } { fight: [enemyIds] }
+//                     { upgrade: 'random' } { fight: [enemyIds] } { mat: id, n }
 
 const RUMORS = {
+  chandler: {
+    title: 'The Chandler’s Stores',
+    text: 'A ship’s chandler is shutting up for the night. Coils of tarred rope and casks of lamp oil wait by the door to go in.',
+    choices: [
+      { label: 'Buy supplies', requires: { gold: 15 }, ops: [{ gold: -15 }, { mat: 'rope', n: 2 }, { mat: 'oil', n: 1 }] },
+      { label: 'Pocket some on the way past', chance: 65, win: [{ mat: 'rope', n: 2 }, { mat: 'oil', n: 2 }], lose: [{ hp: -6 }] },
+      { label: 'Walk on', ops: [] },
+    ],
+  },
   sewer_map: {
     title: 'The Sewer Rat',
     text: 'A grinning boy in a flooded doorway waves a damp scrap of paper. “Map to the old cellars, mister. Twenty gold. Nobody’s been down there in years.”',
@@ -3493,6 +3574,7 @@ let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let TRINKETS, trinketDef, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketDef, trinketPool } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
+let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 /** Pick an unseen rumor for this node. Advances run.rng; call on a clone. */
 function startRumor(run) {
   const seen = run.rumorsSeen ?? [];
@@ -3543,6 +3625,9 @@ function applyOps(r, ops) {
       const before = r.hp;
       r.hp = Math.max(1, Math.min(r.maxHp, r.hp + op.hp));
       lines.push(r.hp >= before ? `Healed ${r.hp - before} HP.` : `−${before - r.hp} HP.`);
+    } else if ('mat' in op) {
+      r.materials = { ...(r.materials ?? {}), [op.mat]: (r.materials?.[op.mat] ?? 0) + op.n };
+      lines.push(`+${op.n} ${materialDef(op.mat).name.toLowerCase()}.`);
     } else if ('maxHp' in op) {
       r.maxHp += op.maxHp;
       r.hp += op.maxHp;
@@ -3581,6 +3666,7 @@ function describeOps(ops) {
     if ('gold' in op) return op.gold > 0 ? `+${op.gold} gold` : `−${-op.gold} gold`;
     if ('hp' in op) return op.hp > 0 ? `heal ${op.hp} HP` : `−${-op.hp} HP`;
     if ('maxHp' in op) return `+${op.maxHp} max HP`;
+    if ('mat' in op) return `+${op.n} ${materialDef(op.mat).name.toLowerCase()}`;
     if ('card' in op) return `gain ${cardDef(op.card).name}`;
     if ('trinket' in op) return 'a random Trinket';
     if ('upgrade' in op) return 'upgrade a random card';
@@ -4579,6 +4665,7 @@ function helpOverlay() {
       <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
     <h3 class="sub">Materials and crafting</h3><ul class="help-list">
       <li><b>Materials</b> (${MATERIAL_IDS.map(m => `${MATERIALS[m].icon} ${MATERIALS[m].name.toLowerCase()}`).join(', ')}) sit in an enemy’s <b>stash</b>, the icons beside its pocket. Steal one like a card, with the same Pickpocket and shown odds. Taking a material doesn’t cost the enemy its move, so choose: weaken it, or stock up.</li>
+      <li><b>Rope and lamp oil</b> come from the Docks and the Undercity (and the Chandler’s Stores rumor). Found recipes use them for a Rope Ladder (climb out of a cave at its far end), a Lantern (see every room in a cave, +2 oil), Garrotte, Firebomb and Oil Slick. A Bandage (cloth and hide) heals 10 HP: tap Use in your pack on the map, or use it in a cave.</li>
       <li>Each enemy carries its own kind: Cutpurses and Card Sharps have cloth, the Watch has iron, Apprentices have powder, Hounds have hide. Gems are rare.</li>
       <li><b>Recipes</b> make items (a <b>Torch</b> opens a cracked wall into a cave, a <b>Lockpick</b> opens a locked chest) or new cards. You start knowing Torch, Lockpick and Smoke Bomb.</li>
       <li><b>Mods</b>, one per card: ${Object.values(MODS).map(m => `<b>${m.name}</b> ${m.text.replace(/\.$/, '').toLowerCase()}`).join('; ')}.</li>
@@ -4881,7 +4968,8 @@ const itemsOwned = run => Object.entries(run.items ?? {}).filter(([, n]) => n > 
 
 /** The map's fold-out: materials, items and known recipes. */
 function packHtml(run) {
-  const items = itemsOwned(run).map(([id, n]) => `<li><b>${ITEMS[id].icon} ${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}</b> ${ITEMS[id].text}</li>`).join('');
+  const items = itemsOwned(run).map(([id, n]) => `<li><b>${ITEMS[id].icon} ${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}</b> ${ITEMS[id].text}${
+    id === 'bandage' && run.screen === 'map' ? ` <button class="mini" data-action="use-bandage" ${run.hp >= run.maxHp ? 'disabled aria-label="Use a Bandage (you are at full HP)"' : ''}>Use</button>` : ''}</li>`).join('');
   const recipes = (run.recipes ?? []).map(id => `<li><b>${RECIPES[id].name}</b> ${costHtml(RECIPES[id].cost, run)}</li>`).join('');
   return `<details class="map-key pack"><summary>Pack: materials, items${run.treasures?.length ? ', treasures' : ''}</summary>
     ${materialsBar(run)}
@@ -4938,7 +5026,7 @@ let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, ITEMS } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL } = m));
+let canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
@@ -5063,6 +5151,18 @@ function caveNote(run) {
 }
 
 /** The cave screen: a dark grid of rooms, the lamp, and the way out. */
+/** Pack items that work in a cave (spec §12.3a): shown only when you carry them. */
+function itemButtons(run) {
+  const n = id => run.items?.[id] ?? 0;
+  const left = id => n(id) > 1 ? ` · ${n(id)} left` : '';
+  const all = run.cave.rooms.every(room => room.seen);
+  return [
+    n('lantern') ? `<button class="btn ghost" data-action="cave-lantern" ${all ? 'disabled' : ''}>🏮 Lantern: see all, +${LANTERN_OIL} oil${left('lantern')}</button>` : '',
+    n('bandage') ? `<button class="btn ghost" data-action="use-bandage" ${run.hp >= run.maxHp ? 'disabled' : ''}>🩹 Bandage: +${BANDAGE_HEAL} HP${left('bandage')}</button>` : '',
+    n('rope_ladder') && !reachedBack(run.cave) ? `<button class="btn ghost" data-action="cave-ladder">🧗 Rope Ladder: out at the far end${left('rope_ladder')}</button>` : '',
+  ].join('');
+}
+
 function caveHtml(run) {
   const c = run.cave;
   const near = new Set(caveNeighbours(c, c.pos));
@@ -5070,7 +5170,7 @@ function caveHtml(run) {
   const tiles = c.rooms.map((room, n) => {
     const here = n === c.pos;
     const show = room.seen || room.visited;
-    const lit = room.visited || known.has(n);
+    const lit = room.visited || room.seen || known.has(n);   // seen: by an echo or a Lantern
     const can = near.has(n) && (room.visited || c.oil > 0);
     const info = ROOM_INFO[room.kind] ?? ROOM_INFO.empty;
     const label = !lit ? '' : show ? info.icon : '?';
@@ -5093,6 +5193,7 @@ function caveHtml(run) {
         <p class="lead cave-note">${caveNote(run)}</p>
         <div class="screen-foot cave-foot">
           <button class="btn ghost" data-action="cave-torch" ${torches ? '' : 'disabled'}>${torches ? `Burn a Torch (+${TORCH_OIL} oil) · ${torches} left` : 'No Torch to burn'}</button>
+          ${itemButtons(run)}
           <button class="btn${reachedBack(c) ? '' : ' ghost'}" data-action="cave-leave">${reachedBack(c) ? 'Follow the draught out' : 'Go back the way you came'}</button>
         </div>
         <div class="cave-legend meta">${legend}</div>
@@ -6766,7 +6867,7 @@ let RECIPES, MODS, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, MODS, I
 let craft, fitMod, hideoutCraft, leaveBench, modBlocked; __imp("src/core/craft.js", m => ({ craft, fitMod, hideoutCraft, leaveBench, modBlocked } = m));
 let workbenchHtml; __imp("src/ui/bench-view.js", m => ({ workbenchHtml } = m));
 let findHtml, crackHtml, caveHtml; __imp("src/ui/cave-view.js", m => ({ findHtml, crackHtml, caveHtml } = m));
-let useTorch, resolveFind, moveInCave, burnTorch, leaveCave; __imp("src/core/cave.js", m => ({ useTorch, resolveFind, moveInCave, burnTorch, leaveCave } = m));
+let useTorch, resolveFind, moveInCave, burnTorch, leaveCave, useBandage, climbOut, lightLantern; __imp("src/core/cave.js", m => ({ useTorch, resolveFind, moveInCave, burnTorch, leaveCave, useBandage, climbOut, lightLantern } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
@@ -7311,6 +7412,9 @@ app.addEventListener('click', ev => {
     }
     case 'cave-torch': run = burnTorch(run); play('upgrade'); return render();
     case 'cave-leave': run = leaveCave(run); return render();
+    case 'cave-ladder': run = climbOut(run); return render();
+    case 'cave-lantern': run = lightLantern(run); play('upgrade'); return render();
+    case 'use-bandage': { const before = run.hp; run = useBandage(run); if (run.hp > before) { play('heal'); ui.toast = `Bandaged: +${run.hp - before} HP.`; } return render(); }
     case 'find': {
       const act = el.dataset.do;
       run = resolveFind(run, act);
