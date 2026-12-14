@@ -1873,6 +1873,72 @@ const CARDS = {
     text: 'Apply Weak 2. Apply Bleed 4.',
     effects: [{ type: 'status', status: 'weak', amount: 2, target: 'foe' }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
   },
+  // ── Second bosses' pockets (spec §13.3) ──
+  dossier: {
+    name: 'Dossier', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 6 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 6 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  poison_pen: {
+    name: 'Poison Pen', type: 'loot', cost: 1, rarity: 'rare', guard: 30,
+    text: 'Deal 4 damage. Apply Bleed 5.',
+    effects: [{ type: 'damage', amount: 4 }, { type: 'status', status: 'bleed', amount: 5, target: 'foe' }],
+  },
+  informant: {
+    name: 'Informant', type: 'loot', cost: 1, rarity: 'uncommon', guard: 20,
+    text: 'Gain 10 Block. Apply Weak 1.',
+    effects: [{ type: 'block', amount: 10 }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  blackmail: {
+    name: 'Blackmail', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 9 damage twice. Apply Exposed 1.',
+    effects: [{ type: 'damage', amount: 9, hits: 2 }, { type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
+  },
+  silent_blade: {
+    name: 'Silent Blade', type: 'loot', cost: 2, rarity: 'rare', guard: 40,
+    text: 'Deal 20 damage.',
+    effects: [{ type: 'damage', amount: 20 }],
+  },
+  broadside: {
+    name: 'Broadside', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
+    text: 'Deal 5 damage three times.',
+    effects: [{ type: 'damage', amount: 5, hits: 3 }],
+  },
+  boarding_pike: {
+    name: 'Boarding Pike', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 12 damage.',
+    effects: [{ type: 'damage', amount: 12 }],
+  },
+  admirals_orders: {
+    name: 'Admiral’s Orders', type: 'loot', cost: 1, rarity: 'rare', guard: 30,
+    text: 'Gain 14 Block. Apply Weak 1.',
+    effects: [{ type: 'block', amount: 14 }, { type: 'status', status: 'weak', amount: 1, target: 'foe' }],
+  },
+  full_broadside: {
+    name: 'Full Broadside', type: 'loot', cost: 3, rarity: 'rare', guard: 40,
+    text: 'Deal 7 damage four times.',
+    effects: [{ type: 'damage', amount: 7, hits: 4 }],
+  },
+  ramming_speed: {
+    name: 'Ramming Speed', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 18 damage. Apply Exposed 2.',
+    effects: [{ type: 'damage', amount: 18 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+  },
+  crown_of_tails: {
+    name: 'Crown of Tails', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
+    text: 'Deal 8 damage. Apply Bleed 2.',
+    effects: [{ type: 'damage', amount: 8 }, { type: 'status', status: 'bleed', amount: 2, target: 'foe' }],
+  },
+  swarm_call: {
+    name: 'Swarm Call', type: 'loot', cost: 1, rarity: 'uncommon', guard: 20,
+    text: 'Gain 12 Block.',
+    effects: [{ type: 'block', amount: 12 }],
+  },
+  kings_feast: {
+    name: 'King’s Feast', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
+    text: 'Deal 14 damage. Apply Bleed 4.',
+    effects: [{ type: 'damage', amount: 14 }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
+  },
   // ── Archetypes (spec §13.1). archetype: a card reward offers at most one of each. ──
   // Bleed: stack it, then cash it in.
   open_vein: {
@@ -2081,6 +2147,20 @@ const UPGRADES = {
   iron_ruling: { text: 'Deal 22 damage.', effects: [dmg(22)] },
   golden_seal: { text: 'Deal 9 damage twice.', effects: [dmg(9, 2)] },
   sentence: { text: 'Apply Weak 3. Apply Bleed 6.', effects: [st('weak', 3), st('bleed', 6)] },
+  // Second bosses (spec §13.3)
+  dossier: { text: 'Deal 9 damage. Apply Exposed 3.', effects: [dmg(9), st('exposed', 3)] },
+  poison_pen: { text: 'Deal 6 damage. Apply Bleed 7.', effects: [dmg(6), st('bleed', 7)] },
+  informant: { text: 'Gain 14 Block. Apply Weak 2.', effects: [blk(14), st('weak', 2)] },
+  blackmail: { text: 'Deal 12 damage twice. Apply Exposed 2.', effects: [dmg(12, 2), st('exposed', 2)] },
+  silent_blade: { text: 'Deal 27 damage.', effects: [dmg(27)] },
+  broadside: { text: 'Deal 7 damage three times.', effects: [dmg(7, 3)] },
+  boarding_pike: { text: 'Deal 16 damage.', effects: [dmg(16)] },
+  admirals_orders: { text: 'Gain 19 Block. Apply Weak 2.', effects: [blk(19), st('weak', 2)] },
+  full_broadside: { text: 'Deal 9 damage four times.', effects: [dmg(9, 4)] },
+  ramming_speed: { text: 'Deal 24 damage. Apply Exposed 3.', effects: [dmg(24), st('exposed', 3)] },
+  crown_of_tails: { text: 'Deal 11 damage. Apply Bleed 3.', effects: [dmg(11), st('bleed', 3)] },
+  swarm_call: { text: 'Gain 16 Block.', effects: [blk(16)] },
+  kings_feast: { text: 'Deal 19 damage. Apply Bleed 6.', effects: [dmg(19), st('bleed', 6)] },
   // Archetypes (spec §13.1)
   open_vein: { text: 'Deal 4 damage. Apply Bleed 6.', effects: [dmg(4), st('bleed', 6)] },
   serrated_edge: { text: 'Deal 4 damage twice. Apply Bleed 3.', effects: [dmg(4, 2), st('bleed', 3)] },
@@ -2302,6 +2382,7 @@ const DISTRICTS = {
     marksFrom: 5, hideoutsFrom: 4, benchesFrom: 3,
     power: 1, bossPower: 1, depthBase: 0,
     first: 'cutpurse', boss: 'magistrate', bossTreasure: 'crown_jewels',
+    bosses: [['magistrate'], ['spymaster']],    // the run's seed picks one (spec §13.3)
     regular: ['cutpurse', 'watchman', 'hound', 'card_sharp', 'apprentice'],
     marks: ['captain', 'enforcer'],
     pairs: [['hound', 'cutpurse'], ['hound', 'apprentice'], ['cutpurse', 'card_sharp'], ['watchman', 'hound'], ['apprentice', 'card_sharp']],
@@ -2312,6 +2393,7 @@ const DISTRICTS = {
     marksFrom: 3, hideoutsFrom: 3, benchesFrom: 2,
     power: 1.2, bossPower: 0.9, depthBase: 15,
     first: 'smuggler', boss: 'harbourmaster', bossTreasure: 'old_coins',
+    bosses: [['harbourmaster'], ['admiral']],
     regular: ['smuggler', 'dockhand', 'customs', 'gulls'],
     marks: ['bosun', 'quartermaster'],
     pairs: [['gulls', 'smuggler'], ['gulls', 'customs'], ['smuggler', 'dockhand'], ['customs', 'dockhand']],
@@ -2326,6 +2408,7 @@ const DISTRICTS = {
     marksFrom: 3, hideoutsFrom: 3, benchesFrom: 2,
     power: 1.2, bossPower: 0.9, depthBase: 15,
     first: 'tosher', boss: 'lamplighter', bossTreasure: 'saints_relics',
+    bosses: [['lamplighter'], ['rat_king', 'rats']],   // two at most: the fight screen fits two enemies
     regular: ['rats', 'tosher', 'grave_robber', 'sapper'],
     marks: ['bone_collector', 'warden'],
     pairs: [['rats', 'tosher'], ['rats', 'grave_robber'], ['tosher', 'sapper'], ['grave_robber', 'sapper']],
@@ -2501,6 +2584,41 @@ const ENEMIES = {
       text: 'The Lamplighter snuffs the lights. Only his lantern burns now.',
     }],
     blurb: 'Every lamp below the city is his. So is every shadow.',
+  },
+  // --- Second bosses (spec §13.3): the run's seed picks one of each district's two. ---
+  spymaster: {
+    name: 'The Spymaster', hp: 120, flail: 8, boss: true, colors: ['#2a2a3a', '#9ab8d8'],
+    stash: { from: ['gem', 'cloth'], chance: [1, 0.5] },
+    pocket: ['dossier', 'poison_pen', 'informant', 'dossier'],
+    phases: [{
+      atHp: 60, block: 12,
+      pocket: ['blackmail', 'silent_blade', 'informant', 'poison_pen'],
+      text: 'The Spymaster burns her notes. She knows every move you have left.',
+    }],
+    blurb: 'She has a file on you. It’s thicker than you’d like.',
+  },
+  admiral: {
+    name: 'The Admiral', hp: 150, flail: 9, boss: true, colors: ['#1a2a4a', '#d8d0c0'],
+    stash: { from: ['gem', 'rope'], chance: [1, 1, 0.5] },
+    pocket: ['broadside', 'boarding_pike', 'admirals_orders', 'broadside'],
+    phases: [{
+      atHp: 75, block: 14,
+      pocket: ['full_broadside', 'boarding_pike', 'ramming_speed', 'admirals_orders'],
+      text: 'The Admiral orders every gun run out.',
+    }],
+    blurb: 'He owns the fleet. Tonight you’re boarding his flagship.',
+  },
+  rat_king: {
+    // Fights beside a pack of rats, so both get the group's 60% HP: 200 → about 108 in the Vault.
+    name: 'The Rat King', hp: 200, flail: 8, boss: true, colors: ['#4a3d34', '#c9a227'],
+    stash: { from: ['gem', 'hide'], chance: [1, 1, 0.5] },
+    pocket: ['crown_of_tails', 'plague_bite', 'swarm_call', 'crown_of_tails'],
+    phases: [{
+      atHp: 55, block: 10,
+      pocket: ['kings_feast', 'gnaw', 'swarm_call', 'crown_of_tails'],
+      text: 'The Rat King screeches. The whole court comes boiling out of the walls.',
+    }],
+    blurb: 'A crown of knotted tails, and a court that never sleeps.',
   },
 };
 
@@ -3119,7 +3237,7 @@ const CONTRACTS = {
     maxHp: -5, pay: { cloth: 2, hide: 2 },
   },
   long_way: {
-    name: 'The Long Way', text: 'Don’t stop at the Magistrate: push on and pull off a Grand Heist.',
+    name: 'The Long Way', text: 'Don’t stop at the city’s vault: push on and pull off a Grand Heist.',
     needs: 'grand', pay: { gem: 1, powder: 2 },
   },
   treasure_hunter: {
@@ -4468,10 +4586,17 @@ function goHome(run) {
   return run.screen === 'onward' ? { ...structuredClone(run), screen: 'over' } : run;
 }
 
+/** The district's boss fight for this run (spec §13.3): one of its two, picked by the seed (no RNG draw). */
+function bossOf(run) {
+  const d = districtOf(run);
+  const list = d.bosses ?? [[d.boss]];
+  return [...list[(run.seed + d.id.length) % list.length]];
+}
+
 /** Which enemies the next Job is against. Advances the run's RNG after the first fight. */
 function nextEnemies(run) {
   const d = districtOf(run);
-  if (atKind(run, 'vault')) return [d.boss];
+  if (atKind(run, 'vault')) return bossOf(run);
   if (atMark(run)) return [d.marks[nextInt(run.rng, d.marks.length)]];
   if (run.fightsWon === 0) return [d.first];
   if (run.fightsWon >= PAIRS_FROM_WIN && nextFloat(run.rng) < PAIR_CHANCE) {
@@ -4631,7 +4756,7 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinit
   return out;
 }
 
-__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, waysOn, pushOn, inSight, goHome, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+__done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, waysOn, pushOn, inSight, goHome, bossOf, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
 })();
 
 // ---- src/core/craft.js
@@ -4784,6 +4909,13 @@ const EXTRAS = {
   bone_collector: `<path d="M22 50 C26 55 38 55 42 50" stroke="#e6dcc4" stroke-width="2.4" fill="none" stroke-dasharray="1.5 2"/><circle cx="32" cy="55.5" r="2.6" fill="#e6dcc4"/><path d="M48 44 C46 52 50 58 56 58 C60 56 60 48 55 44 Z" fill="#6b5a45"/>`,
   // A ring of iron keys and a hood band.
   warden: `<path d="M19 30 C24 25 40 25 45 30" stroke="#c9a227" stroke-width="1.6" fill="none"/><circle cx="52" cy="48" r="4.5" fill="none" stroke="#c9a227" stroke-width="1.6"/><path d="M52 52 v6 h2 M50 52 v5 h-2" stroke="#c9a227" stroke-width="1.4" fill="none"/>`,
+  // --- Second bosses (spec §13.3) ---
+  // A veil over the eyes and a long quill.
+  spymaster: `<path d="M18 30 C24 26 40 26 46 30 L46 36 C40 33 24 33 18 36 Z" fill="#c8d4e4" opacity=".45"/><path d="M50 56 L58 30 L60 31 L53 57 Z" fill="#e6e1d6"/><path d="M58 30 C62 24 60 18 56 16 C58 22 56 26 58 30 Z" fill="#9ab8d8"/>`,
+  // A bicorne hat and gold epaulettes.
+  admiral: `<path d="M10 22 C20 8 44 8 54 22 C44 18 20 18 10 22 Z" fill="#101a2e"/><path d="M14 21 C24 17 40 17 50 21" stroke="#d8b44a" stroke-width="1.6" fill="none"/><rect x="10" y="44" width="10" height="4" rx="2" fill="#d8b44a"/><rect x="44" y="44" width="10" height="4" rx="2" fill="#d8b44a"/>`,
+  // A crown of knotted tails.
+  rat_king: `<path d="M20 22 L24 12 L28 20 L32 10 L36 20 L40 12 L44 22 Z" fill="#c9a227"/><path d="M14 54 C8 50 10 42 16 44 M50 54 C56 50 54 42 48 44" stroke="#d98a8a" stroke-width="1.6" fill="none"/><circle cx="32" cy="16" r="1.6" fill="#e04a4a"/>`,
   // A tall hat and a lit lantern on a pole.
   lamplighter: `<rect x="22" y="6" width="20" height="16" rx="1.5" fill="#1a1410"/><rect x="16" y="20" width="32" height="4" rx="2" fill="#120e0b"/><rect x="22" y="17" width="20" height="2.5" fill="#f3c04a"/><path d="M54 14 L54 60" stroke="#3a2a1a" stroke-width="2"/><path d="M50 16 h8 v10 h-8 Z" fill="#2a2016"/><rect x="51.3" y="17.5" width="5.4" height="7" fill="#f3c04a"/><circle cx="54" cy="21" r="6" fill="#f3c04a" opacity=".25"/>`,
 };
@@ -4979,7 +5111,7 @@ function helpOverlay() {
       <li><b>Hideout</b> A safe house. Either rest to heal ${Math.round(HIDEOUT_HEAL * 100)}% of your max HP, or upgrade a card (it gets a <b class="up-name">+</b> and does more). The <b>secret upgrade</b> upgrades 2 random cards you don’t get to choose, then you leave. Or <b>craft</b> one thing, as at a Workbench. Or <b>retire</b>: end the run there and go home to the Den with everything you carry.</li>
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
-      <li><b>Vault</b> The last floor: the fight against the Magistrate. Win it to crack the Vault: the run is won.</li>
+      <li><b>Vault</b> The last floor: the boss fight, against the Magistrate or the Spymaster (each run picks one; the Vault says which). Win it to crack the Vault: the run is won. The Docks (the Harbourmaster or the Admiral) and the Undercity (the Lamplighter or the Rat King and his court) have two bosses each too.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
       <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
@@ -5731,7 +5863,9 @@ let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, 
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let TREASURES; __imp("src/data/treasures.js", m => ({ TREASURES } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let fencePrice, canUpgrade, districtOf, depthOf, waysOn; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, districtOf, depthOf, waysOn } = m));
+let fencePrice, canUpgrade, districtOf, depthOf, waysOn, bossOf; __imp("src/core/run.js", m => ({ fencePrice, canUpgrade, districtOf, depthOf, waysOn, bossOf } = m));
+/** The name of a district's boss in this run (spec §13.3), e.g. 'The Spymaster'. */
+const bossName = (run, district) => enemyDef(bossOf({ ...run, district })[0]).name;
 let PUSH_ON_HEAL; __imp("src/data/districts.js", m => ({ PUSH_ON_HEAL } = m));
 let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
@@ -5745,6 +5879,9 @@ let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const BOSS_END = {
   magistrate: ['The vault is open', 'The Magistrate drops his keys. Everything inside is yours.'],
   harbourmaster: ['The harbour is yours', 'The Harbourmaster goes off the end of the pier. Every ship in port just changed hands.'],
+  spymaster: ['The vault is open', 'The Spymaster’s files scatter across the floor. Every secret in the city is yours now.'],
+  admiral: ['The fleet is yours', 'The Admiral strikes his colours. Every ship in the harbour flies yours now.'],
+  rat_king: ['The crown is yours', 'The Rat King’s court scatters into the walls. His crown of tails sits on your head now.'],
   lamplighter: ['The lights are yours', 'The Lamplighter’s lantern rolls across the floor and goes out. Every shadow down here now belongs to you.'],
 };
 
@@ -5817,7 +5954,7 @@ function onwardHtml(run) {
   }).join('');
   return `<section class="screen center onward">
     <h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
-    <p class="lead">The Magistrate is down and the win is yours, whatever happens next.</p>
+    <p class="lead">${bossName(run, 'city')} is down and the win is yours, whatever happens next.</p>
     <p>Go home now, or push on for a Grand Heist. Caught after this, you keep the win but only half your materials.</p>
     <div class="choice">
       <button class="btn ghost rumor-choice" data-action="go-home">Head home<span>End the run with everything you carry.</span></button>
@@ -5832,15 +5969,15 @@ function overHtml(run) {
   const where = run.floor ? `${d.id === 'city' ? '' : d.name.replace(/^The /, 'the ') + ' '}floor ${run.floor} of ${d.floors}` : 'the first street';
   const head = run.grand
     ? `<h2 class="display" style="font-size:40px;margin:0">Grand Heist</h2>
-       <p class="lead">The Magistrate and ${districtOf(run).id === 'undercity' ? 'the Lamplighter' : 'the Harbourmaster'}, in one night. The city will talk about this for years.</p>
+       <p class="lead">${bossName(run, 'city')} and ${bossName(run, districtOf(run).id).replace(/^The /, 'the ')}, in one night. The city will talk about this for years.</p>
        ${run.haul ? vaultHtml(run) : ''}`
     : run.caught
     ? `<h2 class="display" style="font-size:40px;margin:0">${districtOf(run).id === 'undercity' ? 'Lost in the dark' : 'Caught on the docks'}</h2>
-       <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}. The Magistrate’s vault still counts as a win; half your materials stay ${districtOf(run).id === 'undercity' ? 'in the tunnels' : 'on the quay'}.</p>
+       <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}. The city’s vault still counts as a win; half your materials stay ${districtOf(run).id === 'undercity' ? 'in the tunnels' : 'on the quay'}.</p>
        ${run.haul ? vaultHtml(run) : ''}`
     : run.won
     ? `<h2 class="display" style="font-size:40px;margin:0">The heist is done</h2>
-       <p class="lead">The Magistrate’s keys are yours. One door left.</p>
+       <p class="lead">${bossName(run, 'city')}’s keys are yours. One door left.</p>
        ${run.haul ? vaultHtml(run) : ''}`
     : run.retired
     ? `<h2 class="display" style="font-size:40px;margin:0">Retired</h2>
@@ -6309,7 +6446,7 @@ __done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicBut
 // The city map: floors from 1 (bottom) to 15 (the Vault, top). Pure HTML builder.
 let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 let FLOORS, reachableNodes, nodeById, isHidden; __imp("src/core/map.js", m => ({ FLOORS, reachableNodes, nodeById, isHidden } = m));
-let inSight; __imp("src/core/run.js", m => ({ inSight } = m));
+let inSight, bossOf; __imp("src/core/run.js", m => ({ inSight, bossOf } = m));
 let trinketDef; __imp("src/data/trinkets.js", m => ({ trinketDef } = m));
 let soundButton; __imp("src/ui/sound.js", m => ({ soundButton } = m));
 let musicButton; __imp("src/ui/music.js", m => ({ musicButton } = m));
@@ -6344,9 +6481,14 @@ const NODE_INFO = {
 };
 
 /** The top of each later district (spec §3.1a–b). */
+// The Vault names this run's boss (spec §13.3): each district has two, picked by the seed.
 const BOSS_VAULT = {
-  docks: ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'],
-  undercity: ['Vault', 'The Lamplighter’s lamp room. Beat him for a Grand Heist.'],
+  magistrate: ['Vault', 'The Magistrate’s vault. The end of the run.'],
+  spymaster: ['Vault', 'The Spymaster’s vault. She has read your file. The end of the run.'],
+  harbourmaster: ['Vault', 'The Harbourmaster’s office. Beat him for a Grand Heist.'],
+  admiral: ['Vault', 'The Admiral’s flagship. Beat him for a Grand Heist.'],
+  lamplighter: ['Vault', 'The Lamplighter’s lamp room. Beat him for a Grand Heist.'],
+  rat_king: ['Vault', 'The Rat King’s court. He never fights alone. Beat him for a Grand Heist.'],
 };
 const DARK = ['?', 'Too dark to see yet. You see 3 floors ahead.'];
 const TUNNEL = ['Tunnel', 'Inside the cave. When you follow the draught out, you come up at its far end.'];
@@ -6382,7 +6524,7 @@ function mapHtml(run) {
   })).join('');
   const nodes = shown.map(n => {
     const dark = !inSight(run, n);
-    const [label, what] = dark ? DARK : n.kind === 'vault' && BOSS_VAULT[district.id] ? BOSS_VAULT[district.id] : n.cave != null ? caveInfo(run, n) : NODE_INFO[n.kind];
+    const [label, what] = dark ? DARK : n.kind === 'vault' && BOSS_VAULT[bossOf(run)[0]] ? BOSS_VAULT[bossOf(run)[0]] : n.cave != null ? caveInfo(run, n) : NODE_INFO[n.kind];
     const state = n.id === run.at ? 'here' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : '';
     return `<button class="node ${dark ? 'dark' : `k-${n.kind}`} ${n.cave != null ? 'in-cave' : ''} ${state}" style="left:${xPct(n)}%;top:${yPx(n)}px"
       data-action="node" data-id="${n.id}" ${reach.has(n.id) ? '' : 'disabled'}
@@ -7582,7 +7724,7 @@ function describe(events) {
         if (ev.target === 'player') { ui.hitPlayer = true; out.push(`<span class="bad">Bleed −${ev.amount} HP</span>`); }
         else out.push(`${combat.enemies[ev.target].name} bleeds for ${ev.amount}.`);
         break;
-      case 'phase': fx.push({ kind: 'banner', text: `PHASE ${combat.enemies[ev.enemy].phase + 1}!`, sub: 'The Magistrate gets serious', tone: 'boss', ms: 1800 }); sounds.add('caught'); out.push(`<span class="bad">${ev.text}</span> New pocket, alert cleared.`); break;
+      case 'phase': fx.push({ kind: 'banner', text: `PHASE ${combat.enemies[ev.enemy].phase + 1}!`, sub: `${combat.enemies[ev.enemy].name} gets serious`, tone: 'boss', ms: 1800 }); sounds.add('caught'); out.push(`<span class="bad">${ev.text}</span> New pocket, alert cleared.`); break;
       case 'trinket': out.push(`<span class="good">${trinketDef(ev.id).name}!</span>`); break;
       case 'hidden': fx.push({ kind: 'status', to: 'player', status: 'hidden' }); out.push('You slip into the shadows.'); break;
       case 'hiddenDodge': out.push('Hidden — the blow only grazes you.'); break;
