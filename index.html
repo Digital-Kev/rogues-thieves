@@ -2177,7 +2177,7 @@ __done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, CAUGHT_DAMAGE, STEAL_C
 // Ordered gentlest first; tuned with tools/sim.mjs --heat=N (spec §12.8 has the results).
 const HEAT = [
   null,
-  { name: 'Greedy fence', text: 'The Fence charges 25% more.', fenceMult: 0.25 },
+  { name: 'Greedy fence', text: 'Fence cards and Trinkets cost 25% more.', fenceMult: 0.25 },
   { name: 'Lean pickings', text: 'Fights pay 25% less gold.', goldMult: -0.25 },
   { name: 'Word gets out', text: 'Enemies have 5% more HP and hit 5% harder.', power: 0.05 },
   { name: 'Rough hands', text: 'Getting caught costs 1 more HP.', caughtExtra: 1 },
