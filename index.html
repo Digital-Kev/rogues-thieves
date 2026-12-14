@@ -163,6 +163,8 @@ button.foe-head {
 .duo .foe-name { font-size: 16px; }
 .duo .intent { flex-wrap: wrap; font-size: 13px; padding: 2px 8px; gap: 2px 4px; border-radius: 10px; }
 .duo .row { grid-auto-flow: row; grid-auto-rows: auto; grid-auto-columns: auto; gap: 8px; }
+/* Wide screens: two pocket cards a row, so a 4-card boss beside its rats still fits. */
+@media (min-width: 700px) and (min-height: 561px) { .duo .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card.compact {
   min-height: 44px; padding: 4px 6px 4px 32px; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: center;
 }
@@ -229,7 +231,7 @@ button.foe-head {
 /* ---------- Inspector ---------- */
 .inspect {
   border-radius: 14px; background: #00000033; padding: 10px 12px;
-  display: grid; align-content: center; gap: 8px; text-align: center; overflow: auto;
+  display: grid; align-content: center; align-content: safe center; gap: 8px; text-align: center; overflow: auto;
 }
 .inspect .big-name { font-size: 22px; margin: 0; }
 .inspect .big-text { font-size: 17px; margin: 0; }
@@ -5323,6 +5325,9 @@ function helpOverlay() {
       <li><b>Workbench</b> Craft as much as your materials allow: items, new cards, and mods for your cards.</li>
       <li><b>Rumor</b> A short street scene with 2–3 choices. Each button says exactly what it does; gambles show their real odds. Some cost gold, and some lead into a fight.</li>
       <li><b>Vault</b> The last floor: the boss fight, against the Magistrate or the Spymaster (each run picks one; the Vault says which). Win it to crack the Vault: the run is won. The Docks (the Harbourmaster or the Admiral) and the Undercity (the Lamplighter or the Rat King and his court) have two bosses each too.</li>
+      <li><b>Contracts</b> In the Den, pick one of today’s 3 contracts (or none) before a run, such as never being caught or never stopping at a Fence. The map shows it, crossed out if you break it. Keep it and win, and it pays materials into the Den. Not in the Daily Heist.</li>
+      <li><b>Feats</b> One-time challenges on the Den’s board. Each pays materials the first time you do it.</li>
+      <li><b>Mark traits</b> Every Mark has a trait, written under its name: Armoured, Alert, Greedy or Vicious.</li>
       <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
       <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
