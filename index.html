@@ -2747,8 +2747,11 @@ function link(rng, lower, upper) {
 /** Node ids the player may move to: floor 1 at the start, otherwise the current node's links. */
 function reachableNodes(map, atId) {
   if (atId == null) return map.nodes.filter(n => n.floor === 1).map(n => n.id);
-  return (map.nodes.find(n => n.id === atId)?.next ?? []).filter(id => !isHidden(map, id));
+  return (map.nodes.find(n => n.id === atId)?.next ?? []).filter(id => !isHidden(map, id) && !caveDone(map, id));
 }
+
+/** Is this node in a cave you backed out of (spec §12.4a)? It stays drawn but can't be entered. */
+const caveDone = (map, id) => { const n = nodeById(map, id); return n?.cave != null && !!map.caves?.[n.cave]?.done; };
 
 /** Is this node in a cave that hasn't been revealed yet? */
 function isHidden(map, id) {
@@ -3111,20 +3114,32 @@ function burnTorch(run) {
   return r;
 }
 
-/** Follow the draught out: back on the map at the cave's last stop, its exit the next choice. */
+/** Has the run been in the cave's back row, where the draught comes from? */
+const reachedBack = cave => cave.rooms.slice(0, cave.cols).some(room => room.visited);
+
+/**
+ * Leave the cave. From the back row you follow the draught out: back on the map at the cave's
+ * last stop, its exit the next choice. Before that you go back the way you came: to the
+ * entrance, with the cave spent, so leaving at once is never a free shortcut up the map.
+ */
 function leaveCave(run) {
   if (run.screen !== 'cave' || !run.cave) return run;
   const r = structuredClone(run);
-  const ids = r.map.caves[r.cave.index].nodes;
-  for (const id of ids) if (!r.path.includes(id)) r.path.push(id);
-  r.at = ids.at(-1);
+  const cave = r.map.caves[r.cave.index];
+  if (reachedBack(r.cave)) {
+    for (const id of cave.nodes) if (!r.path.includes(id)) r.path.push(id);
+    r.at = cave.nodes.at(-1);
+  } else {
+    cave.done = true;
+    r.at = cave.entrance;
+  }
   r.floor = nodeById(r.map, r.at).floor;
   r.cave = null;
   r.screen = 'map';
   return r;
 }
 
-__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, leaveCave });
+__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, reachedBack, leaveCave });
 })();
 
 // ---- src/data/rumors.js
@@ -4685,7 +4700,7 @@ let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, ITEMS } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let canOpenChest, caveNeighbours, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL } = m));
+let canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
@@ -4840,10 +4855,10 @@ function caveHtml(run) {
         <p class="lead cave-note">${caveNote(run)}</p>
         <div class="screen-foot cave-foot">
           <button class="btn ghost" data-action="cave-torch" ${torches ? '' : 'disabled'}>${torches ? `Burn a Torch (+${TORCH_OIL} oil) · ${torches} left` : 'No Torch to burn'}</button>
-          <button class="btn" data-action="cave-leave">Follow the draught out</button>
+          <button class="btn${reachedBack(c) ? '' : ' ghost'}" data-action="cave-leave">${reachedBack(c) ? 'Follow the draught out' : 'Go back the way you came'}</button>
         </div>
         <div class="cave-legend meta">${legend}</div>
-        <p class="meta">A lit Torch also keeps you safe from traps for the rest of this cave. The back of the cave always hides a chest or a cache.</p>
+        <p class="meta">${reachedBack(c) ? 'You can feel the draught: it leads out further up the map.' : 'The draught comes from the back row. Reach it and you come out further up the map; turn back before then and you leave where you came in.'} The back row always hides a chest or a cache. A lit Torch keeps you safe from traps for the rest of this cave.</p>
       </div>
     </div>
   </section>`;
