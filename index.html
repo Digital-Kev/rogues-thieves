@@ -1876,13 +1876,13 @@ const CARDS = {
   // ── Second bosses' pockets (spec §13.3) ──
   dossier: {
     name: 'Dossier', type: 'loot', cost: 1, rarity: 'uncommon', guard: 25,
-    text: 'Deal 6 damage. Apply Exposed 2.',
-    effects: [{ type: 'damage', amount: 6 }, { type: 'status', status: 'exposed', amount: 2, target: 'foe' }],
+    text: 'Deal 5 damage. Apply Exposed 1.',
+    effects: [{ type: 'damage', amount: 5 }, { type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
   },
   poison_pen: {
     name: 'Poison Pen', type: 'loot', cost: 1, rarity: 'rare', guard: 30,
-    text: 'Deal 4 damage. Apply Bleed 5.',
-    effects: [{ type: 'damage', amount: 4 }, { type: 'status', status: 'bleed', amount: 5, target: 'foe' }],
+    text: 'Deal 4 damage. Apply Bleed 3.',
+    effects: [{ type: 'damage', amount: 4 }, { type: 'status', status: 'bleed', amount: 3, target: 'foe' }],
   },
   informant: {
     name: 'Informant', type: 'loot', cost: 1, rarity: 'uncommon', guard: 20,
@@ -1891,13 +1891,13 @@ const CARDS = {
   },
   blackmail: {
     name: 'Blackmail', type: 'loot', cost: 2, rarity: 'rare', guard: 35,
-    text: 'Deal 9 damage twice. Apply Exposed 1.',
-    effects: [{ type: 'damage', amount: 9, hits: 2 }, { type: 'status', status: 'exposed', amount: 1, target: 'foe' }],
+    text: 'Deal 7 damage twice.',
+    effects: [{ type: 'damage', amount: 7, hits: 2 }],
   },
   silent_blade: {
     name: 'Silent Blade', type: 'loot', cost: 2, rarity: 'rare', guard: 40,
-    text: 'Deal 20 damage.',
-    effects: [{ type: 'damage', amount: 20 }],
+    text: 'Deal 16 damage.',
+    effects: [{ type: 'damage', amount: 16 }],
   },
   broadside: {
     name: 'Broadside', type: 'loot', cost: 2, rarity: 'uncommon', guard: 25,
@@ -2148,11 +2148,11 @@ const UPGRADES = {
   golden_seal: { text: 'Deal 9 damage twice.', effects: [dmg(9, 2)] },
   sentence: { text: 'Apply Weak 3. Apply Bleed 6.', effects: [st('weak', 3), st('bleed', 6)] },
   // Second bosses (spec §13.3)
-  dossier: { text: 'Deal 9 damage. Apply Exposed 3.', effects: [dmg(9), st('exposed', 3)] },
-  poison_pen: { text: 'Deal 6 damage. Apply Bleed 7.', effects: [dmg(6), st('bleed', 7)] },
+  dossier: { text: 'Deal 8 damage. Apply Exposed 2.', effects: [dmg(8), st('exposed', 2)] },
+  poison_pen: { text: 'Deal 6 damage. Apply Bleed 5.', effects: [dmg(6), st('bleed', 5)] },
   informant: { text: 'Gain 14 Block. Apply Weak 2.', effects: [blk(14), st('weak', 2)] },
-  blackmail: { text: 'Deal 12 damage twice. Apply Exposed 2.', effects: [dmg(12, 2), st('exposed', 2)] },
-  silent_blade: { text: 'Deal 27 damage.', effects: [dmg(27)] },
+  blackmail: { text: 'Deal 10 damage twice.', effects: [dmg(10, 2)] },
+  silent_blade: { text: 'Deal 22 damage.', effects: [dmg(22)] },
   broadside: { text: 'Deal 7 damage three times.', effects: [dmg(7, 3)] },
   boarding_pike: { text: 'Deal 16 damage.', effects: [dmg(16)] },
   admirals_orders: { text: 'Gain 19 Block. Apply Weak 2.', effects: [blk(19), st('weak', 2)] },
@@ -2589,7 +2589,7 @@ const ENEMIES = {
   spymaster: {
     name: 'The Spymaster', hp: 120, flail: 8, boss: true, colors: ['#2a2a3a', '#9ab8d8'],
     stash: { from: ['gem', 'cloth'], chance: [1, 0.5] },
-    pocket: ['dossier', 'poison_pen', 'informant', 'dossier'],
+    pocket: ['dossier', 'informant', 'poison_pen', 'informant'],
     phases: [{
       atHp: 60, block: 12,
       pocket: ['blackmail', 'silent_blade', 'informant', 'poison_pen'],
