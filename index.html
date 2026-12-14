@@ -1367,6 +1367,12 @@ const CARDS = {
     effects: [{ type: 'sleight', amount: 25 }, { type: 'draw', amount: 1 }],
   },
   // --- Mags' and Bram's starting cards (spec §12.7) ---
+  // Sable's starting card (spec §13.5).
+  decoy_purse: {
+    name: 'Decoy Purse', type: 'trick', cost: 0, rarity: 'starter',
+    text: 'Does nothing. Perfect for a Swap: the enemy wastes a turn on it.',
+    effects: [],
+  },
   misdirect: {
     name: 'Misdirect', type: 'guard', cost: 1, rarity: 'starter',
     text: 'Gain 4 Block. Become Hidden.',
@@ -2118,6 +2124,7 @@ const UPGRADES = {
   duck: { text: 'Gain 8 Block.', effects: [blk(8)] },
   distraction: { text: 'Your next steal gets +35%. Draw 1 card.', effects: [sleight(35), draw(1)] },
   misdirect: { text: 'Gain 7 Block. Become Hidden.', effects: [blk(7), hidden] },
+  decoy_purse: { text: 'Draw 1 card. Still perfect for a Swap.', effects: [draw(1)] },
   crowbar: { text: 'Deal 11 damage.', effects: [dmg(11)] },
   brace: { text: 'Gain 10 Block.', effects: [blk(10)] },
   twin_daggers: { text: 'Deal 6 damage twice.', effects: [dmg(6, 2)] },
@@ -2711,7 +2718,8 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     phase: 'player',
     player: {
       hp, maxHp, block: 0, energy: ENERGY_PER_TURN, maxEnergy: ENERGY_PER_TURN,
-      sleight: 0, stealsLeft: STEALS_PER_TURN, stealsPerTurn: STEALS_PER_TURN, stealsTried: 0,
+      // Pip steals twice a turn (spec §13.5).
+      sleight: 0, stealsLeft: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsPerTurn: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsTried: 0,
       statuses: emptyStatuses(), hidden: false, cons: thief === 'mags' ? 1 : 0,
     },
     draw: [], hand: [], discard: [], exhaust: [],
@@ -2985,6 +2993,7 @@ let runEffects; __imp("src/core/effects.js", m => ({ runEffects } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 const BASE_CHANCE = 60;
 const ALERT_PENALTY = 15;
+const PIP_PENALTY = 10;
 const CAUGHT_DAMAGE = 3;
 const STEAL_COST = 0;
 const MIN_CHANCE = 5;
@@ -3014,6 +3023,8 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   parts.push({ label: 'guard', amount: -guard });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
   if (enemy.trait === 'alert') parts.push({ label: 'Alert', amount: -ALERT_TRAIT });
+  // Pip steals twice a turn; the second is harder (spec §13.5).
+  if (state.thief === 'pip' && p.stealsLeft < p.stealsPerTurn) parts.push({ label: 'Pip, second steal', amount: -PIP_PENALTY });
   if (state.heat?.stealPenalty) parts.push({ label: 'heat', amount: -state.heat.stealPenalty });
   const raw = parts.reduce((t, x) => t + x.amount, 0);
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
@@ -3095,7 +3106,7 @@ function trinketEffects(s, hook, enemyIndex, events) {
   }
 }
 
-__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, pickpocket });
+__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, PIP_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, pickpocket });
 })();
 
 // ---- src/data/heat.js
@@ -4189,6 +4200,19 @@ const THIEVES = {
     unlock: { stat: 'cavesOpened', need: 3, text: 'Go into 3 hidden caves' },
     items: { torch: 1 }, craftDiscount: 1,
   },
+  // Spec §13.5.
+  pip: {
+    name: 'Pip', title: 'the Quick', colors: ['#3d6b2f', '#16280f'],
+    text: 'Two Pickpockets every turn; the second is at 10% less. Same starting deck as Wren.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'],
+    unlock: { stat: 'stolenTotal', need: 60, text: 'Steal 60 cards in all' },
+  },
+  sable: {
+    name: 'Sable', title: 'the Swapper', colors: ['#2b2b2b', '#0c0c0c'],
+    text: 'Once a turn, for 1 energy and in place of the Pickpocket, Swap a card from your hand for one in an enemy’s pocket (not the move it holds ready): no roll, but the enemy keeps your card and plays it when that slot comes up. Starts with a Decoy Purse, which does nothing.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction', 'decoy_purse'],
+    unlock: { stat: 'grandWins', need: 1, text: 'Pull off a Grand Heist' },
+  },
 };
 const THIEF_IDS = Object.keys(THIEVES);
 
@@ -5275,6 +5299,51 @@ const cap = t => t[0].toUpperCase() + t.slice(1);
 __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardKind, pilesOverlay, helpOverlay });
 })();
 
+// ---- src/core/swap.js
+(() => {
+// Sable's Swap (spec §13.5): trade a card from your hand for one in an enemy's pocket.
+// No roll and no Caught, but it uses the turn's Pickpocket, costs energy, and the enemy
+// now carries your card in that slot and will play it.
+let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, makeCard, checkEnd } = m));
+let addToHand; __imp("src/core/deck.js", m => ({ addToHand } = m));
+const SWAP_COST = 1;
+
+/** Why this Swap can't happen right now, or null if it can. */
+function swapBlocked(state, handIndex, enemyIndex, pocketIndex) {
+  if (state.phase !== 'player') return 'The fight is over.';
+  if (state.thief !== 'sable') return 'Only Sable can swap.';
+  if (state.player.stealsLeft < 1) return 'Already stole this turn.';
+  if (state.player.energy < SWAP_COST) return 'Not enough energy.';
+  if (!state.hand[handIndex]) return 'Pick a card from your hand to give.';
+  const enemy = state.enemies[enemyIndex];
+  if (!enemy || enemy.hp <= 0) return 'No target.';
+  if (!enemy.pocket?.[pocketIndex]) return 'Nothing to swap for.';
+  if (pocketIndex === enemy.intent) return 'It’s holding that one ready. Swap for another card.';
+  return null;
+}
+
+function swapCard(state, handIndex, enemyIndex, pocketIndex) {
+  const why = swapBlocked(state, handIndex, enemyIndex, pocketIndex);
+  if (why) return refused(state, why);
+  const s = structuredClone(state);
+  const enemy = s.enemies[enemyIndex];
+  const [given] = s.hand.splice(handIndex, 1);
+  const taken = enemy.pocket[pocketIndex];
+  enemy.pocket[pocketIndex] = { uid: given.uid, id: given.id };   // it plays this when the slot comes up
+  s.player.energy -= SWAP_COST;
+  s.player.stealsLeft -= 1;
+  s.player.hidden = false;
+  const card = makeCard(s, taken.id, { stolenFrom: enemy.defId });
+  addToHand(s, card);
+  s.stolen.push({ ...card });
+  const events = [{ type: 'swap', enemy: enemyIndex, gave: given.id, cardId: taken.id }];
+  checkEnd(s, events);
+  return { state: s, events };
+}
+
+__done("src/core/swap.js", { SWAP_COST, swapBlocked, swapCard });
+})();
+
 // ---- src/ui/combat-view.js
 (() => {
 // Pure HTML builders for the combat screen. All text here comes from our own data files.
@@ -5287,6 +5356,7 @@ let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.j
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
 let TRAITS; __imp("src/data/traits.js", m => ({ TRAITS } = m));
+let SWAP_COST; __imp("src/core/swap.js", m => ({ SWAP_COST } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
 
@@ -5405,7 +5475,16 @@ function inspectorHtml(s, ui) {
       ${notes(d.text)}
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
-      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
+      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`}</button></div>
+      ${s.thief === 'sable' ? `<div><button class="btn ghost" data-action="swap" ${blocked || s.player.energy < SWAP_COST ? 'disabled' : ''}>Swap for it (${SWAP_COST} energy, no roll)</button></div>` : ''}`;
+  }
+  if (sel?.kind === 'swap') {
+    const e = s.enemies[sel.enemy];
+    const d = cardDef(e.pocket[sel.index].id);
+    return `<h3 class="big-name display">Swap for ${d.name}</h3>
+      <p class="big-text">Tap a card in your hand to give ${e.name}. You get ${d.name} for sure, no roll.</p>
+      <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing.</p>
+      <div><button class="btn ghost" data-action="swap-cancel">Cancel</button></div>`;
   }
   if (sel?.kind === 'stash') {
     const m = s.enemies[sel.enemy].stash?.[sel.index];
@@ -5419,7 +5498,7 @@ function inspectorHtml(s, ui) {
       <div class="meta">${md.notMaterial ? 'Win the fight and a hidden cave appears on your map' : 'Material · for crafting at a Workbench'} · taking it costs the enemy no move</div>
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       <div class="why">${parts.join(' · ')}</div>
-      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? 'Pickpocket (free, once a turn)'}</button></div>`;
+      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`}</button></div>`;
   }
   if (sel?.kind === 'con') {
     const t = ui.target ?? 0;
@@ -7516,6 +7595,7 @@ let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, hel
 let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
 let setMood, resumeMusic, toggleMusic, musicButton; __imp("src/ui/music.js", m => ({ setMood, resumeMusic, toggleMusic, musicButton } = m));
 let clock; __imp("src/ui/screens.js", m => ({ clock } = m));
+let swapCard; __imp("src/core/swap.js", m => ({ swapCard } = m));
 let play, unlockAudio, toggleMute, soundButton; __imp("src/ui/sound.js", m => ({ play, unlockAudio, toggleMute, soundButton } = m));
 /** The in-game menu: sound, music, undo, help, and back to the title (the run is saved). */
 const menuHtml = () => `<div class="overlay info-overlay" role="dialog" aria-label="Menu"><div class="panel info-panel menu-panel">
@@ -7831,6 +7911,11 @@ function describe(events) {
         else { ui.hitEnemy = ev.target; out.push(`Hit ${combat.enemies.length > 1 ? `${combat.enemies[ev.target].name} ` : ''}for ${ev.amount}${ev.blocked ? ` (${ev.blocked} blocked)` : ''}`); }
         break;
       case 'enemyPlay': attacker = ev.fumbled ? null : ev.enemy; out.push(ev.fumbled ? `${combat.enemies[ev.enemy].name} fumbles and loses its turn.` : `${combat.enemies[ev.enemy].name} plays ${ev.name}:`); break;
+      case 'swap':
+        fx.push({ kind: 'banner', text: 'SWAPPED!', sub: `${cardDef(ev.cardId).name} for your ${cardDef(ev.gave).name}`, tone: 'good' });
+        sounds.add('steal');
+        out.push(`<span class="good">Swapped</span> your ${cardDef(ev.gave).name} for ${cardDef(ev.cardId).name}.`);
+        break;
       case 'steal':
         fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId, mat: ev.mat });
         fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: ev.mat ? `${materialDef(ev.mat).icon} ${materialDef(ev.mat).name}` : cardDef(ev.cardId).name, tone: 'good' }
@@ -8031,6 +8116,7 @@ app.addEventListener('click', ev => {
         play('tap');
         return render();
       }
+      if (ui.sel?.kind === 'swap') return apply(swapCard(combat, index, ui.sel.enemy, ui.sel.index), 'steal');   // Sable gives this card
       if (ui.sel?.kind === 'hand' && ui.sel.index === index) return apply(playCard(combat, index, ui.target), 'play');
       ui.sel = { kind: 'hand', index }; return render();
     case 'stash': {
@@ -8136,6 +8222,8 @@ app.addEventListener('click', ev => {
     case 'target': ui.target = Number(el.dataset.enemy); return render();
     case 'con': ui.discarding = null; ui.sel = ui.sel?.kind === 'con' ? null : { kind: 'con' }; return render();
     case 'con-go': return ui.sel?.kind === 'con' ? apply(con(combat, ui.target ?? firstAlive(combat)), 'play') : undefined;
+    case 'swap': if (ui.sel?.kind === 'pocket') { ui.sel = { ...ui.sel, kind: 'swap' }; play('tap'); } return render();
+    case 'swap-cancel': ui.sel = null; return render();
     case 'steal': return ui.sel?.kind === 'pocket' || ui.sel?.kind === 'stash' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index, ui.sel.kind), 'steal') : undefined;
     case 'end':
       if (discardNeeded(combat) && combat.phase === 'player') { ui.discarding = []; ui.sel = null; return render(); }
