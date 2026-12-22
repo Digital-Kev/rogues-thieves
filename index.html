@@ -916,6 +916,33 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .react-tag.good, .react-line.good { color: #a9d8a0; }
 .react-line { font-size: 14px; color: #f0a58f; }
 .sig-chip { color: var(--coin); border-color: var(--coin); }
+.ledger-page { border-top: 1px solid #ffffff1a; }
+.feats .ledger-page summary { justify-content: space-between; gap: 10px; }
+.ledger-foe { margin: 4px 0 12px; }
+.ledger-foe > b { color: var(--coin); }
+.ledger-foe ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 14px; font-size: 14px; }
+.ledger-foe .blank { color: var(--muted); font-style: italic; }
+.duel-share { text-align: left; }
+.duel-share .backup-code { min-height: 9em; word-break: normal; overflow-wrap: anywhere; }
+.duel-code { min-height: 5em; }
+/* Two enemies on an upright phone: tall pockets scroll, so the middle panel always keeps room for the odds. */
+.duo .stash { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .combat:has(.foes.duo) { grid-template-rows: minmax(0, auto) minmax(172px, 1fr) auto auto auto; }
+  .foes.duo { overflow-y: auto; padding-top: 8px; margin-top: -8px; }
+}
+/* The panel's button never scrolls out of reach. */
+.inspect > div:has(> .btn) { position: sticky; bottom: 0; z-index: 1; }
+/* Less height to spare (two enemies, or a phone on its side): the odds sit beside the button. */
+.combat:has(.foes.duo) .inspect:has(.odds) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; }
+.combat:has(.foes.duo) .inspect:has(.odds) > * { flex: 1 0 100%; }
+.combat:has(.foes.duo) .inspect:has(.odds) > .odds { flex: 0 0 auto; order: 1; font-size: 28px; position: sticky; bottom: 8px; z-index: 1; }
+.combat:has(.foes.duo) .inspect:has(.odds) > div:has(> .btn) { flex: 0 0 auto; order: 1; }
+.combat:has(.foes.duo) .inspect:has(.odds) > :is(.why, .meta, .kw-notes) { order: 2; }
+@media (orientation: landscape) and (max-height: 860px) {
+  .combat:has(.foes.duo) .inspect:has(.odds) { padding: 6px 12px; gap: 4px 14px; }
+  .combat:has(.foes.duo) .inspect:has(.odds) > .react-line { order: 2; }
+}
 
 </style>
 </head>
@@ -2803,7 +2830,7 @@ __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY
 // holds from your deck, and whether he has retired. Pure helpers; run.js and den.js use them.
 let isCardId; __imp("src/data/cards.js", m => ({ isCardId } = m));
 const ROOK_MAX_LEVEL = 5;       // beat him at level 4 and he retires at 5
-const ROOK_CHANCE = 25;         // % of runs (from the second on) where he turns up
+const ROOK_CHANCE = 40;         // % of runs (from the second on) where he turns up
 const ROOK_HP_PER_LEVEL = 0.1;  // +10% HP a level
 const BASE_POCKET = ['rusty_shiv', 'cheap_trick', 'twin_cuts'];
 const MORE_POCKET = ['hook_knife', 'false_bottom', 'golden_seal', 'harbour_toll', 'iron_ruling'];
@@ -3008,10 +3035,13 @@ function con(state, enemyIndex) {
   return { state: s, events: [{ type: 'con', enemy: enemyIndex, was: intentCard(state.enemies[enemyIndex]).name }] };
 }
 
-/** What a card in a fight costs now: a Light card is 1 cheaper until first played. */
-/** What a card costs now. With the combat state, the Pawn Ticket (spec §13.1) counts too. */
+/**
+ * What a card in a fight costs now: a Light card is 1 cheaper until first played. With the combat
+ * state, the Pawn Ticket (spec §13.1) and Rook's free first turn (spec §14.5) count too.
+ */
 function cardCost(card, state = null) {
   const def = cardDef(card.id);
+  if (state?.thief === 'rook' && card.stolenOn === state.turn) return 0;
   const pawn = card.stolenFrom && !card.pawnUsed && state?.trinkets?.includes('pawn_ticket') ? 1 : 0;
   return Math.max(0, def.cost - (def.light && !card.lightUsed ? 1 : 0) - pawn);
 }
@@ -3238,7 +3268,7 @@ function stealBlocked(state, enemyIndex, pocketIndex, from = 'pocket') {
 
 /** A pocket card into your hand (mutates the clone). It's loot, unless it's your own, swapped in by Sable. */
 function takeCard(s, target, from) {
-  const card = makeCard(s, target.id, target.own ? {} : { stolenFrom: from });
+  const card = makeCard(s, target.id, target.own ? {} : { stolenFrom: from, ...(s.thief === 'rook' ? { stolenOn: s.turn } : {}) });
   addToHand(s, card);
   if (!target.own) s.stolen.push({ ...card });
   return card;
@@ -4482,6 +4512,14 @@ const THIEVES = {
     deck: ['jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction', 'decoy_purse'],
     unlock: { stat: 'grandWins', need: 1, text: 'Pull off a Grand Heist' },
   },
+  // Spec §14.5: your old rival, once he has retired (core/den.js counts his defeats).
+  rook: {
+    name: 'Rook', title: 'the Rival', colors: ['#3a3048', '#120e18'],
+    text: 'Your old rival, on your side at last. A card he steals costs 0 on the turn he steals it. He starts with 5 less max HP. Same starting deck as Wren.',
+    deck: ['jab', 'jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction'],
+    unlock: { stat: 'rookBeaten', need: 5, text: 'Beat Rook 5 times' },
+    maxHp: -5,
+  },
 };
 const THIEF_IDS = Object.keys(THIEVES);
 
@@ -4496,9 +4534,9 @@ __done("src/data/den.js", { ROOMS, ROOM_IDS, SET_REWARDS, THIEVES, THIEF_IDS });
 //   max:  { stat: n }  the stat is at most n
 //   pay:  Den materials paid once, when the feat is earned
 // Stats from the run: won, grand, heat (if won), caught, fences, fightSteals, runSteals, deck,
-// gold, lanterns, contract (1 if kept), daily (1 for a won Daily Heist), wren/mags/bram (1 for
+// gold, lanterns, contract (1 if kept), daily (1 for a won Daily Heist), wren/mags/bram/rook (1 for
 // the thief who won), docks/undercity (1 for a Grand Heist there). From the Den, after banking:
-// wins, sets, caves, stolenTotal.
+// wins, sets, caves, stolenTotal, rookRetired, ledger (entries), signatures (one-of-a-kind cards in it).
 const FEATS = {
   first_score: { name: 'First Score', text: 'Win a run.', need: { won: 1 }, pay: { cloth: 2, iron: 2 } },
   clean_job: { name: 'Clean Job', text: 'Win without ever being caught stealing.', need: { won: 1 }, max: { caught: 0 }, pay: { cloth: 2, powder: 2 } },
@@ -4520,10 +4558,53 @@ const FEATS = {
   collector: { name: 'Collector', text: 'Complete a treasure set.', need: { sets: 1 }, pay: { gem: 1, oil: 2 } },
   cave_crawler: { name: 'Cave Crawler', text: 'Go into 10 hidden caves in all.', need: { caves: 10 }, progress: 'caves', pay: { oil: 3, rope: 2 } },
   man_of_your_word: { name: 'Good for It', text: 'Keep a contract.', need: { contract: 1 }, pay: { iron: 2, cloth: 2 } },
+  open_book: { name: 'Open Book', text: 'Fill 20 entries in the Thief’s Ledger.', need: { ledger: 20 }, progress: 'ledger', pay: { cloth: 2, iron: 2 } },
+  black_book: { name: 'The Black Book', text: 'Fill 60 entries in the Thief’s Ledger.', need: { ledger: 60 }, progress: 'ledger', pay: { gem: 2, rope: 2 } },
+  one_of_a_kind: { name: 'One of a Kind', text: 'Steal a one-of-a-kind card from a Mark or a boss.', need: { signatures: 1 }, pay: { powder: 2, hide: 2 } },
+  full_set: { name: 'The Full Set', text: 'Steal all twelve one-of-a-kind cards.', need: { signatures: 12 }, progress: 'signatures', pay: { gem: 3 } },
+  last_one_standing: { name: 'Last One Standing', text: 'Beat Rook for good.', need: { rookRetired: 1 }, pay: { gem: 2, cloth: 2 } },
+  takes_one: { name: 'It Takes One', text: 'Win as Rook.', need: { rook: 1 }, pay: { gem: 1, rope: 2 } },
 };
 const FEAT_IDS = Object.keys(FEATS);
 
 __done("src/data/feats.js", { FEATS, FEAT_IDS });
+})();
+
+// ---- src/core/ledger.js
+(() => {
+// The Thief's Ledger (spec §14.3): every card that can be stolen, and which ones you have.
+// The Den keeps the plain ids (den.ledger); a run carries what it stole (run.ledger).
+let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
+let ENEMIES, enemyDef; __imp("src/data/enemies.js", m => ({ ENEMIES, enemyDef } = m));
+let CARDS, SIGNATURES, baseId; __imp("src/data/cards.js", m => ({ CARDS, SIGNATURES, baseId } = m));
+let rookPocket, ROOK_MAX_LEVEL; __imp("src/core/rival.js", m => ({ rookPocket, ROOK_MAX_LEVEL } = m));
+/** The cards an enemy can carry: pocket, every phase, and its signature card last. */
+function carriedBy(id) {
+  const e = enemyDef(id);
+  const pocket = id === 'rook' ? rookPocket(ROOK_MAX_LEVEL) : e.pocket;
+  return [...new Set([...pocket, ...(e.phases ?? []).flatMap(p => p.pocket), ...(e.signature ? [e.signature] : [])])];
+}
+
+/** Pages in order: each district's enemies and their cards, then Rook. */
+const LEDGER_PAGES = [
+  ...Object.values(DISTRICTS).map(d => ({
+    id: d.id, name: d.name,
+    enemies: [...new Set([d.first, ...d.regular, ...d.pairs.flat(), ...d.marks, ...d.bosses.flat()])],
+  })),
+  { id: 'rook', name: 'Your rival', enemies: ['rook'] },
+].map(p => ({ ...p, enemies: p.enemies.filter(id => ENEMIES[id]).map(id => ({ id, cards: carriedBy(id) })) }));
+
+/** Every stealable card once. */
+const LEDGER_CARDS = [...new Set(LEDGER_PAGES.flatMap(p => p.enemies.flatMap(e => e.cards)))];
+const known = new Set(LEDGER_CARDS);
+
+/** Plain ids of these cards that belong in the Ledger, each once. For saves and codes too. */
+const ledgerIds = list => Array.isArray(list)
+  ? [...new Set(list.filter(id => typeof id === 'string').map(baseId).filter(id => Object.hasOwn(CARDS, id) && known.has(id)))] : [];
+
+const signaturesIn = ledger => SIGNATURES.filter(id => (ledger ?? []).includes(id)).length;
+
+__done("src/core/ledger.js", { carriedBy, LEDGER_PAGES, LEDGER_CARDS, ledgerIds, signaturesIn });
 })();
 
 // ---- src/core/feats.js
@@ -4531,6 +4612,10 @@ __done("src/data/feats.js", { FEATS, FEAT_IDS });
 // Feats (spec §13.4): which ones a banked run earns, and progress on the counted ones.
 let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
 let contractState, fenceStops; __imp("src/core/contracts.js", m => ({ contractState, fenceStops } = m));
+let signaturesIn; __imp("src/core/ledger.js", m => ({ signaturesIn } = m));
+/** Counted totals that aren't a plain number in the Den. */
+const DEN_COUNT = { caves: d => d.cavesOpened ?? 0, ledger: d => d.ledger?.length ?? 0, signatures: d => signaturesIn(d.ledger) };
+
 /** The numbers feats are checked against: the run's own record, plus the Den's totals. */
 function featStats(den, run) {
   const won = run.won ? 1 : 0;
@@ -4543,9 +4628,11 @@ function featStats(den, run) {
     deck: run.deck?.length ?? 0, gold: run.gold ?? 0, lanterns: run.lanternsLit ?? 0,
     contract: contractState(run) === 'kept' ? 1 : 0,
     daily: won && run.daily ? 1 : 0,
-    wren: won && thief === 'wren' ? 1 : 0, mags: won && thief === 'mags' ? 1 : 0, bram: won && thief === 'bram' ? 1 : 0,
+    wren: won && thief === 'wren' ? 1 : 0, mags: won && thief === 'mags' ? 1 : 0, bram: won && thief === 'bram' ? 1 : 0, rook: won && thief === 'rook' ? 1 : 0,
+    rookRetired: den.rival?.retired ? 1 : 0,
     docks: run.grand && run.district === 'docks' ? 1 : 0, undercity: run.grand && run.district === 'undercity' ? 1 : 0,
     wins: den.wins ?? 0, sets: den.sets?.length ?? 0, caves: den.cavesOpened ?? 0, stolenTotal: den.stolenTotal ?? 0,
+    ledger: DEN_COUNT.ledger(den), signatures: DEN_COUNT.signatures(den),
   };
 }
 
@@ -4565,7 +4652,7 @@ function earnedFeats(den, run) {
 function featProgress(den, id) {
   const f = FEATS[id];
   if (!f?.progress) return null;
-  const have = f.progress === 'caves' ? den.cavesOpened ?? 0 : den[f.progress] ?? 0;
+  const have = DEN_COUNT[f.progress]?.(den) ?? den[f.progress] ?? 0;
   return { have: Math.min(have, f.need[f.progress]), goal: f.need[f.progress] };
 }
 
@@ -4661,6 +4748,7 @@ let FEATS; __imp("src/data/feats.js", m => ({ FEATS } = m));
 let earnedFeats; __imp("src/core/feats.js", m => ({ earnedFeats } = m));
 let normalizeRecord; __imp("src/core/record.js", m => ({ normalizeRecord } = m));
 let normalizeRival, rivalAfter; __imp("src/core/rival.js", m => ({ normalizeRival, rivalAfter } = m));
+let ledgerIds; __imp("src/core/ledger.js", m => ({ ledgerIds } = m));
 /** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
 const BASE_HEAT = 5;
 
@@ -4669,7 +4757,7 @@ const emptyDen = () => ({
   rooms: Object.fromEntries(ROOM_IDS.map(id => [id, 0])),
   sets: [], trinkets: [], freeBuilds: 0, heatMax: BASE_HEAT,
   runs: 0, wins: 0, grandWins: 0, cavesOpened: 0, thief: 'wren', heat: 0, bestHeat: {},
-  feats: [], stolenTotal: 0, rival: { level: 0, holds: null, retired: false },
+  feats: [], stolenTotal: 0, rival: { level: 0, holds: null, retired: false }, ledger: [],
 });
 
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -4694,6 +4782,7 @@ function normalizeDen(d) {
   den.feats = ids(d.feats, FEATS);
   den.stolenTotal = count(d.stolenTotal);
   den.rival = normalizeRival(d.rival);
+  den.ledger = ledgerIds(d.ledger);
   den.thief = thiefUnlocked(den, d.thief) ? d.thief : 'wren';
   den.heat = Number.isInteger(d.heat) && d.heat >= 0 && d.heat <= heatOpen(den) ? d.heat : 0;
   for (const id of Object.keys(THIEVES)) {
@@ -4705,11 +4794,17 @@ function normalizeDen(d) {
   return den;
 }
 
+/** How far the Den has got towards a thief's unlock. Rook's counts his defeats. */
+function unlockCount(den, id) {
+  const stat = THIEVES[id]?.unlock?.stat;
+  return (stat === 'rookBeaten' ? den?.rival?.level : den?.[stat]) ?? 0;
+}
+
 /** Can this thief be played? (spec §12.7: Mags after a win, Bram after 3 hidden caves.) */
 function thiefUnlocked(den, id) {
   const t = THIEVES[id];
   if (!t || !Object.hasOwn(THIEVES, id)) return false;
-  return !t.unlock || (den?.[t.unlock.stat] ?? 0) >= t.unlock.need;
+  return !t.unlock || unlockCount(den, id) >= t.unlock.need;
 }
 
 /** Pick the thief for the next run. Refused (same Den back) if locked or unknown. */
@@ -4775,12 +4870,14 @@ function bankRun(den, run) {
   // Feats (spec §13.4), checked last so they see this run's totals; each pays once.
   d.stolenTotal += count(run.cardsStolen);
   d.rival = rivalAfter(d.rival, run);     // Rook (spec §13.6)
+  const ledger = ledgerIds(run.ledger).filter(id => !d.ledger.includes(id));     // new entries (spec §14.3)
+  d.ledger.push(...ledger);
   const feats = earnedFeats(d, run);
   for (const id of feats) {
     d.feats.push(id);
     for (const [m, n] of Object.entries(FEATS[id].pay)) d.materials[m] = (d.materials[m] ?? 0) + n;
   }
-  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract, feats, rival: run.rook?.met ? run.rookResult ?? null : null } };
+  return { den: d, home: { outcome, materials, lost, treasures, recipes, sets, heatBest, thief, daily: run.daily ? d.daily : null, contract, feats, ledger, rival: run.rook?.met ? (d.rival.retired && run.rookResult === 'won' ? 'retired' : run.rookResult ?? null) : null } };
 }
 
 /** End the run at a Hideout and go home with everything. */
@@ -4874,7 +4971,7 @@ function decodeDen(text) {
   }
 }
 
-__done("src/core/den.js", { emptyDen, normalizeDen, thiefUnlocked, chooseThief, bankRun, retire, nextLevel, buildBlocked, buildRoom, denPerks, recipeCost, encodeDen, decodeDen });
+__done("src/core/den.js", { emptyDen, normalizeDen, unlockCount, thiefUnlocked, chooseThief, bankRun, retire, nextLevel, buildBlocked, buildRoom, denPerks, recipeCost, checksum, encodeDen, decodeDen });
 })();
 
 // ---- src/core/run.js
@@ -4898,6 +4995,7 @@ let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
 let TRAIT_IDS; __imp("src/data/traits.js", m => ({ TRAIT_IDS } = m));
 let rookFor; __imp("src/core/rival.js", m => ({ rookFor } = m));
 let fenceStops; __imp("src/core/contracts.js", m => ({ fenceStops } = m));
+let ledgerIds; __imp("src/core/ledger.js", m => ({ ledgerIds } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
@@ -4945,7 +5043,7 @@ function newRun(seed, handRule = 'keep5', den = null, thief = null, heat = null)
   };
   // Heat (spec §12.8): the Den's choice unless given, never above what the Den has opened.
   run.heat = Math.max(0, Math.min(heat ?? den?.heat ?? 0, heat != null && !den ? heat : heatOpen(den)));
-  run.maxHp -= heatRules(run.heat).maxHpLoss;
+  run.maxHp += (t.maxHp ?? 0) - heatRules(run.heat).maxHpLoss;
   run.hp = run.maxHp;
   for (const [k, n] of Object.entries(t.items ?? {})) run.items[k] = (run.items[k] ?? 0) + n;
   if (t.craftDiscount) run.craftDiscount = t.craftDiscount;
@@ -5123,6 +5221,7 @@ function finishFight(run, combat) {
   r.hp = combat.player.hp;
   if (combat.phase !== 'lost') r.gold += combat.player.goldGained ?? 0;   // gold from cards (spec §13.1)
   if (combat.player.timesCaught) r.timesCaught = (r.timesCaught ?? 0) + combat.player.timesCaught;
+  if (combat.stolen.length) r.ledger = ledgerIds([...(r.ledger ?? []), ...combat.stolen.map(c => c.id)]);   // spec §14.3
   r.materials = { ...(r.materials ?? {}) };
   r.lastReveal = null;
   for (const m of combat.taken ?? []) {
@@ -5261,6 +5360,66 @@ function pickRewards(rng, n, weight = RARITY_WEIGHT, extra = [], floor = Infinit
 }
 
 __done("src/core/run.js", { STARTER_DECK, FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, FLOOR_POWER, PAIRS_FROM_WIN, PAIR_CHANCE, REWARD_POOL, CAVE_MAP_CHANCE, SEAL_CHANCE, HIDEOUT_HEAL, newRun, dailyRun, chooseNode, leaveHideout, rest, hideoutUpgrade, hideoutSecret, districtOf, depthOf, waysOn, pushOn, inSight, goHome, bossOf, nextEnemies, atMark, caveMapChance, startRunFight, finishFight, resolveLoot, fencePrice, gainTrinket, chooseReward, canUpgrade, upgradeCard, pickRewards });
+})();
+
+// ---- src/core/challenge.js
+(() => {
+// Challenge a friend (spec §14.4): a finished run as a short code, and the run that code starts.
+// No server. The check at the end catches typos, not cheats.
+let newRun, depthOf; __imp("src/core/run.js", m => ({ newRun, depthOf } = m));
+let checksum; __imp("src/core/den.js", m => ({ checksum } = m));
+let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
+let HAND_RULES; __imp("src/core/combat.js", m => ({ HAND_RULES } = m));
+const n36 = n => Math.max(0, Math.floor(n)).toString(36);
+/** 0 knocked out or retired, 1 a win, 2 a Grand Heist. */
+const outcomeOf = run => run.grand ? 2 : run.won ? 1 : 0;
+const scoreOf = run => ({ outcome: outcomeOf(run), floor: depthOf(run), stolen: run.cardsStolen ?? 0, gold: run.gold ?? 0 });
+
+/** "RC1-seed-thief-heat-hand-outcome-floor-stolen-gold-check", numbers in base 36. Null for a Daily Heist. */
+function encodeChallenge(run) {
+  if (run.daily) return null;
+  const s = scoreOf(run);
+  const hand = Math.max(0, HAND_RULES.indexOf(run.handRule));
+  const body = [n36(run.seed), run.thief ?? 'wren', n36(run.heat ?? 0), hand, s.outcome, n36(s.floor), n36(s.stolen), n36(s.gold)].join('-');
+  return `RC1-${body}-${checksum(body)}`.toUpperCase();
+}
+
+/** The first whole challenge code in some text (any case; phones may swap the dashes), or null. */
+function decodeChallenge(text) {
+  const t = String(text ?? '').replace(/[‐-―−]/g, '-').toLowerCase();
+  const m = /\brc1-(([0-9a-z]{1,7})-([a-z]+)-([0-9a])-(\d)-([012])-([0-9a-z]{1,2})-([0-9a-z]{1,3})-([0-9a-z]{1,5}))-([0-9a-z]+)\b/.exec(t);
+  if (!m || checksum(m[1]) !== m[10]) return null;
+  const [seed, thief, heat, hand, outcome, floor, stolen, gold] = m.slice(2, 10);
+  const n = x => parseInt(x, 36);
+  if (n(seed) >= 2 ** 32 || !Object.hasOwn(THIEVES, thief) || !HAND_RULES[hand]) return null;
+  return { seed: n(seed), thief, heat: n(heat), handRule: HAND_RULES[hand], outcome: Number(outcome), floor: n(floor), stolen: n(stolen), gold: n(gold) };
+}
+
+/** The run a code starts: the same map, thief, Heat and hand style, with nothing from the Den. */
+function challengeRun({ seed, thief, heat, handRule, ...score }) {
+  return { ...newRun(seed, handRule, null, thief, heat), challenge: score };
+}
+
+/** 'won' | 'lost' | 'tied' against the challenge, or null if this run isn't one. */
+function challengeResult(run) {
+  if (!run.challenge) return null;
+  const mine = scoreOf(run);
+  for (const k of ['outcome', 'floor', 'stolen', 'gold']) {
+    if (mine[k] !== run.challenge[k]) return mine[k] > run.challenge[k] ? 'won' : 'lost';
+  }
+  return 'tied';
+}
+
+/** How a run went, in a few words: "cracked the Vault", "reached floor 9". */
+const scoreText = s => `${s.outcome === 2 ? 'pulled off a Grand Heist' : s.outcome === 1 ? 'cracked the Vault' : `reached floor ${s.floor}`} with ${s.stolen} card${s.stolen === 1 ? '' : 's'} stolen and ${s.gold} gold`;
+
+/** The message to send a friend, code included. */
+function challengeText(run) {
+  const heat = run.heat ? ` at Heat ${run.heat}` : '';
+  return `Rogue’s Thieves challenge: I ${scoreText(scoreOf(run))} as ${THIEVES[run.thief ?? 'wren'].name}${heat}. Beat me! In the Den, tap “Enter a challenge code” and paste this: ${encodeChallenge(run)}`;
+}
+
+__done("src/core/challenge.js", { encodeChallenge, decodeChallenge, challengeRun, challengeResult, scoreText, challengeText });
 })();
 
 // ---- src/core/craft.js
@@ -5609,6 +5768,7 @@ function helpOverlay() {
       <li>Your HP carries over between fights. At 0 HP the run is over. Each run starts fresh, but what you bring home to the <b>Thieves’ Den</b> stays.</li>
       <li>New here? Tips pop up the first time each thing happens. Turn them back on any time with <b>Show tips again</b> in the ☰ menu or the Den.</li>
       <li><b>Daily Heist</b> (in the Den): the same city for everyone each day, one try, as Wren with no Den boosts. Play on back-to-back days to build a streak. <b>Heat</b> opens after your first win: each level adds a twist that makes runs harder, and each thief remembers the highest Heat they’ve beaten.</li>
+      <li><b>Challenge a friend:</b> when a run ends, copy its challenge and send it. They paste it into their Den and play the same map, thief and Heat with no Den boosts. The better run wins: a Grand Heist, then a win, then the highest floor, then cards stolen, then gold.</li>
       <li>Play like an app, even offline: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, use the browser menu and <b>Install app</b> or <b>Add to Home screen</b>.</li>
       <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
     <h3 class="sub">Stops on the map</h3><ul class="help-list">
@@ -5622,8 +5782,9 @@ function helpOverlay() {
       <li><b>Contracts</b> In the Den, pick one of today’s 3 contracts (or none) before a run, such as never being caught or never stopping at a Fence. The map shows it, crossed out if you break it. Keep it and win, and it pays materials into the Den. Not in the Daily Heist.</li>
       <li><b>Feats</b> One-time challenges on the Den’s board. Each pays materials the first time you do it.</li>
       <li><b>One-of-a-kind cards</b> Every Mark and boss carries one card found nowhere else, marked ★ beside its pocket. It’s hard to steal, and taking it doesn’t cost the enemy a move, but it’s yours for the run. A boss’s goes straight into your deck.</li>
+      <li><b>Thief’s Ledger</b> A book in the Den of every card there is to steal, filled in as you steal them, win or lose. Feats pay for filling it.</li>
       <li><b>Mark traits</b> Every Mark has a trait, written under its name: Armoured, Alert, Greedy or Vicious.</li>
-      <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards (never more than one) until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
+      <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards (never more than one) until you beat him. Each time you win he comes back stronger; beat him five times and he gives up the fight and joins you as a playable thief.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
       <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
@@ -6292,7 +6453,7 @@ let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES; __imp("src/data/crafting.js", m => ({ RECIPES } = m));
-let buildBlocked, nextLevel; __imp("src/core/den.js", m => ({ buildBlocked, nextLevel } = m));
+let buildBlocked, nextLevel, unlockCount; __imp("src/core/den.js", m => ({ buildBlocked, nextLevel, unlockCount } = m));
 let costHtml, materialsBar; __imp("src/ui/bench-view.js", m => ({ costHtml, materialsBar } = m));
 let HEAT; __imp("src/data/heat.js", m => ({ HEAT } = m));
 let heatOpen; __imp("src/core/heat.js", m => ({ heatOpen } = m));
@@ -6302,10 +6463,13 @@ let contractOffer; __imp("src/core/contracts.js", m => ({ contractOffer } = m));
 let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
 let featProgress; __imp("src/core/feats.js", m => ({ featProgress } = m));
+let LEDGER_PAGES, LEDGER_CARDS; __imp("src/core/ledger.js", m => ({ LEDGER_PAGES, LEDGER_CARDS } = m));
+let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
+let scoreText; __imp("src/core/challenge.js", m => ({ scoreText } = m));
 /** Rook, the rival (spec §13.6): where things stand. Nothing before you've met him. */
 function rivalHtml(den) {
   const r = den.rival ?? {};
-  if (r.retired) return '<p class="meta">🪶 Rook has retired. The city is yours.</p>';
+  if (r.retired) return '<p class="meta">🪶 Rook has retired as your rival. He’s in your Barracks now, if you want him.</p>';
   if (!r.level && !r.holds) return '';
   return `<p class="meta">🪶 Rook, your rival: beaten ${r.level} of 5 times.${r.holds ? ` He’s holding your ${cardDef(r.holds).name}.` : ''}</p>`;
 }
@@ -6325,6 +6489,22 @@ function featsHtml(den) {
   return `<details class="feats"><summary class="sub">Feats ${done.size} / ${FEAT_IDS.length}</summary>
     <p class="meta">One-time challenges. Each pays its materials into the Den the first time you do it.</p>
     <ul class="feat-list">${rows}</ul></details>`;
+}
+
+/** The Thief's Ledger (spec §14.3): a fold-out page per district; blanks for what you haven't stolen. */
+function ledgerHtml(den) {
+  const have = new Set(den.ledger ?? []);
+  const pages = LEDGER_PAGES.map(p => {
+    const all = [...new Set(p.enemies.flatMap(e => e.cards))];
+    const foes = p.enemies.map(e => `<div class="ledger-foe"><b>${enemyDef(e.id).name}</b><ul>${e.cards.map(id => {
+      const d = cardDef(id);
+      const star = d.signature ? '★ ' : '';
+      return have.has(id) ? `<li><b>${star}${d.name}</b> ${d.text}</li>` : `<li class="blank">${star}Not stolen yet</li>`;
+    }).join('')}</ul></div>`).join('');
+    return `<details class="ledger-page"><summary>${p.name} <span class="meta">${all.filter(id => have.has(id)).length} / ${all.length}</span></summary>${foes}</details>`;
+  }).join('');
+  return `<details class="feats ledger"><summary class="sub">Thief’s Ledger ${have.size} / ${LEDGER_CARDS.length}</summary>
+    <p class="meta">Every card there is to steal. A card is written in when the fight ends, won or lost. ★ marks one-of-a-kind cards.</p>${pages}</details>`;
 }
 
 /** Today's contracts (spec §13.2): pick one, or none, before starting the run. */
@@ -6357,9 +6537,10 @@ function homeHtml(home) {
   const heat = home.heatBest ? `<p class="set-done">Heat ${home.heatBest} beaten: a new best for ${THIEVES[home.thief]?.name ?? 'Wren'}.</p>` : '';
   const daily = home.daily?.today ? `<p class="set-done">Daily Heist: ${home.daily.today.won ? 'you cracked the Vault' : `you reached floor ${home.daily.today.floor}`}. Streak ${home.daily.streak} ${home.daily.streak === 1 ? 'day' : 'days'}.</p>` : '';
   const deal = home.contract ? `<p class="${home.contract.kept ? 'set-done' : 'meta'}">Contract <b>${CONTRACTS[home.contract.id].name}</b>: ${home.contract.kept ? `kept. Paid ${Object.entries(CONTRACTS[home.contract.id].pay).map(([m, n]) => `${MATERIALS[m].icon} ${n}`).join(' ')} into the Den.` : 'not kept, so no pay.'}</p>` : '';
-  const rival = home.rival === 'won' ? '<p class="set-done">You beat Rook. He’ll be back, and better.</p>' : home.rival === 'lost' ? '<p class="meta">Rook still has one of your cards. Beat him to get it back.</p>' : '';
+  const rival = home.rival === 'retired' ? '<p class="set-done"><b>Rook joins you.</b> Your old rival is waiting in the Barracks, ready to play.</p>' : home.rival === 'won' ? '<p class="set-done">You beat Rook. He’ll be back, and better.</p>' : home.rival === 'lost' ? '<p class="meta">Rook still has one of your cards. Beat him to get it back.</p>' : '';
   const feats = (home.feats ?? []).map(id => `<p class="set-done">Feat earned: <b>${FEATS[id].name}</b>. ${FEATS[id].text} Paid ${payText(FEATS[id].pay)} into the Den.</p>`).join('');
-  return `${daily}${heat}${deal}${rival}${feats}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
+  const inked = home.ledger?.length ? `<p class="set-done">New in the Ledger: <b>${home.ledger.map(id => cardDef(id).name).join(', ')}</b>.</p>` : '';
+  return `${daily}${heat}${deal}${rival}${feats}${inked}<div class="home-haul"><h3 class="sub">Brought home to the Den</h3>
     <p>${got.length ? got.join(' · ') : 'Nothing this time. Steal materials from enemy stashes to build Den rooms.'}</p>${lost}${sets}</div>`;
 }
 
@@ -6400,12 +6581,12 @@ function barracks(den) {
   return Object.entries(THIEVES).map(([id, t]) => {
     const open = thiefUnlocked(den, id);
     const chosen = den.thief === id;
-    const have = t.unlock ? Math.min(den[t.unlock.stat] ?? 0, t.unlock.need) : 0;
+    const have = t.unlock ? Math.min(unlockCount(den, id), t.unlock.need) : 0;
     const pick = open
       ? `<button class="btn ${chosen ? '' : 'ghost'}" data-action="den-thief" data-id="${id}" aria-pressed="${chosen}">${chosen ? 'Chosen' : `Play as ${t.name}`}</button>`
       : `<span class="meta">🔒 ${t.unlock.text} (${have} / ${t.unlock.need})</span>`;
     return `<li class="thief ${open ? '' : 'locked'} ${chosen ? 'chosen' : ''}">
-      <div class="thief-art">${thiefSvg(t.colors[0], t.colors[1])}</div>
+      <div class="thief-art">${thiefSvg(t.colors[0], t.colors[1], undefined, id === 'rook' ? 'rook' : '')}</div>
       <div><b>${t.name}</b> <span class="meta">${t.title}</span><p class="meta">${t.text}</p>${pick}</div></li>`;
   }).join('');
 }
@@ -6446,6 +6627,24 @@ function dailyHtml(den, ui) {
   </div>`;
 }
 
+/** Challenge a friend (spec §14.4): paste a code, see what it asks, start it. ui.duel: 'load' | 'ready'. */
+function challengeHtml(ui) {
+  if (ui.duel === 'ready') {
+    const c = ui.challenge;
+    return `<p class="lead">They ${scoreText(c)}, as ${THIEVES[c.thief].name}${c.heat ? ` at Heat ${c.heat}` : ''}.</p>
+      <p class="meta">You’ll get the same map, thief, Heat and hand style, with no Den boosts and no contract. What you bring home still counts. Starting replaces a saved run.</p>
+      <div class="screen-foot"><button class="btn" data-action="duel-start">Take the challenge</button><button class="btn ghost" data-action="duel-close">Cancel</button></div>`;
+  }
+  if (ui.duel === 'load') {
+    return `<p class="meta">Paste the code, or the whole message it came in.</p>
+      <textarea class="backup-code duel-code" rows="3" aria-label="Paste a challenge code" placeholder="RC1-…" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(ui.code)}</textarea>
+      ${ui.error ? `<p class="meta bad">${ui.error}</p>` : ''}
+      <div class="screen-foot"><button class="btn" data-action="duel-check">Check code</button><button class="btn ghost" data-action="duel-close">Cancel</button></div>`;
+  }
+  return `<p class="meta">Every finished run gives you a code to send. Got one from a friend? Play their map and try to beat them.</p>
+    <div class="screen-foot"><button class="btn ghost" data-action="duel-load">Enter a challenge code</button></div>`;
+}
+
 /** ui: { backup: 'show'|'load'|'confirm', code, error, dailyLive: today's daily run is saved } */
 function denHtml(den, ui = {}) {
   const stats = `Runs ${den.runs} · Wins ${den.wins} · Caves ${den.cavesOpened}`;
@@ -6457,10 +6656,13 @@ function denHtml(den, ui = {}) {
     ${heatHtml(den)}
     ${contractsHtml(ui)}
     ${featsHtml(den)}
+    ${ledgerHtml(den)}
     <p class="meta">${stats}</p>
     ${rivalHtml(den)}
     <h3 class="sub">Daily Heist</h3>
     ${dailyHtml(den, ui)}
+    <h3 class="sub duel">Challenge a friend</h3>
+    ${challengeHtml(ui)}
     <h3 class="sub">Barracks <span class="meta">(who plays the next run)</span></h3>
     <ul class="thieves">${barracks(den)}</ul>
     <h3 class="sub">Materials at home</h3>
@@ -6520,6 +6722,7 @@ let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost
 let choiceBlocked, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ choiceBlocked, describeOps, rumorChance } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
+let challengeText, challengeResult, scoreText; __imp("src/core/challenge.js", m => ({ challengeText, challengeResult, scoreText } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 /** What beating each boss looks like. */
 const BOSS_END = {
@@ -6539,7 +6742,7 @@ const ROOK_WON = [
   '“This city isn’t big enough for both of us.” He means it now.',
   '“One more,” Rook says. “One more and I’ll leave the city to you.”',
 ];
-const ROOK_RETIRED = 'Rook bows, low and slow. “It’s your city. I’m going somewhere with fewer pockets like yours.” He’s gone for good.';
+const ROOK_RETIRED = 'Rook bows, low and slow. “It’s your city. No sense working against the best.” He holds out a hand. From now on, he works with you: find him in the Den’s Barracks.';
 
 function rookEndHtml(combat, run) {
   const won = combat.phase === 'won';
@@ -6636,7 +6839,20 @@ function onwardHtml(run) {
   </section>`;
 }
 
-function overHtml(run) {
+/** Against a friend's run (spec §14.4): how it went, then this run's own code to send. */
+const duelLine = run => {
+  const vs = challengeResult(run);
+  return vs ? `<p class="${vs === 'lost' ? 'meta' : 'set-done'}"><b>${{ won: 'Challenge won!', lost: 'Challenge lost.', tied: 'A dead heat!' }[vs]}</b> They ${scoreText(run.challenge)}.</p>` : '';
+};
+function duelHtml(run, copied) {
+  if (run.daily) return '';
+  return `<details class="retire duel-share"><summary>Challenge a friend with this run</summary>
+    <p class="meta">Send them this. They’ll play the same map, thief and Heat, with no Den boosts.</p>
+    <textarea class="backup-code" readonly rows="4" aria-label="Your challenge">${challengeText(run)}</textarea>
+    <button class="btn" data-action="duel-copy">Copy</button>${copied ? `<p class="meta good">${copied}</p>` : ''}</details>`;
+}
+
+function overHtml(run, copied = null) {
   const d = districtOf(run);
   const where = run.floor ? `${d.id === 'city' ? '' : d.name.replace(/^The /, 'the ') + ' '}floor ${run.floor} of ${d.floors}` : 'the first street';
   const head = run.grand
@@ -6658,6 +6874,7 @@ function overHtml(run) {
        <p class="lead">Caught on ${where}${run.killedBy?.length ? ` by the ${run.killedBy.join(' and the ')}` : ''}.</p>`;
   return `<section class="screen center">
     ${head}
+    ${duelLine(run)}
     <dl class="stats">
       <div><dt>Floor reached</dt><dd>${depthOf(run)}</dd></div>
       <div><dt>Jobs pulled</dt><dd>${run.fightsWon}</dd></div>
@@ -6668,6 +6885,7 @@ function overHtml(run) {
     <p class="meta">${run.startedAt && run.endedAt ? `Time ${clock(run.endedAt - run.startedAt)} · ` : ''}Deck ${run.deck.length} cards · ${run.trinkets.length} trinkets · Seed ${run.seed}</p>
     ${homeHtml(run.home)}
     <div><button class="btn" data-action="den">Home to the Den</button></div>
+    ${duelHtml(run, copied)}
   </section>`;
 }
 
@@ -7206,7 +7424,7 @@ function mapHtml(run) {
   return `<section class="screen map-screen">
     <header class="screen-head">
       <h2>${district.id === 'city' ? 'The city' : district.name}</h2>
-      <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${contractTag(run)}${run.floor ? `Floor ${run.floor} / ${top}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
+      <span class="map-stats">${run.daily ? '<b class="run-tag">Daily</b> · ' : run.heat ? `<b class="run-tag">Heat ${run.heat}</b> · ` : ''}${contractTag(run)}${run.challenge ? '<b class="run-tag">Challenge</b> · ' : ''}${run.floor ? `Floor ${run.floor} / ${top}` : 'Start'} · HP ${run.hp} / ${run.maxHp} · <span class="purse">${run.gold}g</span> · Deck ${run.deck.length}</span>
     </header>
     <p class="lead">${run.at ? 'Pick where to go next.' : 'Pick a Job on the bottom row to start.'} Lit spots are the ones you can reach.${district.sight ? ` It’s dark: you see ${district.sight} floors ahead.` : ''}</p>
     <div class="map-keys">
@@ -7349,6 +7567,9 @@ const TIPS = [
   { id: 'fight-con', when: c => !!c.fight && c.thief === 'mags', focus: '[data-action="con"]',
     title: 'You’re Mags: Con',
     text: 'Once a fight, for 1 energy, Con an enemy. Its next move turns into Fooled: half the damage, and no block or statuses.' },
+  { id: 'fight-rook', when: c => !!c.fight && c.thief === 'rook', focus: '.foe .row',
+    title: 'You’re Rook',
+    text: 'A card you steal costs nothing on the turn you steal it. So steal first, then play it straight away.' },
   { id: 'fight-stash', when: c => !!c.fight?.stash, focus: '.mat-chip',
     title: 'A stash',
     text: 'Materials! Steal them the same way. They’re for crafting at a Workbench, and you take them home to the Den.' },
@@ -7977,6 +8198,7 @@ let pickpocket, CAUGHT_DAMAGE; __imp("src/core/steal.js", m => ({ pickpocket, CA
 let chooseHeat; __imp("src/core/heat.js", m => ({ chooseHeat } = m));
 let startDaily, canPlayDaily, dateKey; __imp("src/core/daily.js", m => ({ startDaily, canPlayDaily, dateKey } = m));
 let takeContract; __imp("src/core/contracts.js", m => ({ takeContract } = m));
+let decodeChallenge, challengeRun, challengeText; __imp("src/core/challenge.js", m => ({ decodeChallenge, challengeRun, challengeText } = m));
 let newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout, pushOn, goHome, depthOf, districtOf; __imp("src/core/run.js", m => ({ newRun, dailyRun, gainTrinket, startRunFight, finishFight, resolveLoot, chooseReward, nextEnemies, chooseNode, rest, hideoutUpgrade, hideoutSecret, leaveHideout, pushOn, goHome, depthOf, districtOf } = m));
 let cardDef, upgradeId; __imp("src/data/cards.js", m => ({ cardDef, upgradeId } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
@@ -8141,6 +8363,31 @@ function startDailyRun() {
   render();
 }
 
+/** A friend's run (spec §14.4): their map, thief and Heat, with nothing from the Den. */
+function startChallenge() {
+  if (!denUi.challenge) return showDen();
+  run = { ...challengeRun(denUi.challenge), startedAt: Date.now() };
+  denUi = {};
+  combat = null;
+  ui = {};
+  render();
+}
+
+/** Copy text, then say how it went (iOS can refuse, so there's always a by-hand way). */
+function copyText(text, done) {
+  const manual = 'Couldn’t copy by itself here. Tap the code, then Select All and Copy.';
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false, manual)); } catch { done(false, manual); }
+}
+
+/** Redraw the Den with a panel changed, keeping your place on the page. */
+function showDenHere(next) {
+  const top = app.querySelector('.screen')?.scrollTop ?? 0;
+  denUi = next;
+  showDen();
+  const el = app.querySelector('.screen');
+  if (el) el.scrollTop = top;
+}
+
 function continueRun() {
   const saved = loadGame();
   if (!saved) return showTitle();
@@ -8197,6 +8444,7 @@ function render() {
   lastCaves = caves;
   // Redrawing the same screen keeps its scroll position (e.g. picking a card low in the Hideout).
   const keepScroll = run.screen === lastScreen ? app.querySelector('.screen')?.scrollTop : null;
+  const keepFoes = run.screen === lastScreen ? app.querySelector('.foes')?.scrollTop : null;
   // …and its open fold-outs (e.g. the pack after tapping Use on a Bandage), by their order on screen.
   const keepOpen = run.screen === lastScreen ? [...app.querySelectorAll('details')].map(d => d.open) : null;
   draw();
@@ -8207,6 +8455,7 @@ function render() {
   if (run.screen !== lastScreen) app.querySelector('.screen, .combat, .map-screen')?.classList.add('enter');
   ui.floats = undefined;
   if (keepScroll != null) { const el = app.querySelector('.screen'); if (el) el.scrollTop = keepScroll; }
+  if (keepFoes) { const el = app.querySelector('.foes'); if (el) el.scrollTop = keepFoes; }
   lastScreen = run.screen;
   setMood(moodFor());
   // The new screen is already in the DOM, so effects can measure it straight away.
@@ -8289,7 +8538,7 @@ function drawScreen() {
       return;
     case 'rumor': app.innerHTML = rumorHtml(run); return;
     case 'fence': app.innerHTML = fenceHtml(run, ui.fenceMode, ui.fenceSel); return;
-    case 'over': app.innerHTML = overHtml(run); return;
+    case 'over': app.innerHTML = overHtml(run, ui.copied); return;
     case 'onward': app.innerHTML = onwardHtml(run); return;
   }
 }
@@ -8466,11 +8715,19 @@ app.addEventListener('click', ev => {
     case 'backup-show': denUi = { backup: 'show', code: encodeDen(loadDen(normalizeDen), loadRecord()) }; return showDen();
     case 'backup-copy': {
       const code = denUi.code;
-      const done = msg => { denUi.copied = msg; showDen(); };
-      const manual = 'Couldn’t copy by itself here. Tap the code, then Select All and Copy.';
-      try { navigator.clipboard.writeText(code).then(() => done('Copied. Paste it somewhere safe.'), () => done(manual)); } catch { done(manual); }
-      return;
+      return copyText(code, (ok, manual) => showDenHere({ ...denUi, copied: ok ? 'Copied. Paste it somewhere safe.' : manual }));
     }
+    // --- challenge a friend ---
+    case 'duel-copy': return copyText(challengeText(run), (ok, manual) => { if (run?.screen === 'over') { ui.copied = ok ? 'Copied. Send it to a friend.' : manual; render(); } });
+    case 'duel-load': return showDenHere({ duel: 'load' });
+    case 'duel-close': return showDenHere({});
+    case 'duel-check': {
+      const code = app.querySelector('.duel-code')?.value ?? '';
+      const challenge = decodeChallenge(code);
+      return showDenHere(challenge ? { duel: 'ready', challenge }
+        : { duel: 'load', code, error: 'That code isn’t complete or has a typo. Copy the whole message and try again.' });
+    }
+    case 'duel-start': return startChallenge();
     case 'backup-load': denUi = { backup: 'load' }; return showDen();
     case 'backup-close': denUi = {}; return showDen();
     case 'backup-check': {
