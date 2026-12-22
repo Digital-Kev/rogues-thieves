@@ -911,6 +911,11 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .feat-mark { font-weight: bold; color: var(--gold, #e0b252); min-width: 1.2em; }
 .feat-bar { display: inline-block; width: 110px; height: 7px; border-radius: 4px; background: #ffffff1a; margin: 4px 8px 0 0; vertical-align: middle; overflow: hidden; }
 .feat-bar i { display: block; height: 100%; background: var(--gold, #e0b252); }
+.react-tag { display: block; font-size: 13px; color: #f0a58f; margin-top: 2px; }
+.react-tag b { text-transform: uppercase; letter-spacing: .04em; font-size: .9em; }
+.react-tag.good, .react-line.good { color: #a9d8a0; }
+.react-line { font-size: 14px; color: #f0a58f; }
+.sig-chip { color: var(--coin); border-color: var(--coin); }
 
 </style>
 </head>
@@ -1147,12 +1152,44 @@ const VICIOUS_BONUS = 2;
 __done("src/data/traits.js", { TRAITS, TRAIT_IDS, ARMOURED_BLOCK, ALERT_TRAIT, VICIOUS_BONUS });
 })();
 
+// ---- src/data/reactions.js
+(() => {
+// What an enemy does the first time you take a card from its pocket (spec §14.1). Once a fight.
+// Read by core/steal.js (react). good: it helps you.
+//   furious  +2 damage on every hit for the rest of the fight
+//   clutch   its rarest card left gets harder to steal (shown in the odds)
+//   snatch   a random card from your hand is discarded, never the one just stolen
+//   bites    Bleed on you
+//   braces   Block, right now
+//   panics   Exposed on itself
+//   coins    gold, paid if you win the fight
+const FURIOUS_BONUS = 2;
+const CLUTCH_GUARD = 20;
+const BITE_BLEED = 2;
+const BRACE_BLOCK = 8;
+const PANIC_EXPOSED = 2;
+const COIN_DROP = 8;
+
+const REACTIONS = {
+  furious: { name: 'Furious', text: `+${FURIOUS_BONUS} damage on every hit.` },
+  clutch: { name: 'Clutches', text: `Its rarest card gets ${CLUTCH_GUARD}% harder to steal.` },
+  snatch: { name: 'Snatches', text: 'You discard a random card.' },
+  bites: { name: 'Bites', text: `You get Bleed ${BITE_BLEED}.` },
+  braces: { name: 'Braces', text: `It gains ${BRACE_BLOCK} Block.` },
+  panics: { name: 'Panics', text: `It gets Exposed ${PANIC_EXPOSED}.`, good: true },
+  coins: { name: 'Drops coins', text: `${COIN_DROP} gold if you win.`, good: true },
+};
+
+__done("src/data/reactions.js", { FURIOUS_BONUS, CLUTCH_GUARD, BITE_BLEED, BRACE_BLOCK, PANIC_EXPOSED, COIN_DROP, REACTIONS });
+})();
+
 // ---- src/core/effects.js
 (() => {
 // Runs a card's effect list. Mutates the (cloned) combat state and pushes UI events.
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let VICIOUS_BONUS; __imp("src/data/traits.js", m => ({ VICIOUS_BONUS } = m));
+let FURIOUS_BONUS; __imp("src/data/reactions.js", m => ({ FURIOUS_BONUS } = m));
 const EXPOSED_MULT = 1.5;
 const WEAK_MULT = 0.75;
 const HIDDEN_MULT = 0.5;
@@ -1177,7 +1214,8 @@ function runEffects(state, user, effects, { target = 0, scale = 1, events }) {
       case 'damage': {
         for (let h = 0; h < (fx.hits ?? 1); h++) {
           if (!foe || foe.hp <= 0) break;
-          let dmg = amount + (self.trait === 'vicious' ? VICIOUS_BONUS : 0);   // Mark trait (spec §13.3)
+          let dmg = amount + (self.trait === 'vicious' ? VICIOUS_BONUS : 0)    // Mark trait (spec §13.3)
+            + (self.furious ? FURIOUS_BONUS : 0);                                // robbed (spec §14.1)
           if (self.statuses.weak > 0) dmg *= WEAK_MULT;
           if (foe.statuses.exposed > 0) dmg *= EXPOSED_MULT;
           if (foe === state.player && state.player.hidden) {
@@ -1958,6 +1996,67 @@ const CARDS = {
     text: 'Deal 14 damage. Apply Bleed 4.',
     effects: [{ type: 'damage', amount: 14 }, { type: 'status', status: 'bleed', amount: 4, target: 'foe' }],
   },
+  // ── One-of-a-kind cards (spec §14.2): each Mark's and boss's signature, in no other pocket or shop. ──
+  watch_badge: {
+    name: 'Badge of the Watch', type: 'loot', cost: 1, rarity: 'rare', guard: 30, signature: true,
+    text: 'Gain 10 Block. Your next steal gets +25%.',
+    effects: [{ type: 'block', amount: 10 }, { type: 'sleight', amount: 25 }],
+  },
+  guilds_cut: {
+    name: 'The Guild’s Cut', type: 'loot', cost: 1, rarity: 'rare', guard: 30, signature: true,
+    text: 'Deal 11 damage. Gain 5 gold if you win.',
+    effects: [{ type: 'damage', amount: 11 }, { type: 'gold', amount: 5 }],
+  },
+  jolly_roger: {
+    name: 'Jolly Roger', type: 'loot', cost: 2, rarity: 'rare', guard: 30, signature: true,
+    text: 'Deal 7 damage 3 times.',
+    effects: [{ type: 'damage', amount: 7, hits: 3 }],
+  },
+  master_key: {
+    name: 'Master Key', type: 'loot', cost: 0, rarity: 'rare', guard: 30, signature: true,
+    text: 'You may steal one more time this turn. Draw 1 card.',
+    effects: [{ type: 'steals', amount: 1 }, { type: 'draw', amount: 1 }],
+  },
+  bone_dice: {
+    name: 'Bone Dice', type: 'loot', cost: 1, rarity: 'rare', guard: 30, signature: true,
+    text: 'Apply Bleed 3. Deal 5 damage, plus 1 for each Bleed on the enemy.',
+    effects: [{ type: 'status', status: 'bleed', amount: 3, target: 'foe' }, { type: 'damage', amount: 5, fromFoeStatus: 'bleed' }],
+  },
+  skeleton_key: {
+    name: 'Skeleton Key', type: 'loot', cost: 1, rarity: 'rare', guard: 30, signature: true,
+    text: 'Become Hidden. You may steal one more time this turn.',
+    effects: [{ type: 'hidden', amount: 1 }, { type: 'steals', amount: 1 }],
+  },
+  death_warrant: {
+    name: 'The Death Warrant', type: 'loot', cost: 2, rarity: 'rare', guard: 35, signature: true,
+    text: 'Apply Exposed 2. Deal 18 damage.',
+    effects: [{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }, { type: 'damage', amount: 18 }],
+  },
+  book_of_secrets: {
+    name: 'Book of Secrets', type: 'loot', cost: 0, rarity: 'rare', guard: 35, signature: true,
+    text: 'Draw 2 cards. Your next steal gets +20%.',
+    effects: [{ type: 'draw', amount: 2 }, { type: 'sleight', amount: 20 }],
+  },
+  great_bell: {
+    name: 'The Great Bell', type: 'loot', cost: 2, rarity: 'rare', guard: 35, signature: true,
+    text: 'Gain 20 Block. Apply Weak 3.',
+    effects: [{ type: 'block', amount: 20 }, { type: 'status', status: 'weak', amount: 3, target: 'foe' }],
+  },
+  flagship_guns: {
+    name: 'Guns of the Flagship', type: 'loot', cost: 3, rarity: 'rare', guard: 35, signature: true,
+    text: 'Deal 13 damage 3 times.',
+    effects: [{ type: 'damage', amount: 13, hits: 3 }],
+  },
+  everburning_lamp: {
+    name: 'The Everburning Lamp', type: 'loot', cost: 1, rarity: 'rare', guard: 35, signature: true,
+    text: 'Gain 2 energy. Become Hidden.',
+    effects: [{ type: 'energy', amount: 2 }, { type: 'hidden', amount: 1 }],
+  },
+  rat_kings_crown: {
+    name: 'Crown of the Rat King', type: 'loot', cost: 1, rarity: 'rare', guard: 35, signature: true,
+    text: 'Deal 6 damage, plus 3 for each stolen card you’ve played this fight.',
+    effects: [{ type: 'damage', amount: 6, perStolen: 3 }],
+  },
   // ── Archetypes (spec §13.1). archetype: a card reward offers at most one of each. ──
   // Bleed: stack it, then cash it in.
   open_vein: {
@@ -2325,6 +2424,26 @@ Object.assign(UPGRADES, {
   saints_ward: { text: 'Gain 12 Block. Become Hidden. Draw 1 card.', effects: [blk(12), hidden, draw(1)] },
 });
 
+Object.assign(UPGRADES, {
+  watch_badge: { text: 'Gain 14 Block. Your next steal gets +35%.', effects: [{ type: 'block', amount: 14 }, { type: 'sleight', amount: 35 }] },
+  guilds_cut: { text: 'Deal 15 damage. Gain 8 gold if you win.', effects: [{ type: 'damage', amount: 15 }, { type: 'gold', amount: 8 }] },
+  jolly_roger: { text: 'Deal 9 damage 3 times.', effects: [{ type: 'damage', amount: 9, hits: 3 }] },
+  master_key: { text: 'You may steal one more time this turn. Draw 2 cards.', effects: [{ type: 'steals', amount: 1 }, { type: 'draw', amount: 2 }] },
+  bone_dice: { text: 'Apply Bleed 4. Deal 7 damage, plus 1 for each Bleed on the enemy.', effects: [{ type: 'status', status: 'bleed', amount: 4, target: 'foe' }, { type: 'damage', amount: 7, fromFoeStatus: 'bleed' }] },
+  skeleton_key: { text: 'Become Hidden. You may steal one more time this turn. Draw 1 card.', effects: [{ type: 'hidden', amount: 1 }, { type: 'steals', amount: 1 }, { type: 'draw', amount: 1 }] },
+  death_warrant: { text: 'Apply Exposed 2. Deal 24 damage.', effects: [{ type: 'status', status: 'exposed', amount: 2, target: 'foe' }, { type: 'damage', amount: 24 }] },
+  book_of_secrets: { text: 'Draw 3 cards. Your next steal gets +25%.', effects: [{ type: 'draw', amount: 3 }, { type: 'sleight', amount: 25 }] },
+  great_bell: { text: 'Gain 27 Block. Apply Weak 3.', effects: [{ type: 'block', amount: 27 }, { type: 'status', status: 'weak', amount: 3, target: 'foe' }] },
+  flagship_guns: { text: 'Deal 16 damage 3 times.', effects: [{ type: 'damage', amount: 16, hits: 3 }] },
+  everburning_lamp: { text: 'Gain 3 energy. Become Hidden.', effects: [{ type: 'energy', amount: 3 }, { type: 'hidden', amount: 1 }] },
+  rat_kings_crown: { text: 'Deal 8 damage, plus 4 for each stolen card you’ve played this fight.', effects: [{ type: 'damage', amount: 8, perStolen: 4 }] },
+});
+
+/** The one-of-a-kind cards (spec §14.2). */
+const SIGNATURES = Object.keys(CARDS).filter(id => CARDS[id].signature);
+/** The plain card behind an upgraded or modded id. */
+const baseId = id => parseCardId(id).base;
+
 /** Is this the id of a real card, plain, upgraded or modded? For ids from saves and backup codes. */
 function isCardId(id) {
   if (typeof id !== 'string') return false;
@@ -2394,7 +2513,7 @@ function modFits(id, modId) {
   return fits === 'any';
 }
 
-__done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
+__done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, SIGNATURES, baseId, isCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
 })();
 
 // ---- src/data/districts.js
@@ -2455,36 +2574,38 @@ __done("src/data/districts.js", { DISTRICTS, PUSH_ON_HEAL });
 (() => {
 // Enemies as data. The pocket is both the enemy's move list (played in order)
 // and the cards the player can steal. stash: materials it may carry (spec §12.2); each
-// number in chance is one roll to carry a material picked from `from`.
+// number in chance is one roll to carry a material picked from `from`. reaction: what it does the
+// first time you rob it (data/reactions.js, spec §14.1); bosses have none. signature: the
+// one-of-a-kind card a Mark or boss carries apart from its pocket (spec §14.2).
 
 let DISTRICTS; __imp("src/data/districts.js", m => ({ DISTRICTS } = m));
 const ENEMIES = {
   cutpurse: {
-    name: 'Cutpurse', hp: 40, flail: 4, colors: ['#7d3b34', '#2a1c1a'],
+    name: 'Cutpurse', hp: 40, flail: 4, colors: ['#7d3b34', '#2a1c1a'], reaction: 'coins',
     stash: { from: ['cloth'], chance: [0.6] },
     pocket: ['rusty_shiv', 'cheap_trick', 'twin_cuts'],
     blurb: 'A twitchy alley thief. Knows the trade, not the craft.',
   },
   watchman: {
-    name: 'City Watchman', hp: 44, flail: 5, colors: ['#3d5a7a', '#1a2533'],
+    name: 'City Watchman', hp: 44, flail: 5, colors: ['#3d5a7a', '#1a2533'], reaction: 'clutch',
     stash: { from: ['iron'], chance: [0.6] },
     pocket: ['truncheon', 'shield_wall', 'stern_warning'],
     blurb: 'Paid to notice things. Mostly doesn’t.',
   },
   hound: {
-    name: 'Alley Hound', hp: 30, flail: 3, colors: ['#6b5a45', '#2b241b'],
+    name: 'Alley Hound', hp: 30, flail: 3, colors: ['#6b5a45', '#2b241b'], reaction: 'furious',
     stash: { from: ['hide'], chance: [0.7] },
     pocket: ['bite', 'snarl', 'pounce'],
     blurb: 'Someone tied a pouch to its collar. Brave of them.',
   },
   card_sharp: {
-    name: 'Card Sharp', hp: 36, flail: 4, colors: ['#5d3f73', '#241a2e'],
+    name: 'Card Sharp', hp: 36, flail: 4, colors: ['#5d3f73', '#241a2e'], reaction: 'snatch',
     stash: { from: ['cloth'], chance: [0.6] },
     pocket: ['loaded_die', 'bluff', 'marked_deck'],
     blurb: 'Cheats at every game, including this one.',
   },
   apprentice: {
-    name: 'Alchemist’s Apprentice', hp: 32, flail: 4, colors: ['#3f6b4e', '#18291e'],
+    name: 'Alchemist’s Apprentice', hp: 32, flail: 4, colors: ['#3f6b4e', '#18291e'], reaction: 'panics',
     stash: { from: ['powder'], chance: [0.7] },
     pocket: ['acid_flask', 'smoke_vial', 'black_tincture'],
     blurb: 'Pockets clink. Some of it is probably dangerous.',
@@ -2492,13 +2613,13 @@ const ENEMIES = {
 
   // --- Marks (elites, spec §3.2): tougher, rarer pockets, always drop a Trinket ---
   captain: {
-    name: 'Captain of the Watch', hp: 70, flail: 6, elite: true, colors: ['#2f4f73', '#c9a227'],
+    name: 'Captain of the Watch', hp: 70, flail: 6, elite: true, colors: ['#2f4f73', '#c9a227'], signature: 'watch_badge', reaction: 'clutch',
     stash: { from: ['iron', 'iron', 'cloth'], chance: [1, 0.5] },
     pocket: ['whistle', 'halberd', 'captains_order', 'halberd'],
     blurb: 'Thirty years on the beat. Keeps his purse in his boot.',
   },
   enforcer: {
-    name: 'Guild Enforcer', hp: 64, flail: 6, elite: true, colors: ['#4a2f2f', '#111111'],
+    name: 'Guild Enforcer', hp: 64, flail: 6, elite: true, colors: ['#4a2f2f', '#111111'], signature: 'guilds_cut', reaction: 'braces',
     stash: { from: ['iron', 'iron', 'gem'], chance: [1, 0.5] },
     pocket: ['brass_knuckles', 'iron_nerve', 'shakedown'],
     blurb: 'The Guild wants its cut. He’s here to collect yours.',
@@ -2506,7 +2627,7 @@ const ENEMIES = {
 
   // --- The boss (spec §4.9) ---
   magistrate: {
-    name: 'The Magistrate', hp: 130, flail: 8, boss: true, colors: ['#5a1f2b', '#e7b94a'],
+    name: 'The Magistrate', hp: 130, flail: 8, boss: true, colors: ['#5a1f2b', '#e7b94a'], signature: 'death_warrant',
     stash: { from: ['gem'], chance: [1, 0.5] },
     pocket: ['writ', 'gavel', 'bailiffs_guard', 'gavel'],
     // When HP falls to atHp or below (and the hit didn't kill), the pocket is replaced.
@@ -2520,43 +2641,43 @@ const ENEMIES = {
 
   // --- The Docks (spec §3.1a), the second district ---
   smuggler: {
-    name: 'Smuggler', hp: 42, flail: 5, colors: ['#2f5a5d', '#13262a'],
+    name: 'Smuggler', hp: 42, flail: 5, colors: ['#2f5a5d', '#13262a'], reaction: 'coins',
     stash: { from: ['cloth', 'powder', 'rope'], chance: [0.7] },
     pocket: ['hook_knife', 'false_bottom', 'contraband_run'],
     blurb: 'Every coat he owns has a second lining.',
   },
   dockhand: {
-    name: 'Dockhand', hp: 50, flail: 6, colors: ['#6a4a2c', '#2a1d12'],
+    name: 'Dockhand', hp: 50, flail: 6, colors: ['#6a4a2c', '#2a1d12'], reaction: 'furious',
     stash: { from: ['iron', 'hide', 'rope', 'rope'], chance: [0.7] },
     pocket: ['cargo_hook', 'crate_stack', 'heave'],
     blurb: 'Lifts crates all day. Lifts purses at night.',
   },
   customs: {
-    name: 'Customs Officer', hp: 40, flail: 4, colors: ['#3b4a6b', '#171d2b'],
+    name: 'Customs Officer', hp: 40, flail: 4, colors: ['#3b4a6b', '#171d2b'], reaction: 'clutch',
     stash: { from: ['cloth', 'gem'], chance: [0.6] },
     pocket: ['tariff', 'inspection', 'seal_the_hold'],
     blurb: 'Taxes everything that comes off a boat, including you.',
   },
   gulls: {
-    name: 'Harbour Gulls', hp: 28, flail: 3, colors: ['#9aa3a8', '#3a4044'],
+    name: 'Harbour Gulls', hp: 28, flail: 3, colors: ['#9aa3a8', '#3a4044'], reaction: 'snatch',
     stash: { from: ['hide'], chance: [0.7] },
     pocket: ['peck', 'swoop', 'squabble'],
     blurb: 'A flock that steals chips. You steal from them.',
   },
   bosun: {
-    name: 'Pirate Bosun', hp: 72, flail: 7, elite: true, colors: ['#5a2a2a', '#d9c48a'],
+    name: 'Pirate Bosun', hp: 72, flail: 7, elite: true, colors: ['#5a2a2a', '#d9c48a'], signature: 'jolly_roger', reaction: 'furious',
     stash: { from: ['iron', 'hide', 'gem', 'rope'], chance: [1, 0.5] },
     pocket: ['cutlass', 'grog', 'boarding_axe', 'cutlass'],
     blurb: 'Retired from piracy. Piracy did not retire from him.',
   },
   quartermaster: {
-    name: 'Quartermaster', hp: 66, flail: 6, elite: true, colors: ['#4b5a3a', '#1b2114'],
+    name: 'Quartermaster', hp: 66, flail: 6, elite: true, colors: ['#4b5a3a', '#1b2114'], signature: 'master_key', reaction: 'clutch',
     stash: { from: ['cloth', 'iron', 'gem', 'rope'], chance: [1, 0.5] },
     pocket: ['manifest', 'iron_ration', 'press_gang', 'iron_ration'],
     blurb: 'Counts every barrel twice. Will notice one missing.',
   },
   harbourmaster: {
-    name: 'The Harbourmaster', hp: 140, flail: 9, boss: true, colors: ['#1f3a5a', '#e7b94a'],
+    name: 'The Harbourmaster', hp: 140, flail: 9, boss: true, colors: ['#1f3a5a', '#e7b94a'], signature: 'great_bell',
     stash: { from: ['gem', 'iron'], chance: [1, 1, 0.5] },
     pocket: ['harbour_chain', 'tide_bell', 'harbour_toll', 'harbour_chain'],
     phases: [{
@@ -2568,43 +2689,43 @@ const ENEMIES = {
   },
   // --- The Undercity (spec §3.1b), the underground district ---
   rats: {
-    name: 'Sewer Rats', hp: 30, flail: 3, colors: ['#5a4d44', '#221d19'],
+    name: 'Sewer Rats', hp: 30, flail: 3, colors: ['#5a4d44', '#221d19'], reaction: 'bites',
     stash: { from: ['hide'], chance: [0.7] },
     pocket: ['gnaw', 'scurry', 'plague_bite'],
     blurb: 'A hundred small thieves who never share.',
   },
   tosher: {
-    name: 'Tosher', hp: 44, flail: 5, colors: ['#4d5a3a', '#1c2214'],
+    name: 'Tosher', hp: 44, flail: 5, colors: ['#4d5a3a', '#1c2214'], reaction: 'coins',
     stash: { from: ['iron', 'cloth', 'oil'], chance: [0.7] },
     pocket: ['sewer_hook', 'waders', 'lucky_find'],
     blurb: 'Sifts the sewers for dropped coins. Yours look dropped.',
   },
   grave_robber: {
-    name: 'Grave Robber', hp: 46, flail: 5, colors: ['#3d3a4d', '#17161e'],
+    name: 'Grave Robber', hp: 46, flail: 5, colors: ['#3d3a4d', '#17161e'], reaction: 'panics',
     stash: { from: ['cloth', 'gem'], chance: [0.6] },
     pocket: ['grave_shovel', 'burial_shroud', 'cold_hands'],
     blurb: 'The dead never complain. You might.',
   },
   sapper: {
-    name: 'Tunnel Sapper', hp: 48, flail: 6, colors: ['#6a4f2c', '#291e10'],
+    name: 'Tunnel Sapper', hp: 48, flail: 6, colors: ['#6a4f2c', '#291e10'], reaction: 'braces',
     stash: { from: ['powder', 'iron', 'oil'], chance: [0.7] },
     pocket: ['pick_strike', 'shoring', 'blasting_powder'],
     blurb: 'Digs under banks for a living. Tonight he dug into you.',
   },
   bone_collector: {
-    name: 'Bone Collector', hp: 70, flail: 7, elite: true, colors: ['#4a3b33', '#e6dcc4'],
+    name: 'Bone Collector', hp: 70, flail: 7, elite: true, colors: ['#4a3b33', '#e6dcc4'], signature: 'bone_dice', reaction: 'bites',
     stash: { from: ['hide', 'iron', 'gem'], chance: [1, 0.5] },
     pocket: ['bone_saw', 'ossuary_wall', 'rattle_of_bones', 'bone_saw'],
     blurb: 'Stacks the catacombs neatly. There is a space your size.',
   },
   warden: {
-    name: 'Catacomb Warden', hp: 68, flail: 6, elite: true, colors: ['#2f3d45', '#c9a227'],
+    name: 'Catacomb Warden', hp: 68, flail: 6, elite: true, colors: ['#2f3d45', '#c9a227'], signature: 'skeleton_key', reaction: 'braces',
     stash: { from: ['cloth', 'iron', 'gem', 'oil'], chance: [1, 0.5] },
     pocket: ['wardens_keys', 'iron_gate', 'last_rites', 'iron_gate'],
     blurb: 'Holds every key to the dead. Lost one once. Never again.',
   },
   lamplighter: {
-    name: 'The Lamplighter', hp: 140, flail: 9, boss: true, colors: ['#3a2a1a', '#f3c04a'],
+    name: 'The Lamplighter', hp: 140, flail: 9, boss: true, colors: ['#3a2a1a', '#f3c04a'], signature: 'everburning_lamp',
     stash: { from: ['gem', 'powder', 'oil'], chance: [1, 1, 0.5] },
     pocket: ['lamp_hook', 'wick_trimmer', 'lantern_glare', 'lamp_hook'],
     phases: [{
@@ -2616,14 +2737,14 @@ const ENEMIES = {
   },
   // --- Rook, the rival (spec §13.6): his pocket and HP grow with his level (core/rival.js). ---
   rook: {
-    name: 'Rook', hp: 60, flail: 6, colors: ['#3a3048', '#120e18'],
+    name: 'Rook', hp: 60, flail: 6, colors: ['#3a3048', '#120e18'], reaction: 'snatch',
     stash: { from: ['cloth', 'iron', 'gem'], chance: [1, 0.5] },
     pocket: ['rusty_shiv', 'cheap_trick', 'twin_cuts'],
     blurb: 'Another thief, working your streets. He thinks they’re his.',
   },
   // --- Second bosses (spec §13.3): the run's seed picks one of each district's two. ---
   spymaster: {
-    name: 'The Spymaster', hp: 120, flail: 8, boss: true, colors: ['#2a2a3a', '#9ab8d8'],
+    name: 'The Spymaster', hp: 120, flail: 8, boss: true, colors: ['#2a2a3a', '#9ab8d8'], signature: 'book_of_secrets',
     stash: { from: ['gem', 'cloth'], chance: [1, 0.5] },
     pocket: ['dossier', 'informant', 'poison_pen', 'informant'],
     phases: [{
@@ -2634,7 +2755,7 @@ const ENEMIES = {
     blurb: 'She has a file on you. It’s thicker than you’d like.',
   },
   admiral: {
-    name: 'The Admiral', hp: 150, flail: 9, boss: true, colors: ['#1a2a4a', '#d8d0c0'],
+    name: 'The Admiral', hp: 150, flail: 9, boss: true, colors: ['#1a2a4a', '#d8d0c0'], signature: 'flagship_guns',
     stash: { from: ['gem', 'rope'], chance: [1, 1, 0.5] },
     pocket: ['broadside', 'boarding_pike', 'admirals_orders', 'broadside'],
     phases: [{
@@ -2646,7 +2767,7 @@ const ENEMIES = {
   },
   rat_king: {
     // Fights beside a pack of rats, so both get the group's 60% HP: 200 → about 108 in the Vault.
-    name: 'The Rat King', hp: 200, flail: 8, boss: true, colors: ['#4a3d34', '#c9a227'],
+    name: 'The Rat King', hp: 200, flail: 8, boss: true, colors: ['#4a3d34', '#c9a227'], signature: 'rat_kings_crown',
     stash: { from: ['gem', 'hide'], chance: [1, 1, 0.5] },
     pocket: ['crown_of_tails', 'plague_bite', 'swarm_call', 'crown_of_tails'],
     phases: [{
@@ -2728,7 +2849,7 @@ __done("src/core/rival.js", { ROOK_MAX_LEVEL, ROOK_CHANCE, ROOK_HP_PER_LEVEL, ro
 let createRng, shuffle, nextFloat, nextInt; __imp("src/core/rng.js", m => ({ createRng, shuffle, nextFloat, nextInt } = m));
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
 let runEffects, tickStatuses, emptyStatuses; __imp("src/core/effects.js", m => ({ runEffects, tickStatuses, emptyStatuses } = m));
-let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded } = m));
+let cardDef, flailCard, isUpgraded, baseId; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded, baseId } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
 let TRAITS, ARMOURED_BLOCK; __imp("src/data/traits.js", m => ({ TRAITS, ARMOURED_BLOCK } = m));
@@ -2826,6 +2947,12 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     if (e.trait === 'greedy' && st) e.stash.push({ uid: `m${state.nextUid++}`, mat: st.from[nextInt(stashRng, st.from.length)] });
   });
   if (mapChance && state.enemies[0] && nextFloat(stashRng) < mapChance) state.enemies[0].stash.push({ uid: `m${state.nextUid++}`, mat: 'cave_map' });
+  // One-of-a-kind cards (spec §14.2): apart from the pocket, so never played. Not if you already hold it.
+  const owned = new Set(deck.map(baseId));
+  for (const e of state.enemies) {
+    const sig = enemyDef(e.defId).signature;
+    e.keepsake = sig && !owned.has(sig) ? [makeCard(state, sig)] : [];
+  }
   drawCards(state, HAND_SIZE);
   for (const id of trinkets) {
     const fx = trinketDef(id).combatStart;
@@ -3043,7 +3170,7 @@ __done("src/data/materials.js", { MATERIALS, MATERIAL_IDS, materialDef });
 (() => {
 // Pickpocket: the core mechanic (spec §4.3).
 // stealChance() is the single source of truth for odds: the UI shows exactly what this returns.
-let nextFloat; __imp("src/core/rng.js", m => ({ nextFloat } = m));
+let nextFloat, nextInt; __imp("src/core/rng.js", m => ({ nextFloat, nextInt } = m));
 let addToHand; __imp("src/core/deck.js", m => ({ addToHand } = m));
 let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, makeCard, checkEnd } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
@@ -3051,6 +3178,8 @@ let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, tr
 let ALERT_TRAIT; __imp("src/data/traits.js", m => ({ ALERT_TRAIT } = m));
 let runEffects; __imp("src/core/effects.js", m => ({ runEffects } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
+let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
+let CLUTCH_GUARD, BITE_BLEED, BRACE_BLOCK, PANIC_EXPOSED, COIN_DROP; __imp("src/data/reactions.js", m => ({ CLUTCH_GUARD, BITE_BLEED, BRACE_BLOCK, PANIC_EXPOSED, COIN_DROP } = m));
 const BASE_CHANCE = 60;
 const ALERT_PENALTY = 15;
 const PIP_PENALTY = 10;
@@ -3081,6 +3210,7 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   }
   const guard = from === 'stash' ? materialDef(card.mat).guard : cardDef(card.id).guard ?? 0;
   parts.push({ label: 'guard', amount: -guard });
+  if (card.clutched) parts.push({ label: 'clutched', amount: -CLUTCH_GUARD });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
   if (enemy.trait === 'alert') parts.push({ label: 'Alert', amount: -ALERT_TRAIT });
   // Pip steals twice a turn; any after the first is harder (spec §13.5).
@@ -3111,9 +3241,48 @@ function takeCard(s, target, from) {
   const card = makeCard(s, target.id, target.own ? {} : { stolenFrom: from });
   addToHand(s, card);
   if (!target.own) s.stolen.push({ ...card });
+  return card;
 }
 
-/** from: 'pocket' steals a card (and the move it was); 'stash' steals a material. */
+const RARITY_RANK = { common: 1, uncommon: 2, rare: 3 };
+/** How sought-after a pocket card is: rarity, then guard. */
+const prize = c => (RARITY_RANK[cardDef(c.id).rarity] ?? 0) * 100 + (cardDef(c.id).guard ?? 0);
+
+/** The reaction this enemy still has to show (spec §14.1), or null. The screen reads this too. */
+const reactionOf = enemy => enemy.reacted ? null : enemyDef(enemy.defId).reaction ?? null;
+
+/** The first time a card leaves its pocket, an enemy reacts (mutates the clone). got: the stolen card's uid. */
+function react(s, enemyIndex, got, events) {
+  const enemy = s.enemies[enemyIndex];
+  const reaction = reactionOf(enemy);
+  if (!reaction || enemy.hp <= 0) return;
+  enemy.reacted = true;
+  const ev = { type: 'react', enemy: enemyIndex, reaction };
+  events.push(ev);
+  switch (reaction) {
+    case 'furious': enemy.furious = true; break;
+    case 'clutch': {
+      const best = [...enemy.pocket].sort((a, b) => prize(b) - prize(a))[0];
+      if (best) { best.clutched = true; ev.cardId = best.id; }
+      break;
+    }
+    case 'snatch': {
+      const mine = s.hand.filter(c => c.uid !== got);
+      if (!mine.length) break;
+      const lost = mine[nextInt(s.rng, mine.length)];
+      s.hand = s.hand.filter(c => c !== lost);
+      s.discard.push(lost);
+      ev.cardId = lost.id;
+      break;
+    }
+    case 'bites': runEffects(s, enemyIndex, [{ type: 'status', status: 'bleed', amount: BITE_BLEED, target: 'foe' }], { events }); break;
+    case 'braces': runEffects(s, enemyIndex, [{ type: 'block', amount: BRACE_BLOCK }], { events }); break;
+    case 'panics': runEffects(s, enemyIndex, [{ type: 'status', status: 'exposed', amount: PANIC_EXPOSED, target: 'self' }], { events }); break;
+    case 'coins': runEffects(s, 'player', [{ type: 'gold', amount: COIN_DROP }], { target: enemyIndex, events }); break;
+  }
+}
+
+/** from: 'pocket' steals a card (and the move it was); 'stash' a material; 'keepsake' its signature card. */
 function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
   const blocked = stealBlocked(state, enemyIndex, pocketIndex, from);
   if (blocked) return refused(state, blocked);
@@ -3137,6 +3306,11 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
     enemy.stash.splice(pocketIndex, 1);
     (s.taken ??= []).push(target.mat);
     trinketEffects(s, 'onSteal', enemyIndex, events);
+  } else if (success && from === 'keepsake') {
+    // Never one of its moves: no fumble, and it doesn't set off its reaction (spec §14.2).
+    enemy.keepsake.splice(pocketIndex, 1);
+    takeCard(s, target, enemy.defId);
+    trinketEffects(s, 'onSteal', enemyIndex, events);
   } else if (success) {
     const wasIntent = pocketIndex === enemy.intent;
     enemy.pocket.splice(pocketIndex, 1);
@@ -3146,7 +3320,8 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
       enemy.fumbled = true;
       events.push({ type: 'fumble', enemy: enemyIndex });
     }
-    takeCard(s, target, enemy.defId);
+    const card = takeCard(s, target, enemy.defId);
+    if (!target.own) react(s, enemyIndex, card.uid, events);
     trinketEffects(s, 'onSteal', enemyIndex, events);
   } else {
     enemy.alert += 1;
@@ -3172,7 +3347,7 @@ function trinketEffects(s, hook, enemyIndex, events) {
   }
 }
 
-__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, PIP_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, takeCard, pickpocket });
+__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, PIP_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, takeCard, reactionOf, react, pickpocket });
 })();
 
 // ---- src/data/heat.js
@@ -4984,6 +5159,8 @@ function finishFight(run, combat) {
     if (jewel) r.treasures = [...(r.treasures ?? []), jewel];
     if (r.won) r.grand = true;      // the second boss: a Grand Heist
     r.won = true;
+    // There's no loot screen after a boss, but its one-of-a-kind card comes along (spec §14.2).
+    r.deck.push(...combat.stolen.filter(c => cardDef(c.id).signature).map(c => c.id));
     r.screen = canPushOn(r) ? 'onward' : 'over';
     return r;
   }
@@ -5357,6 +5534,7 @@ let TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURE_SETS } = m));
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let MATERIALS, MATERIAL_IDS; __imp("src/data/materials.js", m => ({ MATERIALS, MATERIAL_IDS } = m));
 let MODS; __imp("src/data/crafting.js", m => ({ MODS } = m));
+let REACTIONS; __imp("src/data/reactions.js", m => ({ REACTIONS } = m));
 // Prices and amounts come from the same constants the game uses, so the help can't drift.
 let CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP; __imp("src/core/fence.js", m => ({ CARD_PRICE, TRINKET_PRICE, REMOVE_BASE, REMOVE_STEP } = m));
 let FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL; __imp("src/core/run.js", m => ({ FENCE_PRICE, GOLD_PER_JOB, GOLD_PER_MARK, HIDEOUT_HEAL } = m));
@@ -5399,7 +5577,7 @@ function keywordNotes(text) {
 function cardKind(id) {
   const d = cardDef(id);
   const rarity = d.rarity && d.rarity !== 'none' ? ` · ${cap(d.rarity)}` : '';
-  return `${TYPE_INFO[d.type]?.[0] ?? cap(d.type)}${rarity}`;
+  return `${TYPE_INFO[d.type]?.[0] ?? cap(d.type)}${d.signature ? ' · One of a kind' : rarity}`;
 }
 
 /** Full-screen list of card piles: [{title, ids: string[]}]. Tap Close (data-action="close-overlay"). */
@@ -5443,6 +5621,7 @@ function helpOverlay() {
       <li><b>Vault</b> The last floor: the boss fight, against the Magistrate or the Spymaster (each run picks one; the Vault says which). Win it to crack the Vault: the run is won. The Docks (the Harbourmaster or the Admiral) and the Undercity (the Lamplighter or the Rat King and his court) have two bosses each too.</li>
       <li><b>Contracts</b> In the Den, pick one of today’s 3 contracts (or none) before a run, such as never being caught or never stopping at a Fence. The map shows it, crossed out if you break it. Keep it and win, and it pays materials into the Den. Not in the Daily Heist.</li>
       <li><b>Feats</b> One-time challenges on the Den’s board. Each pays materials the first time you do it.</li>
+      <li><b>One-of-a-kind cards</b> Every Mark and boss carries one card found nowhere else, marked ★ beside its pocket. It’s hard to steal, and taking it doesn’t cost the enemy a move, but it’s yours for the run. A boss’s goes straight into your deck.</li>
       <li><b>Mark traits</b> Every Mark has a trait, written under its name: Armoured, Alert, Greedy or Vicious.</li>
       <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards (never more than one) until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
@@ -5485,7 +5664,8 @@ function helpOverlay() {
       <li>Tap a card in an enemy’s pocket to see the exact odds, then Pickpocket.</li>
       <li>Steal its <b>Next</b> card and it loses its turn.</li>
       <li>Caught: you lose 3 HP and that enemy goes on Alert (−15% per Alert).</li>
-      <li>Enough bonuses make a steal certain (100%).</li></ul>`);
+      <li>Enough bonuses make a steal certain (100%).</li>
+      <li><b>If robbed:</b> the first time you take a card from an enemy, it reacts: ${Object.values(REACTIONS).map(r => `<b>${r.name}</b> ${r.text.replace(/\.$/, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}`).join('; ')}. The tag under its name says which, so pick your moment. Being caught doesn’t set it off, and neither does taking a material. Bosses don’t react.</li></ul>`);
 }
 
 function overlay(title, body) {
@@ -5505,7 +5685,7 @@ __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardK
 // No roll and no Caught, but it uses the turn's Pickpocket, costs energy, and the enemy
 // now carries your card in that slot and will play it.
 let refused, checkEnd; __imp("src/core/combat.js", m => ({ refused, checkEnd } = m));
-let takeCard; __imp("src/core/steal.js", m => ({ takeCard } = m));
+let takeCard, react; __imp("src/core/steal.js", m => ({ takeCard, react } = m));
 const SWAP_COST = 1;
 
 /** Why this Swap can't happen right now, or null if it can. */
@@ -5535,8 +5715,9 @@ function swapCard(state, handIndex, enemyIndex, pocketIndex) {
   s.player.energy -= SWAP_COST;
   s.player.stealsLeft -= 1;
   s.player.hidden = false;
-  takeCard(s, taken, enemy.defId);
+  const card = takeCard(s, taken, enemy.defId);
   const events = [{ type: 'swap', enemy: enemyIndex, gave: given.id, cardId: taken.id }];
+  if (!taken.own) react(s, enemyIndex, card.uid, events);
   checkEnd(s, events);
   return { state: s, events };
 }
@@ -5552,10 +5733,11 @@ let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
-let stealChance, stealOdds, stealBlocked, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, ALERT_PENALTY } = m));
+let stealChance, stealOdds, stealBlocked, reactionOf, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, reactionOf, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
 let keywordNotes, cardKind; __imp("src/ui/info.js", m => ({ keywordNotes, cardKind } = m));
 let TRAITS; __imp("src/data/traits.js", m => ({ TRAITS } = m));
+let REACTIONS; __imp("src/data/reactions.js", m => ({ REACTIONS } = m));
 let SWAP_COST; __imp("src/core/swap.js", m => ({ SWAP_COST } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
@@ -5593,6 +5775,18 @@ function cardHtml(card, { action, attrs = '', classes = '', extra = '', state = 
   </button>`;
 }
 
+/** What it does when first robbed (spec §14.1). Two enemies: just the name; the panel has the rest. */
+function reactTag(e, duo) {
+  const r = REACTIONS[reactionOf(e)];
+  if (r) return `<span class="react-tag ${r.good ? 'good' : ''}"><b>If robbed</b> ${r.name}${duo ? '' : `: ${r.text}`}</span>`;
+  return e.furious ? `<span class="react-tag"><b>Furious</b>${duo ? '' : ` ${REACTIONS.furious.text}`}</span>` : '';
+}
+/** The same, beside the odds. */
+function reactLine(e, card) {
+  const r = card.own ? null : REACTIONS[reactionOf(e)];
+  return r ? `<div class="react-line ${r.good ? 'good' : ''}">If you get it, ${e.name.replace(/^The /, 'the ')} reacts. <b>${r.name}:</b> ${r.text}</div>` : '';
+}
+
 function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
   const def = enemyDef(e.defId);
   if (e.hp <= 0) {
@@ -5616,6 +5810,13 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
     return `<button class="mat-chip ${sel ? 'sel' : ''}" data-action="stash" data-enemy="${i}" data-index="${mi}"
       aria-label="${md.name} in its stash: ${stealChance(s, i, mi, 'stash')}% to steal">${md.icon}<b>${stealChance(s, i, mi, 'stash')}%</b></button>`;
   }).join('');
+  // Its one-of-a-kind card (spec §14.2), beside the stash.
+  const sig = (e.keepsake ?? []).map((c, ki) => {
+    const sel = ui.sel?.kind === 'keepsake' && ui.sel.enemy === i;
+    return `<button class="mat-chip sig-chip ${sel ? 'sel' : ''}" data-action="keepsake" data-enemy="${i}" data-index="${ki}"
+      aria-label="${cardDef(c.id).name}, one of a kind: ${stealChance(s, i, ki, 'keepsake')}% to steal">★<b>${stealChance(s, i, ki, 'keepsake')}%</b></button>`;
+  }).join('');
+  const side = sig + stash;
   const head = duo
     ? `<button class="foe-head" data-action="target" data-enemy="${i}" aria-pressed="${targeted}" aria-label="${def.name}: make this your target">`
     : `<div class="foe-head">`;
@@ -5631,11 +5832,12 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
         ${e.block ? `<span class="blk">${e.block}</span>` : ''}
         ${def.phases ? `<div class="phase-tag">Phase ${e.phase + 1} of ${def.phases.length + 1}${def.phases[e.phase] ? ` · at ${def.phases[e.phase].atHp} HP the pocket refills` : ''}</div>` : ''}
         ${TRAITS[e.trait] ? `<span class="trait-tag"><b>${TRAITS[e.trait].name}</b> ${TRAITS[e.trait].text}</span>` : ''}
+        ${reactTag(e, duo)}
         ${e.alert ? `<span class="alert-tag">Alert ×${e.alert} (−${ALERT_PENALTY * e.alert}% steal)</span>` : ''}
         ${statusBadges(e)}
       </div>
     ${duo ? '</button>' : '</div>'}
-    <div class="pocket-label ${stash ? 'has-stash' : ''}"><span>${duo ? 'Pocket' : 'Pocket — tap a card to case it'}${e.pocket.length ? '' : ' · empty: Flail'}</span>${stash ? `<span class="stash" aria-label="Stash: materials">${stash}</span>` : ''}</div>
+    <div class="pocket-label ${side ? 'has-stash' : ''}"><span>${duo ? 'Pocket' : sig ? 'Pocket' : 'Pocket — tap a card to case it'}${e.pocket.length ? '' : ' · empty: Flail'}</span>${side ? `<span class="stash" aria-label="Also carried">${side}</span>` : ''}</div>
     <div class="row">${pocket}</div>
   </section>`;
 }
@@ -5671,12 +5873,13 @@ function inspectorHtml(s, ui) {
     const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
     return `<h3 class="big-name display">${d.name}</h3>
       <p class="big-text">${markKeywords(d.text)}</p>
-      <div class="meta">${cardKind(card.id)} · costs ${d.cost} energy when you play it</div>
-      ${notes(d.text)}
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
-      <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
+      ${reactLine(e, card)}
       <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`}</button></div>
-      ${s.thief === 'sable' ? `<div><button class="btn ghost" data-action="swap" ${blocked || s.player.energy < SWAP_COST ? 'disabled' : ''}>Swap for it (${SWAP_COST} energy, no roll)</button></div>` : ''}`;
+      ${s.thief === 'sable' ? `<div><button class="btn ghost" data-action="swap" ${blocked || s.player.energy < SWAP_COST ? 'disabled' : ''}>Swap for it (${SWAP_COST} energy, no roll)</button></div>` : ''}
+      <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
+      <div class="meta">${cardKind(card.id)} · costs ${d.cost} energy when you play it</div>
+      ${notes(d.text)}`;
   }
   if (sel?.kind === 'swap') {
     const e = s.enemies[sel.enemy];
@@ -5685,6 +5888,22 @@ function inspectorHtml(s, ui) {
       <p class="big-text">Tap a card in your hand to give ${e.name}. You get ${d.name} for sure, no roll.</p>
       <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing for it.</p>
       <div><button class="btn ghost" data-action="swap-cancel">Cancel</button></div>`;
+  }
+  if (sel?.kind === 'keepsake') {
+    const e = s.enemies[sel.enemy];
+    const card = e.keepsake?.[sel.index];
+    if (!card) return `<p class="log">${ui.log || ''}</p>`;
+    const d = cardDef(card.id);
+    const { chance, parts: odds } = stealOdds(s, sel.enemy, sel.index, 'keepsake');
+    const blocked = stealBlocked(s, sel.enemy, sel.index, 'keepsake');
+    const parts = odds.map(p => `${p.label} ${p.label === 'base' ? p.amount : p.amount < 0 ? `−${-p.amount}` : `+${p.amount}`}`);
+    return `<h3 class="big-name display">★ ${d.name}</h3>
+      <p class="big-text">${markKeywords(d.text)}</p>
+      <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
+      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`}</button></div>
+      <div class="why">${parts.join(' · ')} · taking it costs the enemy no move</div>
+      <div class="meta">One of a kind: only ${e.name.replace(/^The /, 'the ')} carries it · costs ${d.cost} energy when you play it</div>
+      ${notes(d.text)}`;
   }
   if (sel?.kind === 'stash') {
     const m = s.enemies[sel.enemy].stash?.[sel.index];
@@ -7097,8 +7316,9 @@ __done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord
 // comes up, as a small card with a spotlight on what it explains. nextTip and tipContext are
 // pure (tested in Node); showTip draws one into the page.
 
+let reactionOf; __imp("src/core/steal.js", m => ({ reactionOf } = m));
 /**
- * @typedef {{screen: string, thief: string, fight: null|{stash: boolean, alerted: boolean}}} TipContext
+ * @typedef {{screen: string, thief: string, fight: null|{stash: boolean, reacts: boolean, alerted: boolean}}} TipContext
  * when: does this tip fit the moment? focus: CSS selector of what to spotlight (or none).
  */
 const TIPS = [
@@ -7120,6 +7340,9 @@ const TIPS = [
   { id: 'fight-steal', when: c => !!c.fight, focus: '.foe .row',
     title: 'Now steal something',
     text: 'Tap a card in the enemy’s pocket to see your odds, then Pickpocket. It’s free, once a turn. Stolen cards join your hand now and your deck after. Steal the card marked NEXT and the enemy loses its turn.' },
+  { id: 'fight-react', when: c => !!c.fight?.reacts, focus: '.react-tag',
+    title: 'Mind how it reacts',
+    text: 'The first card you take from an enemy sets this off. Some reactions hurt and some help, so think about whether to steal first or hit first.' },
   { id: 'fight-end', when: c => !!c.fight, focus: '[data-action="end"]',
     title: 'End your turn',
     text: 'When you’re done, End turn. Enemies act, then you draw back up to 5 cards.' },
@@ -7132,6 +7355,9 @@ const TIPS = [
   { id: 'fight-caught', when: c => !!c.fight?.alerted, focus: '.alert-tag',
     title: 'Caught!',
     text: 'A failed steal costs HP and puts that enemy on alert, so the next steal is harder. Distraction and Hidden make steals easier.' },
+  { id: 'fight-signature', when: c => !!c.fight?.signature, focus: '.sig-chip',
+    title: 'One of a kind',
+    text: 'The ★ is a card nobody else carries. It’s hard to steal, and taking it won’t stop the enemy’s move, but it could make your run.' },
   { id: 'loot', when: c => c.screen === 'loot', focus: '.loot-rows',
     title: 'Sort the loot',
     text: 'Keep a stolen card for your deck, or Fence it: sell it for gold.' },
@@ -7186,6 +7412,8 @@ function tipContext(run, combat, where = null) {
     district: run.district ?? 'city',
     fight: live ? {
       stash: combat.enemies.some(e => e.hp > 0 && e.stash?.length),
+      reacts: combat.enemies.some(e => e.hp > 0 && reactionOf(e)),
+      signature: combat.enemies.some(e => e.hp > 0 && e.keepsake?.length),
       alerted: combat.enemies.some(e => e.hp > 0 && e.alert > 0),
     } : null,
   };
@@ -7759,6 +7987,7 @@ let findHtml, crackHtml, caveHtml; __imp("src/ui/cave-view.js", m => ({ findHtml
 let useTorch, resolveFind, moveInCave, burnTorch, leaveCave, useBandage, climbOut, lightLantern; __imp("src/core/cave.js", m => ({ useTorch, resolveFind, moveInCave, burnTorch, leaveCave, useBandage, climbOut, lightLantern } = m));
 let trinketDef, TRINKETS; __imp("src/data/trinkets.js", m => ({ trinketDef, TRINKETS } = m));
 let enemyDef, ENEMIES; __imp("src/data/enemies.js", m => ({ enemyDef, ENEMIES } = m));
+let REACTIONS, COIN_DROP; __imp("src/data/reactions.js", m => ({ REACTIONS, COIN_DROP } = m));
 let combatHtml; __imp("src/ui/combat-view.js", m => ({ combatHtml } = m));
 let fightEndHtml, lootHtml, rewardHtml, overHtml, onwardHtml, hideoutHtml, rumorHtml, fenceHtml; __imp("src/ui/screens.js", m => ({ fightEndHtml, lootHtml, rewardHtml, overHtml, onwardHtml, hideoutHtml, rumorHtml, fenceHtml } = m));
 let buyCard, buyTrinket, removeCard, sellCard, leaveFence; __imp("src/core/fence.js", m => ({ buyCard, buyTrinket, removeCard, sellCard, leaveFence } = m));
@@ -8065,6 +8294,18 @@ function drawScreen() {
   }
 }
 
+/** What an enemy did on being robbed (spec §14.1), for the log. */
+function reactText(ev) {
+  const who = combat.enemies[ev.enemy].name;
+  switch (ev.reaction) {
+    case 'furious': return `<span class="bad">${who} is furious:</span> ${REACTIONS.furious.text}`;
+    case 'clutch': return ev.cardId ? `${who} clutches its ${cardDef(ev.cardId).name}.` : '';
+    case 'snatch': return ev.cardId ? `<span class="bad">${who} snatches at you:</span> you drop ${cardDef(ev.cardId).name}.` : '';
+    case 'coins': return `<span class="good">${who} drops ${COIN_DROP} gold.</span> It’s yours if you win.`;
+    default: return `${who}: ${REACTIONS[ev.reaction].name.toLowerCase()}!`;
+  }
+}
+
 /** Turn events into one short log line and hit animations. */
 function describe(events) {
   const out = [];
@@ -8097,9 +8338,10 @@ function describe(events) {
         sounds.add('steal');
         out.push(`<span class="good">Swapped</span> your ${cardDef(ev.gave).name} for ${cardDef(ev.cardId).name}.`);
         break;
+      case 'react': out.push(reactText(ev)); break;
       case 'steal':
         fx.push({ kind: 'steal', success: ev.success, enemy: ev.enemy, cardId: ev.cardId, mat: ev.mat });
-        fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: ev.mat ? `${materialDef(ev.mat).icon} ${materialDef(ev.mat).name}` : cardDef(ev.cardId).name, tone: 'good' }
+        fx.push(ev.success ? { kind: 'banner', text: 'STOLEN!', sub: ev.mat ? `${materialDef(ev.mat).icon} ${materialDef(ev.mat).name}` : `${cardDef(ev.cardId).name}${events.filter(x => x.type === 'react').map(x => ` · ${REACTIONS[x.reaction].name}!`).join('')}`, tone: 'good' }
           : { kind: 'banner', text: 'CAUGHT!', sub: `rolled ${ev.roll}, needed under ${ev.chance}`, tone: 'bad' });
         sounds.add(ev.success ? 'steal' : 'caught');
         out.push(ev.success
@@ -8310,6 +8552,12 @@ app.addEventListener('click', ev => {
       if (ui.sel?.kind === 'stash' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index, 'stash'), 'steal');
       ui.sel = { kind: 'stash', enemy, index }; play('tap'); return render();
     }
+    case 'keepsake': {
+      ui.discarding = null;
+      const enemy = Number(el.dataset.enemy);
+      if (ui.sel?.kind === 'keepsake' && ui.sel.enemy === enemy) return apply(pickpocket(combat, enemy, index, 'keepsake'), 'steal');
+      ui.sel = { kind: 'keepsake', enemy, index }; play('tap'); return render();
+    }
     case 'torch': run = useTorch(run); play('upgrade'); return render();
     case 'cave-move': {
       const before = run.hp;
@@ -8409,7 +8657,7 @@ app.addEventListener('click', ev => {
     case 'con-go': return ui.sel?.kind === 'con' ? apply(con(combat, ui.target ?? firstAlive(combat)), 'play') : undefined;
     case 'swap': if (ui.sel?.kind === 'pocket') { ui.sel = { ...ui.sel, kind: 'swap' }; play('tap'); } return render();
     case 'swap-cancel': ui.sel = null; return render();
-    case 'steal': return ui.sel?.kind === 'pocket' || ui.sel?.kind === 'stash' ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index, ui.sel.kind), 'steal') : undefined;
+    case 'steal': return ['pocket', 'stash', 'keepsake'].includes(ui.sel?.kind) ? apply(pickpocket(combat, ui.sel.enemy, ui.sel.index, ui.sel.kind), 'steal') : undefined;
     case 'end':
       if (discardNeeded(combat) && combat.phase === 'player') { ui.discarding = []; ui.sel = null; return render(); }
       return apply(endTurn(combat), 'end');
