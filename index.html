@@ -2325,6 +2325,12 @@ Object.assign(UPGRADES, {
   saints_ward: { text: 'Gain 12 Block. Become Hidden. Draw 1 card.', effects: [blk(12), hidden, draw(1)] },
 });
 
+/** Is this the id of a real card, plain, upgraded or modded? For ids from saves and backup codes. */
+function isCardId(id) {
+  if (typeof id !== 'string') return false;
+  const p = parseCardId(id);
+  return Object.hasOwn(CARDS, p.base) && (!p.mod || Object.hasOwn(MODS, p.mod)) && joinId(p) === id;
+}
 const isUpgraded = id => parseCardId(id).up;
 /** The upgraded id, keeping any mod. */
 const upgradeId = id => joinId({ ...parseCardId(id), up: true });
@@ -2365,8 +2371,11 @@ function applyMod(def, modId) {
   let effects = def.effects;
   let text = def.text;
   if (mod.damageBonus) {
-    effects = effects.map(fx => fx.type === 'damage' ? { ...fx, amount: fx.amount + mod.damageBonus } : fx);
-    text = text.replace(/Deal (\d+) damage/g, (_, n) => `Deal ${Number(n) + mod.damageBonus} damage`);
+    // Every hit, the ones inside "If you're Hidden" too.
+    const heavier = list => list.map(fx => fx.type === 'damage' ? { ...fx, amount: fx.amount + mod.damageBonus }
+      : fx.type === 'ifHidden' ? { ...fx, effects: heavier(fx.effects), ...(fx.else ? { else: heavier(fx.else) } : {}) } : fx);
+    effects = heavier(effects);
+    text = text.replace(/\b([Dd]eal) (\d+) (damage|more|twice more)/g, (_, deal, n, rest) => `${deal} ${Number(n) + mod.damageBonus} ${rest}`);
   }
   if (mod.add) {
     effects = [...effects, ...mod.add];
@@ -2385,7 +2394,7 @@ function modFits(id, modId) {
   return fits === 'any';
 }
 
-__done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
+__done("src/data/cards.js", { CARDS, UPGRADES, parseCardId, isCardId, isUpgraded, upgradeId, withMod, flailCard, cardDef, modFits });
 })();
 
 // ---- src/data/districts.js
@@ -2671,7 +2680,7 @@ __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY
 (() => {
 // Rook, the rival thief (spec §13.6). He lives in the Den between runs: his level, the card he
 // holds from your deck, and whether he has retired. Pure helpers; run.js and den.js use them.
-let CARDS; __imp("src/data/cards.js", m => ({ CARDS } = m));
+let isCardId; __imp("src/data/cards.js", m => ({ isCardId } = m));
 const ROOK_MAX_LEVEL = 5;       // beat him at level 4 and he retires at 5
 const ROOK_CHANCE = 25;         // % of runs (from the second on) where he turns up
 const ROOK_HP_PER_LEVEL = 0.1;  // +10% HP a level
@@ -2684,7 +2693,7 @@ const rookPocket = level => [...BASE_POCKET, ...MORE_POCKET.slice(0, Math.max(0,
 /** A stored rival, made safe. */
 function normalizeRival(x) {
   const level = Number.isInteger(x?.level) ? Math.max(0, Math.min(ROOK_MAX_LEVEL, x.level)) : 0;
-  return { level, holds: typeof x?.holds === 'string' && CARDS[x.holds] ? x.holds : null, retired: x?.retired === true };
+  return { level, holds: isCardId(x?.holds) ? x.holds : null, retired: x?.retired === true };
 }
 
 /** Does Rook turn up in this run, and where? From the seed alone (no RNG draw). Null if not. */
@@ -2696,7 +2705,7 @@ function rookFor(den, seed) {
   return { floor: 3 + ((h >>> 8) % 8), level: rival.level, holds: rival.holds, met: false };
 }
 
-/** The Den's rival after a run: beaten → a level up and empty hands; won → he keeps your card. */
+/** The Den's rival after a run: beaten → a level up and empty hands; won → he keeps one card, the first he took. */
 function rivalAfter(rival, run) {
   const r = normalizeRival(rival);
   if (!run.rook?.met) return r;
@@ -2704,7 +2713,7 @@ function rivalAfter(rival, run) {
     const level = Math.min(ROOK_MAX_LEVEL, r.level + 1);
     return { level, holds: null, retired: level >= ROOK_MAX_LEVEL };
   }
-  if (run.rookResult === 'lost') return { ...r, holds: run.rookTook ?? r.holds };
+  if (run.rookResult === 'lost') return { ...r, holds: r.holds ?? run.rookTook ?? null };
   return r;
 }
 
@@ -2718,7 +2727,7 @@ __done("src/core/rival.js", { ROOK_MAX_LEVEL, ROOK_CHANCE, ROOK_HP_PER_LEVEL, ro
 // with a single {type:'refused'} event.
 let createRng, shuffle, nextFloat, nextInt; __imp("src/core/rng.js", m => ({ createRng, shuffle, nextFloat, nextInt } = m));
 let drawCards; __imp("src/core/deck.js", m => ({ drawCards } = m));
-let runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT; __imp("src/core/effects.js", m => ({ runEffects, tickStatuses, emptyStatuses, WEAK_MULT, EXPOSED_MULT, HIDDEN_MULT } = m));
+let runEffects, tickStatuses, emptyStatuses; __imp("src/core/effects.js", m => ({ runEffects, tickStatuses, emptyStatuses } = m));
 let cardDef, flailCard, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, flailCard, isUpgraded } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
@@ -2773,7 +2782,7 @@ function startCombat({ seed, deck, enemyIds, hp = PLAYER_MAX_HP, maxHp = PLAYER_
     player: {
       hp, maxHp, block: 0, energy: ENERGY_PER_TURN, maxEnergy: ENERGY_PER_TURN,
       // Pip steals twice a turn (spec §13.5).
-      sleight: 0, stealsLeft: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsPerTurn: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsTried: 0,
+      sleight: 0, stealsLeft: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsPerTurn: thief === 'pip' ? 2 : STEALS_PER_TURN, stealsTried: 0, stealsThisTurn: 0,
       statuses: emptyStatuses(), hidden: false, cons: thief === 'mags' ? 1 : 0,
     },
     draw: [], hand: [], discard: [], exhaust: [],
@@ -2833,25 +2842,20 @@ function intentCard(enemy) {
 }
 
 /**
- * The damage an enemy's next move will deal to Wren, with the same rounding and multipliers
- * as effects.js (the screen shows this number). hidden: whether Hidden is still up for it.
+ * The damage an enemy's next move will deal to Wren, before her Block (the screen shows this
+ * number). It plays the move on a copy with the real rules (effects.js), so it can't drift from
+ * the hit. hidden: whether Hidden is still up for it.
  */
 function intentDamage(state, enemyIndex, hidden = state.player.hidden) {
   const e = state.enemies[enemyIndex];
   if (!e || e.hp <= 0 || e.fumbled) return 0;
-  let total = 0;
-  for (const fx of intentCard(e).effects) {
-    if (fx.type !== 'damage') continue;
-    for (let h = 0; h < (fx.hits ?? 1); h++) {
-      let dmg = Math.floor(fx.amount * (e.power ?? 1));
-      if (e.statuses.weak > 0) dmg *= WEAK_MULT;
-      // Wren's statuses drop by 1 at the end of her turn, before enemies act.
-      if (state.player.statuses.exposed > 1) dmg *= EXPOSED_MULT;
-      if (hidden) { dmg *= HIDDEN_MULT; hidden = false; }
-      total += Math.floor(dmg);
-    }
-  }
-  return total;
+  const s = structuredClone({ player: state.player, enemies: state.enemies, trinkets: state.trinkets });
+  // Wren's statuses drop by 1 at the end of her turn, before enemies act.
+  tickStatuses(s.player, 'player', []);
+  Object.assign(s.player, { hp: Infinity, block: 0, hidden });
+  const events = [];
+  runEffects(s, enemyIndex, intentCard(e).effects, { scale: e.power ?? 1, events });
+  return events.reduce((t, ev) => ev.type === 'damage' && ev.target === 'player' ? t + ev.amount : t, 0);
 }
 
 /** Why a Con on this enemy would be refused, or null if it can be done. The UI shows the same reason. */
@@ -2957,6 +2961,7 @@ function endTurn(state, toss = []) {
   s.player.block = 0;
   s.player.energy = s.player.maxEnergy;
   s.player.stealsLeft = s.player.stealsPerTurn;
+  s.player.stealsThisTurn = 0;
   drawCards(s, rule === 'big' && s.hand.length >= HAND_SIZE ? 1 : Math.max(0, HAND_SIZE - s.hand.length));
   events.push({ type: 'newTurn', turn: s.turn });
   return { state: s, events };
@@ -3078,8 +3083,8 @@ function stealOdds(state, enemyIndex, pocketIndex, from = 'pocket') {
   parts.push({ label: 'guard', amount: -guard });
   if (enemy.alert) parts.push({ label: 'alert', amount: -ALERT_PENALTY * enemy.alert });
   if (enemy.trait === 'alert') parts.push({ label: 'Alert', amount: -ALERT_TRAIT });
-  // Pip steals twice a turn; the second is harder (spec §13.5).
-  if (state.thief === 'pip' && p.stealsLeft < p.stealsPerTurn) parts.push({ label: 'Pip, second steal', amount: -PIP_PENALTY });
+  // Pip steals twice a turn; any after the first is harder (spec §13.5).
+  if (state.thief === 'pip' && p.stealsThisTurn > 0) parts.push({ label: 'Pip, second steal', amount: -PIP_PENALTY });
   if (state.heat?.stealPenalty) parts.push({ label: 'heat', amount: -state.heat.stealPenalty });
   const raw = parts.reduce((t, x) => t + x.amount, 0);
   return { chance: Math.max(MIN_CHANCE, Math.min(MAX_CHANCE, raw)), parts };
@@ -3101,6 +3106,13 @@ function stealBlocked(state, enemyIndex, pocketIndex, from = 'pocket') {
   return null;
 }
 
+/** A pocket card into your hand (mutates the clone). It's loot, unless it's your own, swapped in by Sable. */
+function takeCard(s, target, from) {
+  const card = makeCard(s, target.id, target.own ? {} : { stolenFrom: from });
+  addToHand(s, card);
+  if (!target.own) s.stolen.push({ ...card });
+}
+
 /** from: 'pocket' steals a card (and the move it was); 'stash' steals a material. */
 function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
   const blocked = stealBlocked(state, enemyIndex, pocketIndex, from);
@@ -3117,6 +3129,7 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
   s.player.energy -= STEAL_COST;
   s.player.stealsLeft -= 1;
   s.player.stealsTried = (s.player.stealsTried ?? 0) + 1;
+  s.player.stealsThisTurn = (s.player.stealsThisTurn ?? 0) + 1;
   s.player.sleight = 0;
   s.player.hidden = false;
 
@@ -3133,9 +3146,7 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
       enemy.fumbled = true;
       events.push({ type: 'fumble', enemy: enemyIndex });
     }
-    const card = makeCard(s, target.id, { stolenFrom: enemy.defId });
-    addToHand(s, card);
-    s.stolen.push({ ...card });
+    takeCard(s, target, enemy.defId);
     trinketEffects(s, 'onSteal', enemyIndex, events);
   } else {
     enemy.alert += 1;
@@ -3161,7 +3172,7 @@ function trinketEffects(s, hook, enemyIndex, events) {
   }
 }
 
-__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, PIP_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, pickpocket });
+__done("src/core/steal.js", { BASE_CHANCE, ALERT_PENALTY, PIP_PENALTY, CAUGHT_DAMAGE, STEAL_COST, MIN_CHANCE, MAX_CHANCE, HIDDEN_BONUS, stealOdds, stealChance, stealBlocked, takeCard, pickpocket });
 })();
 
 // ---- src/data/heat.js
@@ -3352,19 +3363,23 @@ function takeContract(run, id) {
   return r;
 }
 
+/** Fence stops this run, in every district (pushOn empties run.path and moves its count to fencesBefore). */
+const fenceStops = run => (run.fencesBefore ?? 0)
+  + (run.path ?? []).filter(id => run.map?.nodes.find(n => n.id === id)?.kind === 'fence').length;
+
 /** 'broken' once a rule is broken, 'kept' when the run is won with the goal met, else 'open'. Null with no contract. */
 function contractState(run) {
   const c = CONTRACTS[run.contract?.id];
   if (!c) return null;
   if (c.breaksOn === 'caught' && (run.timesCaught ?? 0) > 0) return 'broken';
-  if (c.breaksOn === 'fence' && (run.path ?? []).some(id => run.map?.nodes.find(n => n.id === id)?.kind === 'fence')) return 'broken';
+  if (c.breaksOn === 'fence' && fenceStops(run) > 0) return 'broken';
   if (!run.won) return 'open';
   if (c.needs === 'grand' && !run.grand) return 'open';
   if (c.needs === 'treasures2' && (run.treasures ?? []).length < 2) return 'open';
   return 'kept';
 }
 
-__done("src/core/contracts.js", { contractOffer, takeContract, contractState });
+__done("src/core/contracts.js", { contractOffer, takeContract, fenceStops, contractState });
 })();
 
 // ---- src/core/map.js
@@ -3648,6 +3663,9 @@ const CHEST_GOLD = [30, 60];
 /** Caves at or above this floor count as deep: their caches can hold Crown Jewels. */
 const DEEP_FLOOR = 8;
 
+/** The first hidden cave whose entrance is ahead of the run (or at its floor), or −1. */
+const hiddenCave = run => (run.map.caves ?? []).findIndex(c => !c.revealed && nodeById(run.map, c.entrance).floor >= (run.floor ?? 0));
+
 /**
  * Reveal the first hidden cave whose entrance is ahead of the run (or at its floor).
  * Sets lastReveal to the cave's index, or −1 if none was left.
@@ -3655,15 +3673,18 @@ const DEEP_FLOOR = 8;
 function revealCave(run, index = null) {
   const r = structuredClone(run);
   const caves = r.map.caves ?? [];
-  const i = index ?? caves.findIndex(c => !c.revealed && nodeById(r.map, c.entrance).floor >= (r.floor ?? 0));
+  const i = index ?? hiddenCave(r);
   r.lastReveal = i >= 0 && !caves[i].revealed ? i : -1;
   if (r.lastReveal >= 0) caves[i].revealed = true;
   return r;
 }
 
-/** At a cracked wall: burn a Torch to open the cave behind it. */
+/** At a cracked wall: is the cave behind it already open (Map Room, cave map, Rumor)? */
+const crackOpen = run => !!(run.map.caves ?? []).find(c => c.entrance === run.at)?.revealed;
+
+/** At a cracked wall: burn a Torch to open the cave behind it. Refused if it's open already. */
 function useTorch(run) {
-  if (run.screen !== 'crack' || !(run.items?.torch > 0)) return run;
+  if (run.screen !== 'crack' || !(run.items?.torch > 0) || crackOpen(run)) return run;
   const i = (run.map.caves ?? []).findIndex(c => c.entrance === run.at);
   if (i < 0) return run;
   const r = revealCave(run, i);
@@ -3927,7 +3948,7 @@ function exitCave(r, farEnd) {
   return r;
 }
 
-__done("src/core/cave.js", { CHEST_GOLD, revealCave, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, BANDAGE_HEAL, LANTERN_OIL, useBandage, climbOut, lightLantern, reachedBack, leaveCave });
+__done("src/core/cave.js", { CHEST_GOLD, hiddenCave, revealCave, crackOpen, useTorch, startFind, pickTreasure, canOpenChest, resolveFind, CAVE_SIZES, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, backTo, caveLayout, caveNeighbours, enterCave, moveInCave, burnTorch, BANDAGE_HEAL, LANTERN_OIL, useBandage, climbOut, lightLantern, reachedBack, leaveCave });
 })();
 
 // ---- src/data/rumors.js
@@ -4070,7 +4091,7 @@ __done("src/data/rumors.js", { RUMORS });
 // a refused choice returns the same run, all randomness from run.rng.
 let nextFloat, nextInt; __imp("src/core/rng.js", m => ({ nextFloat, nextInt } = m));
 let gainTrinket, canUpgrade, upgradeCard; __imp("src/core/run.js", m => ({ gainTrinket, canUpgrade, upgradeCard } = m));
-let revealCave; __imp("src/core/cave.js", m => ({ revealCave } = m));
+let revealCave, hiddenCave; __imp("src/core/cave.js", m => ({ revealCave, hiddenCave } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let TRINKETS, trinketDef, trinketPool; __imp("src/data/trinkets.js", m => ({ TRINKETS, trinketDef, trinketPool } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
@@ -4089,7 +4110,25 @@ function startRumor(run) {
 /** The chance shown on a gamble's button is the chance rolled. */
 const rumorChance = choice => choice.chance ?? 100;
 
-const canChoose = (run, choice) => run.gold >= (choice.requires?.gold ?? 0);
+/** Rewards that can come to nothing, and why. */
+const EMPTY = {
+  cave: run => hiddenCave(run) < 0 && 'no hidden cave left to find',
+  upgrade: run => !run.deck.some((_, i) => canUpgrade(run, i)) && 'no card left to upgrade',
+  trinket: run => !trinketPool(run).length && 'no Trinket left to find',
+};
+
+/** Why a choice can't be picked, or null: too little gold, or a price paid for rewards that would all do nothing. */
+function choiceBlocked(run, choice) {
+  const gold = choice.requires?.gold ?? 0;
+  if (run.gold < gold) return `needs ${gold} gold`;
+  const ops = choice.ops ?? [];
+  const isCost = op => op.gold < 0 || op.hp < 0;
+  if (!ops.some(isCost)) return null;
+  const why = ops.filter(op => !isCost(op)).map(op => EMPTY[Object.keys(op)[0]]?.(run) || null);
+  return why.length && why.every(Boolean) ? why[0] : null;
+}
+
+const canChoose = (run, choice) => !choiceBlocked(run, choice);
 
 function chooseRumor(run, index) {
   const choice = RUMORS[run.rumor?.id]?.choices[index];
@@ -4177,7 +4216,7 @@ function describeOps(ops) {
   }).join(', ');
 }
 
-__done("src/core/rumor.js", { startRumor, rumorChance, canChoose, chooseRumor, finishRumor, describeOps });
+__done("src/core/rumor.js", { startRumor, rumorChance, choiceBlocked, canChoose, chooseRumor, finishRumor, describeOps });
 })();
 
 // ---- src/data/den.js
@@ -4316,7 +4355,7 @@ __done("src/data/feats.js", { FEATS, FEAT_IDS });
 (() => {
 // Feats (spec §13.4): which ones a banked run earns, and progress on the counted ones.
 let FEATS, FEAT_IDS; __imp("src/data/feats.js", m => ({ FEATS, FEAT_IDS } = m));
-let contractState; __imp("src/core/contracts.js", m => ({ contractState } = m));
+let contractState, fenceStops; __imp("src/core/contracts.js", m => ({ contractState, fenceStops } = m));
 /** The numbers feats are checked against: the run's own record, plus the Den's totals. */
 function featStats(den, run) {
   const won = run.won ? 1 : 0;
@@ -4324,7 +4363,7 @@ function featStats(den, run) {
   return {
     won, grand: run.grand ? 1 : 0, heat: won ? run.heat ?? 0 : 0,
     caught: run.timesCaught ?? 0,
-    fences: (run.path ?? []).filter(id => run.map?.nodes.find(n => n.id === id)?.kind === 'fence').length,
+    fences: fenceStops(run),
     fightSteals: run.bestFightSteals ?? 0, runSteals: run.cardsStolen ?? 0,
     deck: run.deck?.length ?? 0, gold: run.gold ?? 0, lanterns: run.lanternsLit ?? 0,
     contract: contractState(run) === 'kept' ? 1 : 0,
@@ -4358,6 +4397,77 @@ function featProgress(den, id) {
 __done("src/core/feats.js", { featStats, earnedFeats, featProgress });
 })();
 
+// ---- src/core/record.js
+(() => {
+// The player's record across runs: runs played, wins, best floor, fastest win.
+// Pure: the UI loads and saves it (src/ui/save.js). Also the Vault's haul after a win.
+let createRng, nextInt; __imp("src/core/rng.js", m => ({ createRng, nextInt } = m));
+/** @returns {{runs:number, wins:number, bestFloor:number, fastestWin:number|null}} */
+const emptyRecord = () => ({ runs: 0, wins: 0, bestFloor: 0, fastestWin: null });
+
+const valid = r => r && Number.isInteger(r.runs) && Number.isInteger(r.wins) && Number.isInteger(r.bestFloor)
+  && (r.fastestWin === null || Number.isFinite(r.fastestWin));
+
+/** A stored or pasted record made safe, or null: whole numbers and known vault treasures only. */
+function normalizeRecord(r) {
+  if (!valid(r) || [r.runs, r.wins, r.bestFloor, r.fastestWin ?? 0].some(n => n < 0)) return null;
+  const out = { runs: r.runs, wins: r.wins, bestFloor: r.bestFloor, fastestWin: r.fastestWin };
+  if (Array.isArray(r.treasures)) out.treasures = r.treasures.filter(n => TREASURES.some(tier => tier.some(t => t.name === n)));
+  return out;
+}
+
+/**
+ * Add a finished run. news lists what it beat: 'floor' (best floor) and 'fastest' (fastest win).
+ * @param {object} record  the stored record (replaced if malformed)
+ * @param {{won:boolean, floor:number, startedAt?:number, endedAt?:number}} run
+ */
+function updateRecord(record, run) {
+  const r = valid(record) ? { ...record } : emptyRecord();
+  const news = [];
+  r.runs++;
+  if (run.floor > r.bestFloor) { r.bestFloor = run.floor; news.push('floor'); }
+  if (run.won) {
+    r.wins++;
+    if (run.haul?.treasure?.name) r.treasures = [...(Array.isArray(r.treasures) ? r.treasures : []), run.haul.treasure.name];
+    const ms = run.startedAt != null && run.endedAt != null ? run.endedAt - run.startedAt : null;
+    if (ms != null && (r.fastestWin === null || ms < r.fastestWin)) { r.fastestWin = ms; news.push('fastest'); }
+  }
+  return { record: r, news };
+}
+
+// ---- The Vault's haul: three tumbler reels, like a thieves' slot machine (cosmetic). ----
+const VAULT_SYMBOLS = ['Dagger', 'Coin', 'Key', 'Skull', 'Eye', 'Crown'];
+/** Treasures by tier: what two or three matching reels (or none) find in the vault. */
+const TREASURES = [
+  [{ name: 'Tarnished Locket', worth: 60 }, { name: 'Bag of Copper', worth: 80 }, { name: 'Silver Snuffbox', worth: 120 }],
+  [{ name: 'Ruby Ring', worth: 300 }, { name: 'Gilded Dice', worth: 350 }, { name: 'Pearl Brooch', worth: 420 }],
+  [{ name: 'The Magistrate’s Seal', worth: 1000 }, { name: 'Crown of the Rookeries', worth: 1500 }, { name: 'Heart of the Vault', worth: 2000 }],
+];
+const TITLES = [
+  [0, 'Lucky Amateur'], [5, 'Pickpocket'], [10, 'Cutpurse'], [15, 'Second-Storey Cat'], [20, 'Shadow of the City'], [28, 'Prince of Thieves'],
+];
+
+/**
+ * The vault's haul for a won run, seeded by the run so it can't be re-rolled by reloading.
+ * @returns {{reels:string[], jackpot:boolean, treasure:{name:string, worth:number}, title:string, total:number}}
+ */
+function vaultHaul(run) {
+  const rng = createRng((run.seed ^ 0x5eed) >>> 0);
+  const reels = [0, 1, 2].map(() => VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)]);
+  // Every 4 cards stolen gives the third reel one more chance to match the first.
+  for (let k = 0; k < Math.floor((run.cardsStolen ?? 0) / 4) && reels[2] !== reels[0]; k++) {
+    reels[2] = VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)];
+  }
+  const matches = Math.max(...VAULT_SYMBOLS.map(s => reels.filter(r => r === s).length));
+  const tier = TREASURES[matches - 1];
+  const treasure = tier[nextInt(rng, tier.length)];
+  const title = TITLES.filter(([n]) => (run.cardsStolen ?? 0) >= n).pop()[1];
+  return { reels, jackpot: matches === 3, treasure, title, total: treasure.worth + (run.gold ?? 0) };
+}
+
+__done("src/core/record.js", { emptyRecord, normalizeRecord, updateRecord, VAULT_SYMBOLS, vaultHaul });
+})();
+
 // ---- src/core/den.js
 (() => {
 // The Thieves' Den (spec §12.1, §12.6, §12.9): what carries between runs, the rooms you build,
@@ -4374,6 +4484,7 @@ let CONTRACTS; __imp("src/data/contracts.js", m => ({ CONTRACTS } = m));
 let contractState; __imp("src/core/contracts.js", m => ({ contractState } = m));
 let FEATS; __imp("src/data/feats.js", m => ({ FEATS } = m));
 let earnedFeats; __imp("src/core/feats.js", m => ({ earnedFeats } = m));
+let normalizeRecord; __imp("src/core/record.js", m => ({ normalizeRecord } = m));
 let normalizeRival, rivalAfter; __imp("src/core/rival.js", m => ({ normalizeRival, rivalAfter } = m));
 /** Heat levels open before the Crown Jewels set is complete (spec §12.8). */
 const BASE_HEAT = 5;
@@ -4569,7 +4680,9 @@ const checksum = s => {
 
 /** A plain-text code holding the whole Den and the record, to paste on another device. */
 function encodeDen(den, record) {
-  const body = btoa(JSON.stringify({ d: den, r: record ?? null }));
+  // btoa takes one byte per character, and names can hold more (the ’ in The Magistrate’s Seal): UTF-8 first.
+  const bytes = new TextEncoder().encode(JSON.stringify({ d: den, r: record ?? null }));
+  const body = btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
   return `RT1.${body}.${checksum(body)}`;
 }
 
@@ -4578,8 +4691,9 @@ function decodeDen(text) {
   const m = /^RT1\.([A-Za-z0-9+/=]+)\.([0-9a-z]+)$/.exec(String(text ?? '').replace(/\s+/g, ''));
   if (!m || checksum(m[1]) !== m[2]) return null;
   try {
-    const { d, r } = JSON.parse(atob(m[1]));
-    return { den: normalizeDen(d), record: r && typeof r === 'object' ? r : null };
+    // Codes from before the UTF-8 change are plain ASCII, which reads the same.
+    const { d, r } = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))));
+    return { den: normalizeDen(d), record: normalizeRecord(r) };
   } catch {
     return null;
   }
@@ -4608,6 +4722,7 @@ let heatRules, heatOpen; __imp("src/core/heat.js", m => ({ heatRules, heatOpen }
 let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
 let TRAIT_IDS; __imp("src/data/traits.js", m => ({ TRAIT_IDS } = m));
 let rookFor; __imp("src/core/rival.js", m => ({ rookFor } = m));
+let fenceStops; __imp("src/core/contracts.js", m => ({ fenceStops } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
 const FENCE_PRICE = { common: 10, uncommon: 20, rare: 35 };
@@ -4761,6 +4876,7 @@ function pushOn(run, id = waysOn(run)[0]?.id) {
   const r = structuredClone(run);
   const d = DISTRICTS[id];
   r.cavesBefore = (r.cavesBefore ?? 0) + new Set(r.path.map(id => nodeById(r.map, id)?.cave).filter(c => c != null)).size;
+  r.fencesBefore = fenceStops(r);     // for Closed Shop and Honest Work (spec §13.2, §13.4)
   r.district = d.id;
   r.map = generateMap(r.rng, d);
   Object.assign(r, { at: null, floor: 0, path: [], screen: 'map' });
@@ -4838,12 +4954,12 @@ function finishFight(run, combat) {
     if (m === 'cave_map') Object.assign(r, revealCave(r));
     else r.materials[m] = (r.materials[m] ?? 0) + 1;
   }
-  // Rook (spec §13.6): he never knocks you out. Lose, and he takes a card and leaves you at 1 HP.
+  // Rook (spec §13.6): he never knocks you out. Lose, and he takes a card (unless he holds one) and leaves you at 1 HP.
   if (combat.enemies.some(e => e.defId === 'rook') && r.rook) {
     r.rook.met = true;
     if (combat.phase === 'lost') {
-      const i = nextInt(r.rng, r.deck.length);
-      r.rookTook = r.deck.splice(i, 1)[0];
+      // He holds one card at a time: with one already in hand he takes no more.
+      if (!r.rook.holds) r.rookTook = r.deck.splice(nextInt(r.rng, r.deck.length), 1)[0];
       r.rookResult = 'lost';
       r.loot = [];
       r.hp = 1;
@@ -5328,7 +5444,7 @@ function helpOverlay() {
       <li><b>Contracts</b> In the Den, pick one of today’s 3 contracts (or none) before a run, such as never being caught or never stopping at a Fence. The map shows it, crossed out if you break it. Keep it and win, and it pays materials into the Den. Not in the Daily Heist.</li>
       <li><b>Feats</b> One-time challenges on the Den’s board. Each pays materials the first time you do it.</li>
       <li><b>Mark traits</b> Every Mark has a trait, written under its name: Armoured, Alert, Greedy or Vicious.</li>
-      <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
+      <li><b>Rook</b> A rival thief. From your second run on, he sometimes waits at a Job. He never knocks you out: lose, and he leaves you at 1 HP and keeps one of your cards (never more than one) until you beat him. Each time you win he comes back stronger; beat him five times and he retires.</li>
       <li><b>The Docks</b> After the Magistrate you can head home, or push on to the Docks: 10 harder floors and the Harbourmaster. Beat him for a Grand Heist and an Old Coin. Caught there, the win still counts, but you keep only half your materials. (Not in the Daily Heist.)</li>
       <li><b>The Undercity</b> The other way on from the Magistrate: 10 floors under the city. It’s dark, so you only see what a spot is 3 floors ahead (“?” until then). Its two caves are open from the start. Beat the Lamplighter for a Grand Heist and a Saints’ Relic. The same risk as the Docks.</li></ul>
     <h3 class="sub">After a fight</h3><ul class="help-list">
@@ -5388,8 +5504,8 @@ __done("src/ui/info.js", { KEYWORDS, TYPE_INFO, RARITY_INFO, keywordNotes, cardK
 // Sable's Swap (spec §13.5): trade a card from your hand for one in an enemy's pocket.
 // No roll and no Caught, but it uses the turn's Pickpocket, costs energy, and the enemy
 // now carries your card in that slot and will play it.
-let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, makeCard, checkEnd } = m));
-let addToHand; __imp("src/core/deck.js", m => ({ addToHand } = m));
+let refused, checkEnd; __imp("src/core/combat.js", m => ({ refused, checkEnd } = m));
+let takeCard; __imp("src/core/steal.js", m => ({ takeCard } = m));
 const SWAP_COST = 1;
 
 /** Why this Swap can't happen right now, or null if it can. */
@@ -5413,13 +5529,13 @@ function swapCard(state, handIndex, enemyIndex, pocketIndex) {
   const enemy = s.enemies[enemyIndex];
   const [given] = s.hand.splice(handIndex, 1);
   const taken = enemy.pocket[pocketIndex];
-  enemy.pocket[pocketIndex] = { uid: given.uid, id: given.id };   // it plays this when the slot comes up
+  // It plays this when the slot comes up. own: a card from your deck, so taking it back isn't loot.
+  enemy.pocket[pocketIndex] = { uid: given.uid, id: given.id, ...(given.stolenFrom ? {} : { own: true }) };
+  s.stolen = s.stolen.filter(c => c.uid !== given.uid);           // a stolen card you hand back is no longer loot
   s.player.energy -= SWAP_COST;
   s.player.stealsLeft -= 1;
   s.player.hidden = false;
-  const card = makeCard(s, taken.id, { stolenFrom: enemy.defId });
-  addToHand(s, card);
-  s.stolen.push({ ...card });
+  takeCard(s, taken, enemy.defId);
   const events = [{ type: 'swap', enemy: enemyIndex, gave: given.id, cardId: taken.id }];
   checkEnd(s, events);
   return { state: s, events };
@@ -5754,7 +5870,7 @@ let MATERIALS; __imp("src/data/materials.js", m => ({ MATERIALS } = m));
 let RECIPES, ITEMS; __imp("src/data/crafting.js", m => ({ RECIPES, ITEMS } = m));
 let TREASURES, TREASURE_SETS; __imp("src/data/treasures.js", m => ({ TREASURES, TREASURE_SETS } = m));
 let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
-let canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL; __imp("src/core/cave.js", m => ({ canOpenChest, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL } = m));
+let canOpenChest, crackOpen, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL; __imp("src/core/cave.js", m => ({ canOpenChest, crackOpen, caveNeighbours, reachedBack, TORCH_OIL, TRAP_DAMAGE, POOL_HEAL, BANDAGE_HEAL, LANTERN_OIL } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let costHtml; __imp("src/ui/bench-view.js", m => ({ costHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
@@ -5839,6 +5955,13 @@ function findHtml(run) {
 }
 
 function crackHtml(run) {
+  if (crackOpen(run)) return `<section class="screen find-screen">
+    <header class="screen-head"><h2>A cracked wall</h2><span class="purse">${run.gold} gold</span></header>
+    <p class="lead">You know this wall. The way into the cave behind it is already open.</p>
+    <div class="treasure"><span class="t-icon" aria-hidden="true">🕳️</span><b class="display">The way is open</b>
+      <span class="t-text">No Torch needed. The cave is a side path on your map from here.</span></div>
+    <div class="screen-foot"><button class="btn" data-action="find" data-do="leave">Back to the map</button></div>
+  </section>`;
   const torches = run.items?.torch ?? 0;
   return `<section class="screen find-screen">
     <header class="screen-head"><h2>A cracked wall</h2><span class="purse">${run.gold} gold</span></header>
@@ -6155,7 +6278,7 @@ function backupHtml(ui) {
     <div class="screen-foot"><button class="btn ghost" data-action="backup-show">Get my code</button><button class="btn ghost" data-action="backup-load">Load a code</button></div>`;
 }
 
-__done("src/ui/den-view.js", { homeHtml, denHtml });
+__done("src/ui/den-view.js", { esc, homeHtml, denHtml });
 })();
 
 // ---- src/ui/screens.js
@@ -6175,7 +6298,7 @@ let heatRules; __imp("src/core/heat.js", m => ({ heatRules } = m));
 let trinketSum; __imp("src/data/trinkets.js", m => ({ trinketSum } = m));
 let nodeById; __imp("src/core/map.js", m => ({ nodeById } = m));
 let removeCost, canSell, MIN_DECK; __imp("src/core/fence.js", m => ({ removeCost, canSell, MIN_DECK } = m));
-let canChoose, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ canChoose, describeOps, rumorChance } = m));
+let choiceBlocked, describeOps, rumorChance; __imp("src/core/rumor.js", m => ({ choiceBlocked, describeOps, rumorChance } = m));
 let RUMORS; __imp("src/data/rumors.js", m => ({ RUMORS } = m));
 let cardHtml; __imp("src/ui/combat-view.js", m => ({ cardHtml } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
@@ -6202,7 +6325,9 @@ const ROOK_RETIRED = 'Rook bows, low and slow. “It’s your city. I’m going 
 function rookEndHtml(combat, run) {
   const won = combat.phase === 'won';
   const level = run.rook?.level ?? 0;
-  const line = won ? (level + 1 >= 5 ? ROOK_RETIRED : ROOK_WON[Math.min(level, ROOK_WON.length - 1)]) : '“Easy pickings.” Rook leaves you in the gutter at 1 HP and walks off with one of your cards. Beat him next time to get it back.';
+  const line = won ? (level + 1 >= 5 ? ROOK_RETIRED : ROOK_WON[Math.min(level, ROOK_WON.length - 1)]) : run.rook?.holds
+    ? `“Keep the rest. I’ve still got the good one.” Rook leaves you in the gutter at 1 HP. He’s still holding your ${cardDef(run.rook.holds).name}. Beat him next time to get it back.`
+    : '“Easy pickings.” Rook leaves you in the gutter at 1 HP and walks off with one of your cards. Beat him next time to get it back.';
   const back = won && run.rook?.holds ? `<p class="set-done">You take back your ${cardDef(run.rook.holds).name}.</p>` : '';
   return `<div class="overlay"><div class="panel">
     <h2>${won ? 'Rook is beaten' : 'Rook wins this one'}</h2>
@@ -6371,13 +6496,13 @@ function rumorHtml(run) {
   const rumor = RUMORS[run.rumor.id];
   const res = run.rumor.result;
   const choices = rumor.choices.map((c, i) => {
-    const ok = canChoose(run, c);
+    const why = choiceBlocked(run, c);
     const what = c.chance != null
       ? `${rumorChance(c)}%: ${describeOps(c.win) || 'nothing happens'} · otherwise: ${describeOps(c.lose) || 'nothing happens'}`
       : describeOps(c.ops) || 'Nothing happens.';
     const picked = res?.choice === i;
-    return `<button class="pill rumor-choice ${picked ? 'on' : ''}" data-action="rumor-choice" data-index="${i}" ${ok && !res ? '' : 'disabled'}>
-      <b>${c.label}</b><span>${cap(what)}${ok ? '' : ` (needs ${c.requires.gold} gold)`}</span></button>`;
+    return `<button class="pill rumor-choice ${picked ? 'on' : ''}" data-action="rumor-choice" data-index="${i}" ${why || res ? 'disabled' : ''}>
+      <b>${c.label}</b><span>${cap(what)}${why && !res ? ` (${why})` : ''}</span></button>`;
   }).join('');
   return `<section class="screen rumor-screen">
     <header class="screen-head"><h2>${rumor.title}</h2><span class="purse">${run.gold} gold</span></header>
@@ -7115,69 +7240,6 @@ function showTip(tip, onClose) {
 __done("src/ui/tips.js", { TIPS, nextTip, markSeen, tipContext, showTip });
 })();
 
-// ---- src/core/record.js
-(() => {
-// The player's record across runs: runs played, wins, best floor, fastest win.
-// Pure: the UI loads and saves it (src/ui/save.js). Also the Vault's haul after a win.
-let createRng, nextInt; __imp("src/core/rng.js", m => ({ createRng, nextInt } = m));
-/** @returns {{runs:number, wins:number, bestFloor:number, fastestWin:number|null}} */
-const emptyRecord = () => ({ runs: 0, wins: 0, bestFloor: 0, fastestWin: null });
-
-const valid = r => r && Number.isInteger(r.runs) && Number.isInteger(r.wins) && Number.isInteger(r.bestFloor)
-  && (r.fastestWin === null || Number.isFinite(r.fastestWin));
-
-/**
- * Add a finished run. news lists what it beat: 'floor' (best floor) and 'fastest' (fastest win).
- * @param {object} record  the stored record (replaced if malformed)
- * @param {{won:boolean, floor:number, startedAt?:number, endedAt?:number}} run
- */
-function updateRecord(record, run) {
-  const r = valid(record) ? { ...record } : emptyRecord();
-  const news = [];
-  r.runs++;
-  if (run.floor > r.bestFloor) { r.bestFloor = run.floor; news.push('floor'); }
-  if (run.won) {
-    r.wins++;
-    if (run.haul?.treasure?.name) r.treasures = [...(Array.isArray(r.treasures) ? r.treasures : []), run.haul.treasure.name];
-    const ms = run.startedAt != null && run.endedAt != null ? run.endedAt - run.startedAt : null;
-    if (ms != null && (r.fastestWin === null || ms < r.fastestWin)) { r.fastestWin = ms; news.push('fastest'); }
-  }
-  return { record: r, news };
-}
-
-// ---- The Vault's haul: three tumbler reels, like a thieves' slot machine (cosmetic). ----
-const VAULT_SYMBOLS = ['Dagger', 'Coin', 'Key', 'Skull', 'Eye', 'Crown'];
-/** Treasures by tier: what two or three matching reels (or none) find in the vault. */
-const TREASURES = [
-  [{ name: 'Tarnished Locket', worth: 60 }, { name: 'Bag of Copper', worth: 80 }, { name: 'Silver Snuffbox', worth: 120 }],
-  [{ name: 'Ruby Ring', worth: 300 }, { name: 'Gilded Dice', worth: 350 }, { name: 'Pearl Brooch', worth: 420 }],
-  [{ name: 'The Magistrate’s Seal', worth: 1000 }, { name: 'Crown of the Rookeries', worth: 1500 }, { name: 'Heart of the Vault', worth: 2000 }],
-];
-const TITLES = [
-  [0, 'Lucky Amateur'], [5, 'Pickpocket'], [10, 'Cutpurse'], [15, 'Second-Storey Cat'], [20, 'Shadow of the City'], [28, 'Prince of Thieves'],
-];
-
-/**
- * The vault's haul for a won run, seeded by the run so it can't be re-rolled by reloading.
- * @returns {{reels:string[], jackpot:boolean, treasure:{name:string, worth:number}, title:string, total:number}}
- */
-function vaultHaul(run) {
-  const rng = createRng((run.seed ^ 0x5eed) >>> 0);
-  const reels = [0, 1, 2].map(() => VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)]);
-  // Every 4 cards stolen gives the third reel one more chance to match the first.
-  for (let k = 0; k < Math.floor((run.cardsStolen ?? 0) / 4) && reels[2] !== reels[0]; k++) {
-    reels[2] = VAULT_SYMBOLS[nextInt(rng, VAULT_SYMBOLS.length)];
-  }
-  const matches = Math.max(...VAULT_SYMBOLS.map(s => reels.filter(r => r === s).length));
-  const tier = TREASURES[matches - 1];
-  const treasure = tier[nextInt(rng, tier.length)];
-  const title = TITLES.filter(([n]) => (run.cardsStolen ?? 0) >= n).pop()[1];
-  return { reels, jackpot: matches === 3, treasure, title, total: treasure.worth + (run.gold ?? 0) };
-}
-
-__done("src/core/record.js", { emptyRecord, updateRecord, VAULT_SYMBOLS, vaultHaul });
-})();
-
 // ---- src/ui/fx.js
 (() => {
 // One-shot animations layered over the freshly drawn screen (Web Animations API).
@@ -7707,9 +7769,9 @@ let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loa
 let nextTip, markSeen, tipContext, showTip; __imp("src/ui/tips.js", m => ({ nextTip, markSeen, tipContext, showTip } = m));
 let installKeywordPopups; __imp("src/ui/kw-pop.js", m => ({ installKeywordPopups } = m));
 let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief } = m));
-let denHtml; __imp("src/ui/den-view.js", m => ({ denHtml } = m));
+let esc, denHtml; __imp("src/ui/den-view.js", m => ({ esc, denHtml } = m));
 let ROOMS, THIEVES; __imp("src/data/den.js", m => ({ ROOMS, THIEVES } = m));
-let updateRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, vaultHaul } = m));
+let updateRecord, normalizeRecord, vaultHaul; __imp("src/core/record.js", m => ({ updateRecord, normalizeRecord, vaultHaul } = m));
 let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, helpOverlay } = m));
 let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
 let setMood, resumeMusic, toggleMusic, musicButton; __imp("src/ui/music.js", m => ({ setMood, resumeMusic, toggleMusic, musicButton } = m));
@@ -7802,11 +7864,11 @@ function showTitle() {
 }
 
 function recordLine() {
-  const r = loadRecord();
+  const r = normalizeRecord(loadRecord());     // stored records can come from a pasted code
   if (!r?.runs) return '';
   const bits = [`Runs ${r.runs}`, `Wins ${r.wins}`, `Best floor ${r.bestFloor}`];
   if (r.fastestWin != null) bits.push(`Fastest win ${clock(r.fastestWin)}`);
-  const loot = Array.isArray(r.treasures) && r.treasures.length ? `<p class="treasures">Vault treasures: ${r.treasures.join(', ')}</p>` : '';
+  const loot = Array.isArray(r.treasures) && r.treasures.length ? `<p class="treasures">Vault treasures: ${r.treasures.map(esc).join(', ')}</p>` : '';
   return `<p class="record">${bits.join(' · ')}</p>${loot}`;
 }
 
@@ -8072,7 +8134,7 @@ function describe(events) {
       case 'won': fx.push({ kind: 'banner', text: 'CLEAN GETAWAY!', sub: 'The job is done', tone: 'good', ms: 1800 }, { kind: 'coins', n: 36 }); break;
       case 'lost':
         // Rook never knocks you out (spec §13.6).
-        if (combat.enemies.some(e => e.defId === 'rook')) fx.push({ kind: 'banner', text: 'ROOK WINS', sub: 'He takes a card and leaves you at 1 HP', tone: 'bad', ms: 1800 });
+        if (combat.enemies.some(e => e.defId === 'rook')) fx.push({ kind: 'banner', text: 'ROOK WINS', sub: run.rook?.holds ? 'He leaves you at 1 HP' : 'He takes a card and leaves you at 1 HP', tone: 'bad', ms: 1800 });
         else fx.push({ kind: 'banner', text: 'CAUGHT FOR GOOD', sub: `${THIEVES[combat.thief ?? 'wren']?.name ?? 'Wren'} goes down`, tone: 'bad', ms: 2000 });
         break;
     }
