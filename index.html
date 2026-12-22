@@ -1372,8 +1372,8 @@ const CARDS = {
   // Sable's starting card (spec §13.5).
   decoy_purse: {
     name: 'Decoy Purse', type: 'trick', cost: 0, rarity: 'starter',
-    text: 'Does nothing. Perfect for a Swap: the enemy wastes a turn on it.',
-    effects: [],
+    text: 'Draw 1 card. Perfect for a Swap: the enemy wastes a turn on it.',
+    effects: [{ type: 'draw', amount: 1 }],
   },
   misdirect: {
     name: 'Misdirect', type: 'guard', cost: 1, rarity: 'starter',
@@ -2126,7 +2126,7 @@ const UPGRADES = {
   duck: { text: 'Gain 8 Block.', effects: [blk(8)] },
   distraction: { text: 'Your next steal gets +35%. Draw 1 card.', effects: [sleight(35), draw(1)] },
   misdirect: { text: 'Gain 7 Block. Become Hidden.', effects: [blk(7), hidden] },
-  decoy_purse: { text: 'Draw 1 card. Still perfect for a Swap.', effects: [draw(1)] },
+  decoy_purse: { text: 'Draw 2 cards. Still perfect for a Swap.', effects: [draw(2)] },
   crowbar: { text: 'Deal 11 damage.', effects: [dmg(11)] },
   brace: { text: 'Gain 10 Block.', effects: [blk(10)] },
   twin_daggers: { text: 'Deal 6 damage twice.', effects: [dmg(6, 2)] },
@@ -4303,7 +4303,7 @@ const THIEVES = {
   },
   sable: {
     name: 'Sable', title: 'the Swapper', colors: ['#2b2b2b', '#0c0c0c'],
-    text: 'Once a turn, for 1 energy and in place of the Pickpocket, Swap a card from your hand for one in an enemy’s pocket (not the move it holds ready): no roll, but the enemy keeps your card and plays it when that slot comes up. Starts with a Decoy Purse, which does nothing.',
+    text: 'Once a turn, for 1 energy and in place of the Pickpocket, Swap a card from your hand for one in an enemy’s pocket (not the move it holds ready): no roll, but the enemy keeps your card and plays it when that slot comes up. Starts with a Decoy Purse, which draws you a card but does nothing for an enemy.',
     deck: ['jab', 'jab', 'jab', 'jab', 'duck', 'duck', 'duck', 'duck', 'distraction', 'decoy_purse'],
     unlock: { stat: 'grandWins', need: 1, text: 'Pull off a Grand Heist' },
   },
@@ -5683,7 +5683,7 @@ function inspectorHtml(s, ui) {
     const d = cardDef(e.pocket[sel.index].id);
     return `<h3 class="big-name display">Swap for ${d.name}</h3>
       <p class="big-text">Tap a card in your hand to give ${e.name}. You get ${d.name} for sure, no roll.</p>
-      <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing.</p>
+      <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing for it.</p>
       <div><button class="btn ghost" data-action="swap-cancel">Cancel</button></div>`;
   }
   if (sel?.kind === 'stash') {
