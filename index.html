@@ -42,6 +42,10 @@ LAYOUT: portrait stacks enemy over player; landscape phones split left and right
   --strike: #c9524a;
   --guard: #4d82bf;
   --loot: #c79b34;
+  /* Looks (data/themes.js) override these. */
+  --glow: #2b4644; --paper-hi: #f6ecd0; --paper-edge: #b9a77e; --card-tx: #4a3d31; --btn-ink: #241a06; --btn-edge: #9c7a24;
+  --cost-bg: #183235; --harm-deep: #a52f38; --pct: #7a5b10; --hp-ink: #eef3f1; --hp-shadow: 0 1px 2px #000;
+  --display: "Alegreya SC", Georgia, serif; --body: "Alegreya Sans", system-ui, sans-serif; --adj: none; --body-adj: none;
   --r: 10px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -53,17 +57,17 @@ html, body { height: 100%; }
 body {
   margin: 0;
   background:
-    radial-gradient(120% 70% at 50% -10%, #2b4644 0%, transparent 60%),
+    radial-gradient(120% 70% at 50% -10%, var(--glow) 0%, transparent 60%),
     linear-gradient(180deg, var(--slate) 0%, var(--night) 100%) fixed;
   color: var(--ink);
-  font: 16px/1.45 "Alegreya Sans", system-ui, sans-serif;
+  font: 16px/1.45 var(--body); font-size-adjust: var(--body-adj);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none; user-select: none;
 }
 button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
 button:focus-visible, .card:focus-visible { outline: 3px solid var(--coin); outline-offset: 2px; }
-h1, h2, .display { font-family: "Alegreya SC", Georgia, serif; font-weight: 700; letter-spacing: .01em; }
+h1, h2, .display { font-family: var(--display); font-size-adjust: var(--adj); font-weight: 700; letter-spacing: .01em; }
 
 /* Tablets and big screens: the whole game is scaled up (the layout is phone-first). */
 :root { --z: 1; }
@@ -95,10 +99,10 @@ h1, h2, .display { font-family: "Alegreya SC", Georgia, serif; font-weight: 700;
 
 .btn {
   min-height: 48px; padding: 10px 22px; border-radius: 999px; border: 0;
-  background: var(--coin); color: #241a06; font-weight: 700; font-size: 17px;
-  box-shadow: 0 3px 0 #9c7a24, 0 8px 18px #0006;
+  background: var(--coin); color: var(--btn-ink); font-weight: 700; font-size: 17px;
+  box-shadow: 0 3px 0 var(--btn-edge), 0 8px 18px #0006;
 }
-.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #9c7a24; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-edge); }
 .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--slate-2); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -150,7 +154,7 @@ h1, h2, .display { font-family: "Alegreya SC", Georgia, serif; font-weight: 700;
 .foe.targeted { box-shadow: inset 0 0 0 2px var(--coin); }
 .target-tag {
   position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 1;
-  font-size: 12px; font-weight: 700; background: var(--coin); color: #1b1408; padding: 1px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; background: var(--coin); color: var(--btn-ink); padding: 1px 8px; border-radius: 999px;
 }
 .foe.down { opacity: .45; }
 button.foe-head {
@@ -184,8 +188,8 @@ button.foe-head {
 
 /* ---------- Bars ---------- */
 .hp { position: relative; height: 18px; border-radius: 999px; background: #00000059; overflow: hidden; margin-top: 4px; }
-.hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a52f38, var(--harm)); border-radius: 999px; transition: width .35s ease; }
-.hp span { position: relative; display: block; text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; text-shadow: 0 1px 2px #000; }
+.hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--harm-deep), var(--harm)); border-radius: 999px; transition: width .35s ease; }
+.hp span { position: relative; display: block; text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--hp-ink); text-shadow: var(--hp-shadow); }
 .blk { display: inline-flex; align-items: center; gap: 4px; color: #cfe0f6; font-weight: 700; font-size: 14px; }
 .blk::before { content: ""; width: 14px; height: 16px; background: var(--block); clip-path: polygon(50% 0, 100% 18%, 100% 55%, 50% 100%, 0 55%, 0 18%); }
 
@@ -203,27 +207,27 @@ button.foe-head {
   background: var(--paper); color: var(--paper-ink);
   border-radius: var(--r); padding: 14px 6px 6px;
   min-height: 92px; display: grid; align-content: start; gap: 2px;
-  box-shadow: 0 2px 0 #b9a77e, 0 6px 14px #0007;
+  box-shadow: 0 2px 0 var(--paper-edge), 0 6px 14px #0007;
   border-top: 5px solid var(--c, var(--loot));
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .card.strike { --c: var(--strike); } .card.guard { --c: var(--guard); }
 .card.trick { --c: var(--trick); } .card.loot { --c: var(--loot); }
 .card .nm { font-weight: 700; font-size: 14px; line-height: 1.1; }
-.card .tx { font-size: 13px; line-height: 1.2; color: #4a3d31; }
+.card .tx { font-size: 13px; line-height: 1.2; color: var(--card-tx); }
 .card .cost {
   position: absolute; top: -13px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
   display: grid; place-items: center; font-size: 14px; font-weight: 700;
-  background: #183235; color: var(--lamp); box-shadow: 0 0 0 2px var(--paper);
+  background: var(--cost-bg); color: var(--lamp); box-shadow: 0 0 0 2px var(--paper);
 }
-.card .guardpct { font-size: 13px; font-weight: 700; color: #7a5b10; }
+.card .guardpct { font-size: 13px; font-weight: 700; color: var(--pct); }
 .card.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--coin), 0 10px 18px #000a; }
 .card.unaffordable { filter: saturate(.3) brightness(.75); }
 .card.is-intent::after {
   content: "NEXT"; position: absolute; top: -9px; right: 6px; font-size: 11px; font-weight: 700;
   background: var(--harm); color: #fff; padding: 1px 6px; border-radius: 999px;
 }
-.card.up { background: linear-gradient(180deg, #f6ecd0, var(--paper) 40%); }
+.card.up { background: linear-gradient(180deg, var(--paper-hi), var(--paper) 40%); }
 .card.up .nm { color: #2f5d2a; }
 .card.stolen .nm::after { content: " ✦"; color: var(--loot); }
 .hand .card { min-height: 104px; }
@@ -236,7 +240,7 @@ button.foe-head {
 .inspect .big-name { font-size: 22px; margin: 0; }
 .inspect .big-text { font-size: 17px; margin: 0; }
 .inspect .meta { font-size: 14px; color: var(--muted); }
-.inspect .odds { font-family: "Alegreya SC", serif; font-size: 34px; line-height: 1; color: var(--coin); }
+.inspect .odds { font-family: var(--display); font-size-adjust: var(--adj); font-size: 34px; line-height: 1; color: var(--coin); }
 .inspect .why { font-size: 14px; color: var(--muted); }
 .log { font-size: 16px; color: var(--lamp); margin: 0; }
 .log .bad { color: var(--harm); font-weight: 700; }
@@ -244,10 +248,10 @@ button.foe-head {
 
 /* ---------- Player ---------- */
 .me { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-.me .who { font-family: "Alegreya SC", serif; font-size: 18px; }
+.me .who { font-family: var(--display); font-size-adjust: var(--adj); font-size: 18px; }
 .energy { display: flex; gap: 4px; }
 .energy i { width: 18px; height: 18px; border-radius: 50%; background: #ffffff1f; box-shadow: inset 0 0 0 2px #ffffff33; }
-.energy i.on { background: radial-gradient(circle at 35% 35%, #fff6c9, var(--coin)); box-shadow: 0 0 8px #e7b94a88; }
+.energy i.on { background: radial-gradient(circle at 35% 35%, #fff6c9, var(--coin)); box-shadow: 0 0 8px color-mix(in srgb, var(--coin) 53%, transparent); }
 
 .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .piles { font-size: 14px; color: var(--muted); text-align: center; }
@@ -282,7 +286,7 @@ button.foe-head {
   min-height: 44px; border-radius: 12px; border: 0; padding: 8px 12px; text-align: left;
   background: #ffffff10; box-shadow: inset 0 0 0 2px #ffffff22; font-weight: 700;
 }
-.pill.on { background: #e7b94a26; box-shadow: inset 0 0 0 2px var(--coin); color: #fff3cf; }
+.pill.on { background: color-mix(in srgb, var(--coin) 15%, transparent); box-shadow: inset 0 0 0 2px var(--coin); color: #fff3cf; }
 .src { font-size: 13px; color: var(--muted); }
 .reward-row { padding-top: 14px; }
 .reward-row .card { min-height: 130px; }
@@ -290,15 +294,15 @@ button.foe-head {
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .stats div { background: #00000033; border-radius: 12px; padding: 12px; }
 .stats dt { color: var(--muted); font-size: 14px; }
-.stats dd { margin: 0; font-family: "Alegreya SC", serif; font-size: 30px; color: var(--coin); }
+.stats dd { margin: 0; font-family: var(--display); font-size-adjust: var(--adj); font-size: 30px; color: var(--coin); }
 
 /* ---------- Map ---------- */
 .map-screen { grid-template-rows: auto auto auto minmax(0, 1fr); height: 100%; overflow: hidden; padding-bottom: 0; }
 .map-stats { font-size: 14px; color: var(--muted); text-align: right; }
 .map-keys { display: grid; gap: 0; min-height: 0; overflow-y: auto; }
 .map-key { font-size: 14px; color: var(--muted); }
-.trinket-drop { display: grid; gap: 2px; padding: 12px; border-radius: 14px; background: #e7b94a1f; box-shadow: inset 0 0 0 2px var(--coin); }
-.trinket-drop b { font-family: "Alegreya SC", serif; font-size: 22px; color: var(--coin); }
+.trinket-drop { display: grid; gap: 2px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--coin) 12%, transparent); box-shadow: inset 0 0 0 2px var(--coin); }
+.trinket-drop b { font-family: var(--display); font-size-adjust: var(--adj); font-size: 22px; color: var(--coin); }
 .map-key summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--lamp); }
 .map-key ul { margin: 0 0 8px; padding-left: 18px; }
 .map-key b { color: var(--ink); }
@@ -320,7 +324,7 @@ button.foe-head {
 .node.k-fence { background: #4d3d1c; }
 .node.k-rumor { background: #3a2e4f; }
 .node.k-vault { background: #191919; box-shadow: inset 0 0 0 2px var(--coin); min-width: 96px; }
-.node.open { opacity: 1; box-shadow: 0 0 0 3px var(--coin), 0 0 18px #e7b94a88; animation: glow 1.6s ease-in-out infinite alternate; }
+.node.open { opacity: 1; box-shadow: 0 0 0 3px var(--coin), 0 0 18px color-mix(in srgb, var(--coin) 53%, transparent); animation: glow 1.6s ease-in-out infinite alternate; }
 .node.done { opacity: .9; box-shadow: inset 0 0 0 2px var(--coin); }
 .node.here { opacity: 1; box-shadow: 0 0 0 3px var(--ink); }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -333,7 +337,7 @@ button.foe-head {
   .map-screen .map-keys { overflow-y: auto; min-height: 0; }
   .map-screen .map-scroll { grid-column: 2; grid-row: 1 / -1; }
 }
-@keyframes glow { to { box-shadow: 0 0 0 3px var(--coin), 0 0 6px #e7b94a44; } }
+@keyframes glow { to { box-shadow: 0 0 0 3px var(--coin), 0 0 6px color-mix(in srgb, var(--coin) 27%, transparent); } }
 
 /* ---------- Hideout ---------- */
 .sub { margin: 0; font-size: 18px; color: var(--lamp); }
@@ -357,15 +361,15 @@ button.foe-head {
 /* ---------- Fence ---------- */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tabs .pill { text-align: center; flex: 1 1 auto; }
-.card .price, .trinket .price { font-size: 14px; font-weight: 700; color: #7a5b10; margin-top: auto; }
+.card .price, .trinket .price { font-size: 14px; font-weight: 700; color: var(--pct); margin-top: auto; }
 .card.sold, .trinket:disabled { opacity: .45; }
 .trinket-list { display: grid; gap: 8px; }
 .trinket {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; text-align: left;
   border: 0; border-radius: 12px; padding: 10px 12px; min-height: 44px;
-  background: var(--paper); color: var(--paper-ink); box-shadow: 0 2px 0 #b9a77e;
+  background: var(--paper); color: var(--paper-ink); box-shadow: 0 2px 0 var(--paper-edge);
 }
-.trinket b { font-family: "Alegreya SC", serif; font-size: 17px; }
+.trinket b { font-family: var(--display); font-size-adjust: var(--adj); font-size: 17px; }
 .trinket span:not(.price) { grid-column: 1; font-size: 14px; }
 .trinket .price { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .trinket.sel { box-shadow: 0 0 0 3px var(--coin); }
@@ -388,7 +392,7 @@ button.foe-head {
 .me .float { top: 0; left: calc(45% + var(--n) * 38px); animation-name: floatPulse; }
 @keyframes floatPulse { 0% { opacity: 0; transform: translate(-50%, 0) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.2); }
   30% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 0); } }
-.float.stamp { top: 40%; left: 50%; font-family: 'Alegreya SC', serif; font-size: 30px; letter-spacing: .04em;
+.float.stamp { top: 40%; left: 50%; font-family: var(--display); font-size-adjust: var(--adj); font-size: 30px; letter-spacing: .04em;
   padding: 2px 14px; border: 3px solid currentColor; border-radius: 8px; background: #000a;
   animation: stamp 1.3s ease-out forwards; }
 .float.stamp.good { color: var(--coin); }
@@ -430,7 +434,7 @@ button.foe-head {
   box-shadow: inset 0 0 0 1px var(--slate-2);
 }
 .mini small { color: var(--muted); font-weight: 400; margin-left: 2px; }
-.mini.undo { color: var(--coin); box-shadow: inset 0 0 0 1px #e7b94a88; }
+.mini.undo { color: var(--coin); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--coin) 53%, transparent); }
 .bar-left, .bar-right { display: flex; gap: 6px; align-items: center; }
 .map-tools { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 4px; }
 .map-tools .sound-btn { margin: 0; }
@@ -466,8 +470,8 @@ button.foe-head {
 }
 .pile-card.t-strike { --c: var(--strike); } .pile-card.t-guard { --c: var(--guard); }
 .pile-card.t-trick { --c: var(--trick); } .pile-card.t-loot { --c: var(--loot); }
-.pile-card .cost { grid-row: span 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #183235; color: var(--lamp); font-weight: 700; }
-.pile-card .kind { font-size: 12px; color: #7a6a55; }
+.pile-card .cost { grid-row: span 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--cost-bg); color: var(--lamp); font-weight: 700; }
+.pile-card .kind { font-size: 12px; color: var(--card-tx); }
 .pile-card .up-name { color: #2f5d2a; }
 .hideout-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .hideout-choices .secret { box-shadow: inset 0 0 0 2px #b48cff; color: #d9c2ff; }
@@ -483,12 +487,12 @@ button.foe-head {
 .fx-card b { font-size: 13px; }
 .fx-card.t-strike { --c: var(--strike); } .fx-card.t-guard { --c: var(--guard); }
 .fx-card.t-trick { --c: var(--trick); } .fx-card.t-loot { --c: var(--loot); }
-.fx-card.stolen-fly { box-shadow: 0 0 0 3px var(--coin), 0 0 30px #e7b94acc; }
+.fx-card.stolen-fly { box-shadow: 0 0 0 3px var(--coin), 0 0 30px color-mix(in srgb, var(--coin) 80%, transparent); }
 .fx-bit { position: fixed; width: 8px; height: 8px; border-radius: 50%; will-change: transform, opacity; }
 .fx-bit.red { background: #ff6a5a; box-shadow: 0 0 8px #ff3b2b; }
 .fx-bit.blue { background: #9cc4ff; box-shadow: 0 0 8px #5b8fd0; border-radius: 2px; }
 .fx-bit.violet { background: #d9c2ff; box-shadow: 0 0 10px #9a74c9; width: 6px; height: 6px; }
-.fx-bit.gold { background: #ffe08a; box-shadow: 0 0 10px #e7b94a; }
+.fx-bit.gold { background: #ffe08a; box-shadow: 0 0 10px var(--coin); }
 .fx-bit.orange { background: #ffb38a; box-shadow: 0 0 8px #ff8a4a; }
 .foe.fx-slash::before {
   content: ''; position: absolute; inset: 10% -10%; pointer-events: none; z-index: 2;
@@ -498,7 +502,7 @@ button.foe-head {
 @keyframes slash { from { clip-path: inset(0 100% 0 0); opacity: 1; } 60% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 0; } }
 .fx-shield { box-shadow: inset 0 0 0 3px #9cc4ff, 0 0 26px #5b8fd0aa !important; transition: box-shadow .2s; }
 .fx-sparkle { box-shadow: inset 0 0 0 2px #d9c2ff, 0 0 26px #9a74c9aa !important; }
-.fx-gold { box-shadow: 0 0 0 3px var(--coin), 0 0 30px #e7b94aaa !important; }
+.fx-gold { box-shadow: 0 0 0 3px var(--coin), 0 0 30px color-mix(in srgb, var(--coin) 67%, transparent) !important; }
 .combat.fx-caught::after, .combat.fx-hurt::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3;
   box-shadow: inset 0 0 90px #ff2b1f; animation: flash .6s ease-out forwards;
@@ -536,21 +540,21 @@ button.foe-head {
 .vault { display: grid; gap: 14px; justify-items: center; }
 .vault-door {
   width: min(320px, 90%); padding: 18px; border-radius: 24px; display: grid; gap: 14px; justify-items: center;
-  background: radial-gradient(circle at 50% 35%, #3a3a3a, #141414 70%); box-shadow: inset 0 0 0 4px #5a4a22, inset 0 0 0 9px #1b1b1b, inset 0 0 0 11px #e7b94a55, 0 20px 50px #000c;
+  background: radial-gradient(circle at 50% 35%, #3a3a3a, #141414 70%); box-shadow: inset 0 0 0 4px #5a4a22, inset 0 0 0 9px #1b1b1b, inset 0 0 0 11px color-mix(in srgb, var(--coin) 33%, transparent), 0 20px 50px #000c;
 }
 .reels { display: flex; gap: 10px; }
 .reel { width: 64px; height: 64px; overflow: hidden; border-radius: 12px; background: #0b0b0b; box-shadow: inset 0 6px 10px #000, inset 0 -6px 10px #000, 0 0 0 2px #5a4a22; }
 .strip { display: grid; }
 .strip span { height: 64px; display: grid; place-items: center; font-size: 36px; }
-.vault.open .vault-door { box-shadow: inset 0 0 0 4px var(--coin), inset 0 0 40px #e7b94a55, 0 0 60px #e7b94a66; }
+.vault.open .vault-door { box-shadow: inset 0 0 0 4px var(--coin), inset 0 0 40px color-mix(in srgb, var(--coin) 33%, transparent), 0 0 60px color-mix(in srgb, var(--coin) 40%, transparent); }
 .vault.jackpot.open .vault-door { animation: jackpotGlow 1.2s ease-in-out infinite alternate; }
-@keyframes jackpotGlow { to { box-shadow: inset 0 0 0 4px #fff2b8, inset 0 0 60px #e7b94aaa, 0 0 90px #e7b94acc; } }
+@keyframes jackpotGlow { to { box-shadow: inset 0 0 0 4px #fff2b8, inset 0 0 60px color-mix(in srgb, var(--coin) 67%, transparent), 0 0 90px color-mix(in srgb, var(--coin) 80%, transparent); } }
 .haul { display: grid; gap: 6px; animation: dealIn .6s ease-out both; }
-.haul .treasure { font-family: "Alegreya SC", serif; font-size: 28px; color: var(--coin); margin: 0; }
+.haul .treasure { font-family: var(--display); font-size-adjust: var(--adj); font-size: 28px; color: var(--coin); margin: 0; }
 .haul .treasure span { display: block; font-family: inherit; font-size: 16px; color: var(--muted); }
 .jackpot-tag { margin: 0; font-weight: 700; color: #fff2b8; letter-spacing: .05em; animation: pop .5s ease-out 2; }
 .coin-drop { position: absolute; top: 0; width: 18px; height: 18px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff6c9, var(--coin) 60%, #9c7a24); box-shadow: 0 0 8px #e7b94a99; }
+  background: radial-gradient(circle at 35% 35%, #fff6c9, var(--coin) 60%, var(--btn-edge)); box-shadow: 0 0 8px color-mix(in srgb, var(--coin) 60%, transparent); }
 .treasures { color: var(--coin); font-size: 14px; margin: 0; }
 .haul[hidden] { display: none; }
 
@@ -572,7 +576,7 @@ button.foe-head {
 /* ---------- Full-screen reactions ---------- */
 .fx-wash { position: fixed; inset: 0; }
 .fx-wash.red { background: radial-gradient(ellipse at center, transparent 30%, #ff2b1f99 100%); }
-.fx-wash.gold { background: radial-gradient(ellipse at center, #e7b94a33 0%, transparent 40%, #e7b94a88 100%); }
+.fx-wash.gold { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--coin) 20%, transparent) 0%, transparent 40%, color-mix(in srgb, var(--coin) 53%, transparent) 100%); }
 .fx-wash.blue { background: radial-gradient(ellipse at center, transparent 35%, #5b8fd077 100%); }
 .fx-wash.violet { background: radial-gradient(ellipse at center, transparent 35%, #9a74c988 100%); }
 .fx-banner {
@@ -580,18 +584,18 @@ button.foe-head {
   width: max-content; max-width: 94vw; will-change: transform, opacity;
 }
 .fx-banner b {
-  font-family: "Alegreya SC", Georgia, serif; font-size: clamp(44px, 14vw, 96px); line-height: .95; letter-spacing: .03em;
+  font-family: var(--display); font-size-adjust: var(--adj); font-size: clamp(44px, 14vw, 96px); line-height: .95; letter-spacing: .03em;
   -webkit-text-stroke: 2px #0008; paint-order: stroke fill;
 }
 .fx-banner span { font-size: clamp(16px, 4.5vw, 24px); font-weight: 700; color: var(--ink); text-shadow: 0 2px 8px #000; }
-.fx-banner.good b { color: #ffe08a; text-shadow: 0 0 24px #e7b94acc, 0 4px 0 #7a5b10, 0 10px 30px #000; }
+.fx-banner.good b { color: #ffe08a; text-shadow: 0 0 24px color-mix(in srgb, var(--coin) 80%, transparent), 0 4px 0 var(--pct), 0 10px 30px #000; }
 .fx-banner.bad b { color: #ff6a5a; text-shadow: 0 0 24px #ff2b1fcc, 0 4px 0 #6b1410, 0 10px 30px #000; }
 .fx-banner.boss b { color: #ffd0c8; text-shadow: 0 0 30px #ff2b1f, 0 4px 0 #4a0d0a, 0 10px 30px #000; }
 .fx-banner.intro b { color: var(--ink); text-shadow: 0 0 20px #cfe3df88, 0 4px 0 #0e1a1b, 0 10px 30px #000; }
 .fx-banner.turn { top: 50%; }
 .fx-banner.turn b { font-size: clamp(28px, 8vw, 44px); color: var(--lamp); text-shadow: 0 0 16px #cfe3df66, 0 3px 10px #000; }
 .fx-number {
-  position: fixed; font-family: "Alegreya SC", Georgia, serif; font-weight: 700; font-size: 52px; line-height: 1;
+  position: fixed; font-family: var(--display); font-size-adjust: var(--adj); font-weight: 700; font-size: 52px; line-height: 1;
   -webkit-text-stroke: 2px #000a; paint-order: stroke fill; text-shadow: 0 6px 18px #000; will-change: transform, opacity;
 }
 .fx-number.dmg { color: #ff6a5a; }
@@ -656,8 +660,8 @@ button.foe-head {
 }
 .fx-beam.l { left: calc(12% - 22vmax); }
 .fx-beam.r { left: calc(88% - 22vmax); }
-.fx-portrait { position: fixed; width: clamp(150px, 42vmin, 360px); aspect-ratio: 1; filter: drop-shadow(0 0 30px #e7b94a); }
-.fx-portrait svg { width: 100%; height: 100%; display: block; }
+.fx-portrait { position: fixed; width: clamp(150px, 42vmin, 360px); aspect-ratio: 1; filter: drop-shadow(0 0 30px var(--coin)); }
+.fx-portrait :is(svg, img) { width: 100%; height: 100%; display: block; }
 .fx-cross {
   position: fixed; width: clamp(200px, 56vmin, 480px); height: clamp(18px, 3.6vmin, 34px); border-radius: 40%;
   background: linear-gradient(90deg, transparent, #ff3b2b 12%, #ffd0c8 50%, #ff3b2b 88%, transparent);
@@ -667,13 +671,13 @@ button.foe-head {
 /* ---------- Tricks, loot and bleeding ---------- */
 .fx-ring { position: fixed; width: 60px; height: 60px; border-radius: 50%; border: 2px dashed; }
 .fx-ring.violet { border-color: #d7c2ff; box-shadow: 0 0 18px #9a74c9, inset 0 0 14px #9a74c9; }
-.fx-ring.gold { border-color: #ffe7a6; box-shadow: 0 0 18px #e7b94a, inset 0 0 14px #e7b94a; }
+.fx-ring.gold { border-color: #ffe7a6; box-shadow: 0 0 18px var(--coin), inset 0 0 14px var(--coin); }
 .fx-star {
   position: fixed; width: clamp(12px, 2.6vmin, 24px); height: clamp(12px, 2.6vmin, 24px);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 .fx-star.violet { background: #efe4ff; filter: drop-shadow(0 0 6px #b48cff); }
-.fx-star.gold { background: #fff1c2; filter: drop-shadow(0 0 6px #e7b94a); }
+.fx-star.gold { background: #fff1c2; filter: drop-shadow(0 0 6px var(--coin)); }
 .fx-drip {
   position: fixed; top: 0; width: clamp(6px, 1.4vmin, 12px); height: 40px; transform-origin: top;
   border-radius: 0 0 50% 50% / 0 0 30% 30%;
@@ -695,10 +699,10 @@ button.foe-head {
   box-shadow: inset 0 0 0 2px #c08a4a99;
 }
 .mat-chip b { font-size: 13px; }
-.mat-chip.sel { box-shadow: inset 0 0 0 3px var(--coin), 0 0 12px #e7b94a88; }
+.mat-chip.sel { box-shadow: inset 0 0 0 3px var(--coin), 0 0 12px color-mix(in srgb, var(--coin) 53%, transparent); }
 .duo .mat-chip { min-width: 48px; padding: 0 6px; font-size: 16px; }
 .card .cost.cheap { background: #2f5d2a; }
-.card.modded { box-shadow: 0 2px 0 #b9a77e, 0 6px 14px #0007, inset 0 0 0 2px #c08a4a; }
+.card.modded { box-shadow: 0 2px 0 var(--paper-edge), 0 6px 14px #0007, inset 0 0 0 2px #c08a4a; }
 .mats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .mat { display: inline-grid; grid-template-columns: auto auto; align-items: center; column-gap: 4px; padding: 4px 10px; border-radius: 10px; background: #0005; font-size: 20px; }
 .mat b { font-size: 16px; color: var(--lamp); }
@@ -713,7 +717,7 @@ button.foe-head {
 .bench-screen .deck-grid .card[disabled] { filter: saturate(.3) brightness(.75); }
 .hideout-choices .bench { box-shadow: inset 0 0 0 2px #c08a4a; color: #f0c890; }
 .pack h4 { margin: 8px 0 0; font-size: 14px; color: var(--lamp); }
-.fx-mat { position: fixed; font-size: 40px; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 12px #e7b94acc); }
+.fx-mat { position: fixed; font-size: 40px; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--coin) 80%, transparent)); }
 
 /* ---------- M9: caves and treasures ---------- */
 .node.k-crack { background: #3a3430; box-shadow: inset 0 0 0 2px #8a7a6a; }
@@ -728,9 +732,9 @@ button.foe-head {
 .treasure {
   display: grid; justify-items: center; gap: 6px; text-align: center;
   margin: 12px auto; padding: 18px 16px; max-width: 420px; border-radius: 16px;
-  background: radial-gradient(circle at 50% 30%, #e7b94a22, #0005 70%); box-shadow: inset 0 0 0 2px #e7b94a55;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--coin) 13%, transparent), #0005 70%); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--coin) 33%, transparent);
 }
-.treasure .t-icon { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 16px #e7b94a99); }
+.treasure .t-icon { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--coin) 60%, transparent)); }
 .treasure b { font-size: 22px; color: var(--lamp); }
 .treasure .t-text { color: var(--ink); max-width: 34ch; }
 .treasure.recipe { box-shadow: inset 0 0 0 2px #c08a4a88; }
@@ -853,7 +857,7 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 }
 .room {
   aspect-ratio: 1; min-height: 64px; display: grid; place-items: center; position: relative;
-  border-radius: 12px; border: 0; font: 700 28px/1 "Alegreya Sans", system-ui, sans-serif; color: var(--lamp);
+  border-radius: 12px; border: 0; font: 700 28px/1 var(--body); color: var(--lamp);
   background: #1d2b30; box-shadow: inset 0 0 0 1px #ffffff14; padding: 0;
 }
 .room.dark { background: #0a1214; box-shadow: none; }
@@ -867,7 +871,7 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .room.k-trap.dim, .room.k-trap.open { color: var(--harm); }
 .cave-side { display: grid; gap: 10px; justify-items: center; text-align: center; max-width: 440px; }
 .oil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
-.oil .drop { width: 14px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--coin); box-shadow: 0 0 8px #e7b94a99; display: inline-block; }
+.oil .drop { width: 14px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--coin); box-shadow: 0 0 8px color-mix(in srgb, var(--coin) 60%, transparent); display: inline-block; }
 .oil b { color: var(--coin); margin-left: 4px; }
 .cave-note { min-height: 2.9em; }
 .cave-foot { justify-content: center; gap: 10px; flex-wrap: wrap; }
@@ -896,7 +900,7 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   border-radius: 12px; border: 2px solid #ffffff22; background: #ffffff0d; color: inherit; font: inherit; cursor: pointer; }
 .contract span { font-size: .85em; opacity: .85; }
 .contract .pay { opacity: 1; }
-.contract.on { border-color: var(--gold, #e0b252); background: #e0b25222; }
+.contract.on { border-color: var(--gold, var(--coin)); background: var(--coin)22; }
 .run-tag.broken { opacity: .6; }
 .trait-tag { display: block; font-size: .8em; color: #f3c98b; margin-top: 2px; }
 .trait-tag b { text-transform: uppercase; letter-spacing: .04em; }
@@ -908,9 +912,9 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .feat { display: flex; gap: 10px; align-items: flex-start; font-size: .92em; }
 .feat .pay { display: block; font-size: .9em; opacity: .85; }
 .feat.done { opacity: .7; }
-.feat-mark { font-weight: bold; color: var(--gold, #e0b252); min-width: 1.2em; }
+.feat-mark { font-weight: bold; color: var(--gold, var(--coin)); min-width: 1.2em; }
 .feat-bar { display: inline-block; width: 110px; height: 7px; border-radius: 4px; background: #ffffff1a; margin: 4px 8px 0 0; vertical-align: middle; overflow: hidden; }
-.feat-bar i { display: block; height: 100%; background: var(--gold, #e0b252); }
+.feat-bar i { display: block; height: 100%; background: var(--gold, var(--coin)); }
 .react-tag { display: block; font-size: 13px; color: #f0a58f; margin-top: 2px; }
 .react-tag b { text-transform: uppercase; letter-spacing: .04em; font-size: .9em; }
 .react-tag.good, .react-line.good { color: #a9d8a0; }
@@ -943,6 +947,86 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   .combat:has(.foes.duo) .inspect:has(.odds) { padding: 6px 12px; gap: 4px 14px; }
   .combat:has(.foes.duo) .inspect:has(.odds) > .react-line { order: 2; }
 }
+
+/* ---------- Looks (spec §15) ---------- */
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .34; }
+.backdrop :is(svg, img) { width: 100%; height: 100%; display: block; object-fit: cover; }
+body:has(.title-screen) .backdrop { opacity: .5; }
+[data-theme=classic] .backdrop { display: none; }
+html:not([data-theme=classic]) :is(.foe, .inspect, .loot-row, .stats div) { background-color: color-mix(in srgb, var(--slate) 72%, transparent); }
+html:not([data-theme=classic]) .title-screen :is(.how, .tag, .record, .meta) { text-shadow: 0 1px 3px var(--night), 0 0 8px var(--night); color: var(--lamp); }
+html:not([data-theme=classic]) :is(.lead, .meta, .map-stats, .piles, .map-key) { text-shadow: 0 0 6px var(--night); }
+html:not([data-theme=classic]) .node { background: var(--slate-2); }
+html:not([data-theme=classic]) .node.k-job { background: color-mix(in srgb, var(--strike) 38%, var(--night)); }
+html:not([data-theme=classic]) .node.k-mark { background: color-mix(in srgb, var(--strike) 62%, var(--night)); }
+html:not([data-theme=classic]) .node.k-hideout { background: color-mix(in srgb, var(--guard) 45%, var(--night)); }
+html:not([data-theme=classic]) .node.k-fence { background: color-mix(in srgb, var(--loot) 40%, var(--night)); }
+html:not([data-theme=classic]) .node.k-rumor { background: color-mix(in srgb, var(--trick) 48%, var(--night)); }
+html:not([data-theme=classic]) .node.k-vault { background: var(--night); }
+/* Low health frames the fight in the look's own danger colour. */
+html:not([data-theme=classic]) body:has(.combat.danger)::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 60px 8px color-mix(in srgb, var(--harm) 45%, transparent);
+}
+html[data-theme=aurora] body:has(.combat.danger)::after { box-shadow: inset 0 0 50px 14px #dff4ff99, inset 0 0 12px 3px #ffffffcc; }
+[data-theme=aurora] .btn:not(.ghost) { border-radius: 6px; }
+[data-theme=garden] .card { border-radius: 16px 5px 16px 5px; }
+[data-theme=dune] .card { border-radius: 14px 14px 4px 4px; }
+/* Pixel: square, hard-edged, and only the four greens. */
+[data-theme=pixel] :is(.btn, .foe, .inspect, .panel, .pill, .node, .mini, .intent, .st, .mat-chip, .trinket, .hp, .hp i, .energy i, .cost, .target-tag, .toast, .pile-card, .room, .stats div, .card.is-intent::after) { border-radius: 0 !important; }
+[data-theme=pixel] .card { box-shadow: 0 4px 0 var(--paper-edge); }
+[data-theme=pixel] .card.is-intent::after { background: var(--paper-ink); color: var(--lamp); }
+[data-theme=pixel] .st { color: var(--lamp); box-shadow: inset 0 0 0 1px var(--muted); }
+[data-theme=pixel] { --hp-shadow: none; }
+[data-theme=pixel] .hp { background: #38683a; }
+[data-theme=pixel] .energy i.on { background: var(--coin); box-shadow: none; }
+[data-theme=pixel] .card .cost.cheap { background: var(--paper-edge); color: var(--paper-ink); }
+[data-theme=pixel] .card .up-name, [data-theme=pixel] .card.up .nm { color: var(--paper-ink); text-decoration: underline; }
+[data-theme=pixel] :is(.react-tag, .react-line, .trait-tag, .st, .alert-tag, .aim) { color: var(--lamp) !important; }
+[data-theme=pixel] .mat-chip { filter: grayscale(1) sepia(1) hue-rotate(45deg) saturate(2); }
+[data-theme=pixel] :is(.fx-bit, .coin-drop, .fx-wash) { filter: grayscale(1) sepia(1) hue-rotate(45deg) saturate(2); }
+.pix { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+/* Tape: scan lines, camera marks, and night-vision portraits. */
+[data-theme=tape] :is(.btn, .foe, .inspect, .panel, .pill, .mini, .intent, .st, .mat-chip, .trinket, .target-tag, .toast) { border-radius: 2px !important; }
+[data-theme=tape] body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8;
+  background: repeating-linear-gradient(0deg, #0000001f 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 50%, transparent 62%, #000000a0);
+}
+[data-theme=tape] :is(.portrait, .title-art, .thief-art) svg { filter: grayscale(1) sepia(.5) hue-rotate(70deg) contrast(1.15) brightness(1.25); }
+/* Cathedral: lead lines, and beaten enemies in pieces. */
+[data-theme=cathedral] .card { box-shadow: 0 0 0 2px #0a0810, 0 6px 14px #0007; }
+[data-theme=cathedral] .card.sel { box-shadow: 0 0 0 3px var(--coin), 0 10px 18px #000a; }
+[data-theme=cathedral] .foe.down .portrait { clip-path: polygon(0 0, 42% 6%, 30% 40%, 56% 30%, 60% 0, 100% 10%, 74% 44%, 100% 60%, 90% 100%, 62% 62%, 50% 100%, 38% 60%, 8% 96%, 20% 52%); }
+[data-theme=seance] .portrait { animation: hover 4s ease-in-out infinite alternate; }
+@keyframes hover { to { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { [data-theme=seance] .portrait { animation: none; } }
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 12px; padding: 3px; }
+.look { border: 0; padding: 0 0 10px; border-radius: 14px; background: #00000040; color: var(--ink); text-align: left; overflow: hidden; display: grid; align-content: start; gap: 4px; box-shadow: inset 0 0 0 2px #ffffff1a; }
+.look svg, .look .pix { width: 100%; height: auto; aspect-ratio: 120 / 100; display: block; }
+.look b { font-size: 18px; line-height: 1.1; padding: 4px 10px 0; font-weight: 400; }
+.look span { font-size: 14px; line-height: 1.25; padding: 0 10px; color: var(--muted); }
+.look[aria-pressed=true] { box-shadow: 0 0 0 3px var(--coin); }
+
+/* Each look's own effects. */
+html:not([data-theme=classic]) .fx-banner.good b { color: var(--coin); text-shadow: 0 0 24px color-mix(in srgb, var(--coin) 70%, transparent), 0 4px 0 var(--night), 0 10px 30px #000; }
+[data-theme=pixel] :is(.fx-banner.bad b, .fx-number, .float, .log .bad) { color: var(--coin) !important; text-shadow: 3px 3px 0 #0f2a1a !important; }
+[data-theme=pixel] .fx-wash.gold { background: repeating-linear-gradient(90deg, #d3ea8ccc 0 16px, #6f9a44aa 16px 32px); }
+[data-theme=tape] .fx-wash.gold { background: repeating-linear-gradient(0deg, #ffffff66 0 2px, #00000088 2px 5px, #9fb8a566 5px 6px, transparent 6px 11px); }
+[data-theme=tape] .foe-name::before { content: "● "; color: var(--harm); font-size: .8em; animation: rec 1.6s steps(2, jump-none) infinite; }
+@keyframes rec { to { opacity: .15; } }
+[data-theme=garden] .foe:has(.st-bleed) .foe-name::after { content: " 🌺"; }
+[data-theme=cathedral] .fx-wash.gold { background: conic-gradient(from 20deg at 50% 45%, #d92b4b77 0 12%, #2a5fd077 0 27%, #ffcc4d77 0 38%, #7a3fc077 0 55%, #1d8f8a77 0 70%, #e08a2e77 0 84%, #2f7fd677 0); }
+[data-theme=cathedral] .fx-portrait { clip-path: polygon(0 0, 46% 0, 40% 30%, 52% 44%, 58% 0, 100% 0, 100% 44%, 64% 52%, 100% 60%, 100% 100%, 60% 100%, 50% 60%, 40% 100%, 0 100%, 0 58%, 36% 50%, 0 40%); }
+@media (prefers-reduced-motion: reduce) { [data-theme=tape] .foe-name::before { animation: none; } }
+
+/* Wide windows that are not tall (laptops, phones on their side): the same, with one enemy too. */
+@media (min-width: 700px) and (max-height: 1000px) {
+  .combat .inspect:has(.odds) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; }
+  .combat .inspect:has(.odds) > * { flex: 1 0 100%; }
+  .combat .inspect:has(.odds) > .odds { flex: 0 0 auto; order: 1; font-size: 28px; position: sticky; bottom: 8px; z-index: 1; }
+  .combat .inspect:has(.odds) > div:has(> .btn) { flex: 0 0 auto; order: 1; }
+  .combat .inspect:has(.odds) > :is(.why, .meta, .kw-notes, .react-line) { order: 2; }
+}
+[data-theme=pixel] .card.sel { box-shadow: 0 0 0 3px #0f2a1a, 0 0 0 6px var(--coin); }
 
 </style>
 </head>
@@ -5513,11 +5597,117 @@ function used(r) {
 __done("src/core/craft.js", { haveOf, shortOf, craftBlocked, craft, modBlocked, fitMod, hideoutCraft, leaveBench });
 })();
 
+// ---- src/ui/theme-art.js
+(() => {
+// Art for each look (spec §15): the figure (Wren, every enemy) and the scene behind the game.
+// Figures share a 64×64 frame with the face near (32, 37), so every enemy's hat or prop fits.
+let EXTRAS; __imp("src/ui/art.js", m => ({ EXTRAS } = m));
+const C = (x, y, r, f, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
+const R = (x, y, w, h, f, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a}/>`;
+const E = (x, y, rx, ry, f, a = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${a}/>`;
+const P = (d, f, a = '') => `<path d="${d}" fill="${f}" ${a}/>`;
+const L = (d, s, w = 1.5, a = '') => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${a}/>`;
+const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const G = (t, s) => `<g transform="${t}">${s}</g>`;
+/** Fixed scatter for stars and specks (decoration only, the same every time). */
+const spot = (i, m) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return +((v - Math.floor(v)) * m).toFixed(2); };
+const stars = (n, f, h = 70) => N(n, i => C(spot(i, 120), spot(i + 50, h), i % 4 ? 0.7 : 1.3, f));
+/** Two #rrggbb colours mixed, t from 0 (a) to 1 (b). */
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+
+const CLOAK = 'M10 60C10 40 16 26 32 8C48 26 54 40 54 60Z';
+const FACE = 'M20 36C22 24 42 24 44 36C44 44 38 48 32 48C26 48 20 44 20 36Z';
+const SHADE = 'M32 8C48 26 54 40 54 60L40 60C42 44 40 28 32 8Z';
+const shadow = E(32, 60, 22, 3.5, '#0006');
+const hood = (c, d, e, face = '#0b1213') => shadow + P(CLOAK, c) + P(SHADE, d, 'opacity=".7"') + L('M32 8C22 20 15 34 12 54', '#ffffff40')
+  + P(FACE, face) + C(27, 37, 1.8, e) + C(37, 37, 1.8, e);
+
+const FIGURES = {
+  classic: hood,
+  seance: c => {
+    const b = mix(c, '#c4ffe4', 0.66);
+    return E(32, 61, 18, 2.5, '#0005') + P('M12 58Q8 12 32 9Q56 12 52 58Q48 50 44 58Q40 50 36 58Q32 50 28 58Q24 50 20 58Q16 50 12 58Z', b, 'opacity=".92"')
+      + P('M32 9Q56 12 52 58Q48 50 44 58Q42 53 39 53Q46 28 32 9Z', mix(c, '#2d6b5a', 0.4), 'opacity=".4"')
+      + E(26, 35, 3.2, 5, '#0c1512') + E(38, 35, 3.2, 5, '#0c1512') + E(32, 45, 2.8, 3.8, '#0c1512');
+  },
+  garden: c => {
+    const p = mix(c, '#b277ff', 0.42);
+    return L('M32 62Q30 54 32 44', '#3c7a4b', 4) + P('M31 60Q14 62 8 50Q24 48 31 60ZM33 58Q48 60 56 48Q40 46 33 58Z', '#2f6a45')
+      + N(8, i => G(`rotate(${i * 45} 32 34)`, P('M32 34Q21 22 32 8Q43 22 32 34Z', i % 2 ? p : mix(p, '#1b0d2b', 0.3))))
+      + C(32, 35, 11, '#1b0d2b') + C(28, 34, 1.9, '#d9ff70') + C(36, 34, 1.9, '#d9ff70') + N(4, i => P(`M${26 + i * 3} 39.500h3l-1.5 3.200z`, '#ffffff'));
+  },
+  aurora: c => P('M17 25L13 6L27 16ZM47 25L51 6L37 16Z', mix(c, '#8a9ba7', 0.6)) + P('M18 22L16 11L24 17ZM46 22L48 11L40 17Z', '#26343f')
+    + hood(mix(c, '#7f93a5', 0.38), '#1b2a38', '#7dffb8') + N(9, i => C(14 + i * 4.5, 55 - Math.abs(4 - i), 4, '#e3ebee')),
+  dune: c => {
+    const w = mix(c, '#e0563a', 0.3);
+    return hood(mix(c, '#2a8f96', 0.25), '#1b1230', '#ffd98a') + P('M19 28Q32 15 45 28L46 34Q32 26 18 34Z', mix('#f5d9ac', c, 0.15)) + C(32, 25, 2.4, '#ff8a4c')
+      + P('M19 42Q32 50 45 42L47 57Q32 62 17 57Z', w) + L('M21 48Q32 54 43 48', '#00000040', 1.4);
+  },
+  pixel: (c, d, e) => hood(mix(c, '#ffffff', 0.35), d, '#ffffff', '#000000'),
+  tape: (c, d) => hood(mix(c, '#8a9a90', 0.35), d, '#ffffff'),
+  cathedral: c => {
+    const m = (h, t) => mix(c, h, t);
+    return `<g stroke="#0a0810" stroke-width="1.7" stroke-linejoin="round">${C(32, 32, 21, '#ffcc4d')}${N(8, i => G(`rotate(${i * 45} 32 32)`, L('M32 11V16', '#0a0810', 1.6)))}`
+      + P('M10 61L18 36L32 8L32 61Z', m('#d92b4b', 0.45)) + P('M54 61L46 36L32 8L32 61Z', m('#2a5fd0', 0.45)) + P('M10 61L18 36L24 48L20 61Z', m('#e08a2e', 0.5)) + P('M54 61L46 36L40 48L44 61Z', m('#7a3fc0', 0.5))
+      + P('M21 36Q32 22 43 36Q42 46 32 48Q22 46 21 36Z', '#17102a') + `</g>` + C(27, 37, 1.9, '#ffe9a0') + C(37, 37, 1.9, '#ffe9a0');
+  },
+};
+
+const city = (f, w, y = 58) => N(9, i => {
+  const h = 18 + spot(i + 3, 34);
+  return R(i * 14 - 3, y + 34 - h, 13, 110, f) + N(3, j => spot(i * 3 + j, 1) > 0.45 ? R(i * 14 + 1 + j % 2 * 5, y + 40 - h + j * 8, 3, 4, w) : '');
+});
+/** Each scene is 120×130: what is behind the figure, then what is in front of it. */
+const SCENES = {
+  classic: { sky: ['#2b4644', '#0e1a1b'], back: () => C(92, 24, 10, '#cfe3df') + city('#142526', '#e7b94a') + N(14, i => L(`M${spot(i, 125)} ${spot(i + 9, 95)}l-3 11`, '#cfe3df', 0.6, 'opacity=".5"')) },
+  seance: { sky: ['#233a31', '#0c1512'],
+    back: () => N(6, i => R(i * 24 - 6, 0, 12, 130, '#1b2f28')) + E(60, 62, 48, 46, '#8dffc4', 'opacity=".12"'),
+    front: () => E(60, 126, 74, 22, '#6d4726') + E(60, 124, 62, 16, '#c7a56c') + L('M20 122Q60 104 100 122', '#4a2d14', 1.4, 'stroke-dasharray="1 5"') + P('M60 114L72 128H48Z', '#4a2d14') + R(9, 86, 7, 24, '#efe6cf') + P('M12.5 72Q19 82 12.5 86Q6 82 12.5 72Z', '#ffd978') + R(104, 90, 7, 22, '#efe6cf') + P('M107.5 76Q114 86 107.5 90Q101 86 107.5 76Z', '#ffd978') },
+  garden: { sky: ['#2f2450', '#141022'],
+    back: () => L('M60 0V130M0 44H120M0 130Q0 10 60 0Q120 10 120 130M30 14V130M90 14V130', '#8a7cc4', 1.2, 'opacity=".45"') + C(96, 24, 9, '#f4f0ff') + G('translate(20 34) rotate(-14)', P('M0 0Q-14 -14 -13 2Q-10 10 0 4Q10 10 13 2Q14 -14 0 0Z', '#d9ff70') + E(0, 2, 1.4, 5, '#2b1a3c')),
+    front: () => N(7, i => P(`M${i * 20 - 6} 130Q${i * 20 - 4 + i % 2 * 8} ${112 + i % 3 * 4} ${i * 20 + 6} 106Q${i * 20 + 8} 120 ${i * 20 + 8} 130Z`, i % 2 ? '#2f6a45' : '#23503a')) },
+  aurora: { sky: ['#123a52', '#0b1626'],
+    back: () => stars(26, '#ffffff', 50) + P('M-6 40Q20 8 46 34T100 24T130 14V34Q104 50 86 46T44 58T-6 68Z', '#7dffb8', 'opacity=".55"') + P('M-6 54Q30 34 54 50T130 34V48Q80 70 50 66T-6 80Z', '#b18bff', 'opacity=".45"') + P('M-6 100L22 62L44 90L70 56L98 92L112 74L130 100V130H-6Z', '#1d4562') + P('M22 62L30 73L22 78L15 72ZM70 56L79 69L70 74L62 67Z', '#e9f7ff'),
+    front: () => P('M-4 118Q30 110 60 118T124 114V130H-4Z', '#dff0f7') },
+  dune: { sky: ['#4a2a5c', '#1b1230'],
+    back: () => stars(22, '#ffe9c4', 56) + P('M88 14a14 14 0 1 0 14 20a11 11 0 1 1 -14 -20Z', '#ffe3a4') + P('M-4 96L34 46L72 96Z', '#7a3f5a') + P('M34 46L72 96H46Z', '#532744') + P('M0 100Q40 82 74 98T124 92V130H0Z', '#c8683f'),
+    front: () => P('M0 122Q50 108 124 122V130H0Z', '#8d3f38') },
+  pixel: { sky: ['#38683a', '#0f2a1a'],
+    back: () => R(0, 0, 120, 130, '#38683a') + N(20, i => R(Math.floor(spot(i, 20)) * 6, Math.floor(spot(i + 5, 8)) * 6, 3, 3, '#a9c95a')) + N(8, i => R(i * 15, 60 - (i * 5 % 4) * 8, 15, 80, '#255030')) + R(84, 12, 18, 18, '#a9c95a'),
+    front: () => R(0, 120, 120, 10, '#0f2a1a') + N(10, i => R(i * 12, 120, 6, 4, '#6f9a44')) },
+  tape: { sky: ['#4e6456', '#16201a'],
+    back: () => R(0, 0, 120, 130, '#4e6456') + P('M0 0L34 34V92L0 130ZM120 0L86 34V92L120 130Z', '#33443a') + R(34, 34, 52, 58, '#23302a') + R(46, 46, 28, 46, '#111a15') + P('M34 92H86L120 130H0Z', '#6b8574'),
+    front: () => N(33, i => R(0, i * 4, 120, 1.4, '#000000', 'opacity=".28"')) + C(14, 14, 4, '#ff4d4d') + L('M6 26V6H26M94 6H114V26', '#e8ffef', 1.6) + L('M24 14H44', '#e8ffef', 3) },
+  cathedral: { sky: ['#100d18', '#100d18'],
+    back: () => `<g stroke="#0a0810" stroke-width="2.4" stroke-linejoin="round">` + P('M10 130V62Q12 22 60 4Q108 22 110 62V130Z', '#1f3f9a') + P('M10 62Q12 22 60 4L60 34Z', '#2f7fd6') + P('M110 62Q108 22 60 4L60 34Z', '#6a35b5')
+      + P('M10 62L60 34L38 84L10 96Z', '#1d8f8a') + P('M110 62L60 34L82 84L110 96Z', '#c8336b') + P('M10 96L38 84L32 130H10Z', '#e08a2e') + P('M110 96L82 84L88 130H110Z', '#2f7fd6') + P('M38 84L60 34L82 84L88 130H32Z', '#241a4a') + `</g>` },
+};
+
+/** A figure in a look. kind: an enemy id, for its hat or prop. */
+function figureSvg(theme, cloak, trim, eye, kind = '') {
+  // Marks and bosses store a trim colour as their second colour; keep the shadow dark.
+  const dark = /^#[0-3]/.test(trim) ? trim : '#141414';
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">${(FIGURES[theme] ?? hood)(cloak, dark, eye)}${EXTRAS[kind] ?? ''}</svg>`;
+}
+
+/** A look's scene, with or without a thief in it. */
+function sceneSvg(theme, withFigure = false) {
+  const s = SCENES[theme] ?? SCENES.classic;
+  const id = `sky-${theme}-${withFigure ? 1 : 0}`;
+  const fig = withFigure ? G('translate(20 48) scale(1.25)', (FIGURES[theme] ?? hood)('#2f5d5a', '#14292a', '#f3d27a')) : '';
+  return `<svg viewBox="0 ${withFigure ? 24 : 0} 120 ${withFigure ? 100 : 130}" width="120" height="${withFigure ? 100 : 130}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${s.sky[0]}"/><stop offset="1" stop-color="${s.sky[1]}"/></linearGradient></defs>`
+    + R(-400, -40, 920, 240, `url(#${id})`) + s.back() + fig + (s.front?.() ?? '') + '</svg>';
+}
+
+__done("src/ui/theme-art.js", { figureSvg, sceneSvg });
+})();
+
 // ---- src/ui/art.js
 (() => {
 // Small inline SVG portraits: a hooded figure with a lit edge and a shadow plane, plus one
 // detail per enemy (a hat, a wig, ears, a prop) so each reads at a glance on a phone.
 
+let figureSvg; __imp("src/ui/theme-art.js", m => ({ figureSvg } = m));
 const EXTRAS = {
   // A small knife at the hip.
   cutpurse: `<path d="M46 50 L56 40 L57.5 41.5 L48 52 Z" fill="#cfd8d8"/><rect x="43.5" y="50" width="5" height="3" rx="1" transform="rotate(-45 46 51.5)" fill="#3a2a1a"/>`,
@@ -5585,25 +5775,64 @@ const EXTRAS = {
   lamplighter: `<rect x="22" y="6" width="20" height="16" rx="1.5" fill="#1a1410"/><rect x="16" y="20" width="32" height="4" rx="2" fill="#120e0b"/><rect x="22" y="17" width="20" height="2.5" fill="#f3c04a"/><path d="M54 14 L54 60" stroke="#3a2a1a" stroke-width="2"/><path d="M50 16 h8 v10 h-8 Z" fill="#2a2016"/><rect x="51.3" y="17.5" width="5.4" height="7" fill="#f3c04a"/><circle cx="54" cy="21" r="6" fill="#f3c04a" opacity=".25"/>`,
 };
 
-/** Wren (default colours) or an enemy, by its id in data/enemies.js. */
+// The look now on screen (ui/theme.js sets it). Pocket Pixel turns the drawing into real pixels.
+let look = 'classic';
+const currentLook = () => look;
+function setLook(id) { look = id; }
+
+const GREENS = [[15, 42, 26], [56, 104, 58], [111, 154, 68], [211, 234, 140]];
+const pixels = {};    // drawing key → finished image, or true while it is being made
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+/** Shrink a drawing to n pixels wide (26 for portraits) and keep only the four greens. */
+function pixelate(key, svg, n = 26, m = n) {
+  if (pixels[key]) return;
+  pixels[key] = true;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = n;
+    cv.height = m;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0, n, m);
+    const data = g.getImageData(0, 0, n, m);
+    for (let i = 0; i < data.data.length; i += 4) {
+      const [r, gr, bl, a] = data.data.subarray(i, i + 4);
+      const light = (r * 0.3 + gr * 0.59 + bl * 0.11) / 255;
+      data.data.set([...GREENS[light < 0.14 ? 0 : light < 0.36 ? 1 : light < 0.62 ? 2 : 3], a > 110 ? 255 : 0], i);
+    }
+    g.putImageData(data, 0, 0);
+    pixels[key] = cv.toDataURL();
+    repaintPixels();
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('width="100%" height="100%"', 'width="104" height="104"'))}`;
+}
+/** Fill in any pixel portraits that have finished since they were drawn. */
+function repaintPixels() {
+  document.querySelectorAll('img[data-pix]').forEach(el => {
+    const done = pixels[el.dataset.pix];
+    if (typeof done === 'string') { el.src = done; el.removeAttribute('data-pix'); }
+  });
+}
+
+/** Wren (default colours) or an enemy, by its id in data/enemies.js, in the current look. */
 function thiefSvg(cloak = '#2f5d5a', shadow = '#14292a', eye = '#f3d27a', kind = '') {
-  // Elites and the boss store a trim colour as their second colour; keep the shadow dark.
-  const dark = /^#[0-3]/.test(shadow) ? shadow : '#141414';
-  return `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
-    <ellipse cx="32" cy="60" rx="22" ry="3.5" fill="#0006"/>
-    <path d="M10 60 C10 40 16 26 32 8 C48 26 54 40 54 60 Z" fill="${cloak}"/>
-    <path d="M32 8 C48 26 54 40 54 60 L40 60 C42 44 40 28 32 8 Z" fill="${dark}" opacity=".7"/>
-    <path d="M32 8 C22 20 15 34 12 54" stroke="#ffffff40" stroke-width="1.5" fill="none"/>
-    <path d="M20 36 C22 24 42 24 44 36 C44 44 38 48 32 48 C26 48 20 44 20 36 Z" fill="#0b1213"/>
-    <circle cx="27" cy="37" r="1.8" fill="${eye}"/><circle cx="37" cy="37" r="1.8" fill="${eye}"/>
-    ${EXTRAS[kind] ?? ''}
-  </svg>`;
+  const svg = figureSvg(look, cloak, shadow, eye, kind);
+  if (look !== 'pixel') return svg;
+  return pixelImg(`${cloak}${shadow}${kind}`, svg);
+}
+
+/** Any drawing as a pixel picture, filled in as soon as it is ready. */
+function pixelImg(key, svg, n, m) {
+  pixelate(key, svg, n, m);
+  const done = typeof pixels[key] === 'string';
+  return `<img class="pix" alt="" src="${done ? pixels[key] : BLANK}" ${done ? '' : `data-pix="${key}"`}>`;
 }
 
 /** An enemy's portrait. */
 const enemySvg = (id, def) => thiefSvg(def.colors[0], def.colors[1], '#f3d27a', id);
 
-__done("src/ui/art.js", { thiefSvg, enemySvg });
+__done("src/ui/art.js", { EXTRAS, currentLook, setLook, repaintPixels, thiefSvg, pixelImg, enemySvg });
 })();
 
 // ---- src/ui/kw-pop.js
@@ -5769,6 +5998,7 @@ function helpOverlay() {
       <li>New here? Tips pop up the first time each thing happens. Turn them back on any time with <b>Show tips again</b> in the ☰ menu or the Den.</li>
       <li><b>Daily Heist</b> (in the Den): the same city for everyone each day, one try, as Wren with no Den boosts. Play on back-to-back days to build a streak. <b>Heat</b> opens after your first win: each level adds a twist that makes runs harder, and each thief remembers the highest Heat they’ve beaten.</li>
       <li><b>Challenge a friend:</b> when a run ends, copy its challenge and send it. They paste it into their Den and play the same map, thief and Heat with no Den boosts. The better run wins: a Grand Heist, then a win, then the highest floor, then cards stolen, then gold.</li>
+      <li><b>Looks:</b> tap Look on the title screen or in the ☰ menu to change the whole style of the game. The rules never change, only the art, colours and names.</li>
       <li>Play like an app, even offline: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, use the browser menu and <b>Install app</b> or <b>Add to Home screen</b>.</li>
       <li>Gold, stolen cards and Trinkets build up as you climb. Trinkets are lasting bonuses you keep all run.</li></ul>
     <h3 class="sub">Stops on the map</h3><ul class="help-list">
@@ -7462,6 +7692,208 @@ function deckList(deck) {
 __done("src/ui/map-view.js", { NODE_INFO, mapHtml });
 })();
 
+// ---- src/data/themes.js
+(() => {
+// Looks (spec §15): colours, fonts, words and art style. Display only: no rule reads this file,
+// so a look can change in the middle of a run. Art is in ui/theme-art.js.
+// `foes` renames the enemies in the order of FOE_ORDER; names after "The" are bare nouns.
+const FOE_ORDER = ['cutpurse', 'watchman', 'hound', 'card_sharp', 'apprentice', 'captain', 'enforcer', 'magistrate',
+  'smuggler', 'dockhand', 'customs', 'gulls', 'bosun', 'quartermaster', 'harbourmaster',
+  'rats', 'tosher', 'grave_robber', 'sapper', 'bone_collector', 'warden', 'lamplighter', 'spymaster', 'admiral', 'rat_king'];
+
+const THEMES = {
+  classic: { name: 'Classic', blurb: 'Rain, lamplight and parchment. The game as it began.', font: null, vars: {} },
+
+  seance: {
+    name: 'Séance Parlour', blurb: 'Steal from the restless dead across a spirit board.',
+    font: 'IM Fell English SC', adj: 0.5,
+    vars: { night: '#0c1512', slate: '#14241d', 'slate-2': '#28443a', glow: '#2c4c3f', lamp: '#d5f3e2', ink: '#eefbf3', muted: '#a3c2b2',
+      paper: '#d9c7a0', 'paper-hi': '#ece0c1', 'paper-ink': '#22170c', 'card-tx': '#43311c', 'paper-edge': '#97835a', harm: '#e0607a', 'harm-deep': '#7b2f55',
+      coin: '#8dffc4', 'btn-ink': '#07231a', 'btn-edge': '#3f9c76', 'cost-bg': '#12372a', pct: '#14563c', strike: '#a8405c', guard: '#4a7fa0', trick: '#8159b5', loot: '#2f9468', r: '8px' },
+    words: { Jab: 'Table Rap', Duck: 'Salt Circle', Distraction: 'Knock Twice', 'STOLEN!': 'IT’S YOURS NOW', 'CAUGHT!': 'THEY SEE YOU', 'CLEAN GETAWAY!': 'AT REST', 'Old City': 'Silent Parlour', Docks: 'Misty Pier', Undercity: 'Crypt' },
+    gold: 'candle stubs', coin: '🕯️',
+    foes: ['Candle Thief', 'Night Porter', 'Black Dog', 'Cold Reader', 'Poltergeist’s Pupil', 'Captain of the Vigil', 'Iron Butler', 'High Medium', 'Fog Runner', 'Drowned Stoker', 'Toll Spirit', 'Wailing Gulls', 'Phantom Bosun', 'Ghostly Purser', 'Ferryman', 'Whispering Rats', 'Crypt Sifter', 'Body Snatcher', 'Grave Digger', 'Bone Reader', 'Tomb Keeper', 'Wick Wraith', 'Unseen Voice', 'Lost Admiral', 'King of Rats'],
+  },
+  garden: {
+    name: 'Night Garden', blurb: 'A poisoner’s greenhouse, where the flowers have bad manners.',
+    font: 'Elsie:wght@900', adj: 0.5,
+    vars: { night: '#141022', slate: '#211a38', 'slate-2': '#3d3263', glow: '#43346e', lamp: '#e9dcff', ink: '#f8f2ff', muted: '#bbacd6',
+      paper: '#efe7f2', 'paper-hi': '#fbf6fd', 'paper-ink': '#2b1a3c', 'card-tx': '#4b3960', 'paper-edge': '#a896b8', harm: '#f0608f', 'harm-deep': '#94285a',
+      coin: '#d9ff70', 'btn-ink': '#1c2606', 'btn-edge': '#83a52c', 'cost-bg': '#3a2466', pct: '#46600a', strike: '#c93d70', guard: '#3c8a67', trick: '#7d53c4', loot: '#7f9c1e', r: '14px' },
+    words: { Jab: 'Thorn', Duck: 'Leaf Fold', Distraction: 'Sweet Scent', 'STOLEN!': 'PLUCKED!', 'CAUGHT!': 'STUNG!', 'CLEAN GETAWAY!': 'IN FULL BLOOM', 'Old City': 'Glasshouse', Docks: 'Lily Ponds', Undercity: 'Root Cellar' },
+    gold: 'seeds', coin: '🌱',
+    foes: ['Thistle Snip', 'Hedge Guard', 'Snapdragon', 'Orchid Cheat', 'Poison Budling', 'Captain of the Hedge', 'Bramble Brute', 'Nightshade Judge', 'Pitcher Runner', 'Reed Hauler', 'Pollen Inspector', 'Moth Flock', 'Thorn Bosun', 'Seed Keeper', 'Lily Master', 'Root Rats', 'Compost Picker', 'Bulb Digger', 'Mole Sapper', 'Husk Collector', 'Mushroom Warden', 'Glowcap', 'Whispering Ivy', 'Red Admiral', 'Truffle King'],
+  },
+  aurora: {
+    name: 'Aurora Raiders', blurb: 'Rob sledge caravans under the northern lights.',
+    font: 'Grenze Gotisch:wght@600', adj: 0.5,
+    vars: { night: '#0b1626', slate: '#12263a', 'slate-2': '#27465f', glow: '#1d5a66', lamp: '#d6eef7', ink: '#f2fbff', muted: '#a4bfce',
+      paper: '#e6f1f5', 'paper-hi': '#ffffff', 'paper-ink': '#132a3d', 'card-tx': '#33495a', 'paper-edge': '#93aebb', harm: '#ff7a59', 'harm-deep': '#a83a2a',
+      coin: '#7dffb8', 'btn-ink': '#06281a', 'btn-edge': '#35a070', 'cost-bg': '#174058', pct: '#0c5a3c', strike: '#cf5237', guard: '#3f88b8', trick: '#8465cf', loot: '#2f9a6c', r: '4px' },
+    words: { Jab: 'Ice Axe', Duck: 'Snow Wall', Distraction: 'False Tracks', 'STOLEN!': 'COLD HANDS!', 'CAUGHT!': 'FROSTBITTEN!', 'CLEAN GETAWAY!': 'INTO THE SNOW', 'Old City': 'Frozen Fort', Docks: 'Fjord', Undercity: 'Ice Caves' },
+    gold: 'amber beads', coin: '🟠',
+    foes: ['Ice Picker', 'Fort Sentry', 'Snow Wolf', 'Rune Cheat', 'Frost Brewer', 'Captain of the Fort', 'Bear Guard', 'Jarl', 'Sledge Runner', 'Ice Hauler', 'Fur Inspector', 'Snow Petrels', 'Longship Bosun', 'Stores Keeper', 'Fjord Master', 'Ice Rats', 'Thaw Sifter', 'Barrow Robber', 'Glacier Sapper', 'Tusk Collector', 'Barrow Warden', 'Beacon Keeper', 'Raven Master', 'Ice Admiral', 'Lemming King'],
+  },
+  dune: {
+    name: 'Dune Bazaar', blurb: 'A desert night market built over buried tombs.',
+    font: 'Marcellus SC', adj: 0.5,
+    vars: { night: '#1b1230', slate: '#2a1c42', 'slate-2': '#4a3462', glow: '#633a62', lamp: '#ffe4bf', ink: '#fff5e8', muted: '#cbb1c4',
+      paper: '#f5d9ac', 'paper-hi': '#ffedce', 'paper-ink': '#3a1c2c', 'card-tx': '#5b3540', 'paper-edge': '#b98d5f', harm: '#f2657a', 'harm-deep': '#9a2c45',
+      coin: '#ff9f5e', 'btn-ink': '#2c1006', 'btn-edge': '#b05c26', 'cost-bg': '#17555c', pct: '#87370c', strike: '#c4384e', guard: '#2a8f96', trick: '#80509c', loot: '#cc6a24', r: '10px' },
+    words: { Jab: 'Curved Knife', Duck: 'Sand Veil', Distraction: 'Snake Charm', 'STOLEN!': 'DUG UP!', 'CAUGHT!': 'CURSED!', 'CLEAN GETAWAY!': 'OVER THE DUNES', 'Old City': 'Night Bazaar', Docks: 'Oasis', Undercity: 'Buried Tombs', cave: 'tomb', caves: 'tombs', Cave: 'Tomb', Caves: 'Tombs', 'HIDDEN CAVE!': 'BURIED TOMB!' },
+    gold: 'copper scarabs', coin: '🐞',
+    foes: ['Purse Cutter', 'Gate Guard', 'Desert Jackal', 'Dice Trickster', 'Potion Seller', 'Captain of the Gate', 'Bronze Giant', 'Vizier', 'Spice Runner', 'Camel Driver', 'Toll Taker', 'Market Vultures', 'Sand Corsair', 'Caravan Keeper', 'Oasis Master', 'Tomb Rats', 'Relic Sifter', 'Tomb Robber', 'Sand Digger', 'Urn Collector', 'Tomb Warden', 'Lamp Djinn', 'Veiled Ear', 'Corsair Admiral', 'Scarab King'],
+  },
+  pixel: {
+    name: 'Pocket Pixel', blurb: 'An old handheld: four greens and chunky pixels.',
+    font: 'Press Start 2P', adj: 0.4, body: 'VT323', bodyAdj: 0.47,
+    vars: { night: '#0f2a1a', slate: '#163822', 'slate-2': '#2f5c37', glow: '#2b5a35', lamp: '#d3ea8c', ink: '#e4f5ab', muted: '#a9c95a',
+      paper: '#b9d66c', 'paper-hi': '#d3ea8c', 'paper-ink': '#0f2a1a', 'card-tx': '#143420', 'paper-edge': '#6f9a44', harm: '#d3ea8c', 'harm-deep': '#6f9a44', block: '#a9c95a',
+      coin: '#d3ea8c', 'btn-ink': '#0f2a1a', 'btn-edge': '#6f9a44', 'cost-bg': '#0f2a1a', pct: '#143420', strike: '#0f2a1a', guard: '#4d7d3c', trick: '#38683a', loot: '#6f9a44', 'hp-ink': '#0f2a1a', r: '0px' },
+    words: { Jab: 'Hit', Duck: 'Guard', Distraction: 'Trick', 'STOLEN!': 'GOT IT!', 'CAUGHT!': 'MISS!', 'CLEAN GETAWAY!': 'STAGE CLEAR', 'Old City': 'Green Zone', Docks: 'Water Zone', Undercity: 'Dark Zone' },
+    gold: 'bits', coin: '▪',
+    foes: ['Thief Lv1', 'Guard Lv2', 'Dog Lv2', 'Dealer Lv3', 'Mixer Lv3', 'Captain Lv5', 'Brute Lv6', 'Final Judge', 'Runner Lv7', 'Lifter Lv7', 'Checker Lv8', 'Birds Lv8', 'Pirate Lv9', 'Counter Lv9', 'Dock Boss', 'Rats Lv7', 'Scooper Lv7', 'Digger Lv8', 'Bomber Lv8', 'Bones Lv9', 'Keys Lv9', 'Lamp Boss', 'Spy Boss', 'Ship Boss', 'Rat Boss'],
+  },
+  tape: {
+    name: 'Night Watch Tape', blurb: 'The whole job, seen through security cameras.',
+    font: 'VT323', adj: 0.44, body: 'VT323', bodyAdj: 0.47,
+    vars: { night: '#0a0f0c', slate: '#16201a', 'slate-2': '#34443a', glow: '#33463b', lamp: '#d6f5de', ink: '#eaffef', muted: '#a5bbab',
+      paper: '#c9d6cb', 'paper-hi': '#e4eee6', 'paper-ink': '#0f1a13', 'card-tx': '#28352c', 'paper-edge': '#7d8f82', harm: '#ff6b61', 'harm-deep': '#a32a28',
+      coin: '#ff7268', 'btn-ink': '#240202', 'btn-edge': '#a8322e', 'cost-bg': '#1d2b22', pct: '#8c1a16', strike: '#a83430', guard: '#4c7a8a', trick: '#66705f', loot: '#1d2b22', r: '0px' },
+    words: { Jab: 'Tackle', Duck: 'Blind Spot', Distraction: 'Loop Footage', 'STOLEN!': 'SIGNAL LOST', 'CAUGHT!': 'ON CAMERA', 'CLEAN GETAWAY!': 'END OF TAPE', 'Old City': 'Main Floor', Docks: 'Loading Bay', Undercity: 'Basement' },
+    gold: 'fuses', coin: '⌁',
+    foes: ['Suspect 01', 'Night Guard', 'Guard Dog', 'Card Counter', 'Lab Intern', 'Head of Security', 'Bouncer', 'Director', 'Courier', 'Forklift Driver', 'Gate Inspector', 'Car Park Gulls', 'Dock Foreman', 'Stock Clerk', 'Port Manager', 'Vent Rats', 'Bin Diver', 'Night Digger', 'Tunnel Crew', 'Evidence Hoarder', 'Basement Warden', 'Electrician', 'Camera Operator', 'Fleet Chief', 'Nest'],
+  },
+  cathedral: {
+    name: 'Broken Cathedral', blurb: 'Stained glass lit by the moon. Beaten enemies shatter.',
+    font: 'Pirata One', adj: 0.5,
+    vars: { night: '#100d18', slate: '#1d172b', 'slate-2': '#3b3056', glow: '#3a2b62', lamp: '#eadfff', ink: '#f9f5ff', muted: '#b9aecb',
+      paper: '#efe4cf', 'paper-hi': '#fff7e6', 'paper-ink': '#1d1430', 'card-tx': '#40354f', 'paper-edge': '#15101f', harm: '#f25a76', 'harm-deep': '#94203c',
+      coin: '#ffcc4d', 'btn-ink': '#291a02', 'btn-edge': '#a8761a', 'cost-bg': '#1f3f9a', pct: '#7a4a05', strike: '#d92b4b', guard: '#2a5fd0', trick: '#7a3fc0', loot: '#e08a2e', r: '2px' },
+    words: { Jab: 'Lead Hammer', Duck: 'Pane of Blue', Distraction: 'Bent Light', 'STOLEN!': 'SHATTERED!', 'CAUGHT!': 'JUDGED!', 'CLEAN GETAWAY!': 'ABSOLVED', 'Old City': 'Broken Nave', Docks: 'Bell Quay', Undercity: 'Lower Crypt' },
+    gold: 'glass shards', coin: '🔷',
+    foes: ['Alms Thief', 'Choir Guard', 'Gargoyle Hound', 'Relic Cheat', 'Glazier’s Apprentice', 'Captain of the Choir', 'Iron Verger', 'Archbishop', 'Candle Smuggler', 'Stone Hauler', 'Tithe Collector', 'Stone Doves', 'Nave Pirate', 'Vestry Keeper', 'Bell Master', 'Crypt Rats', 'Ash Sifter', 'Relic Robber', 'Crypt Sapper', 'Bone Mason', 'Crypt Warden', 'Saint of Candles', 'Confessor', 'Leaden Admiral', 'Rat Saint'],
+  },
+};
+const THEME_IDS = Object.keys(THEMES);
+
+__done("src/data/themes.js", { FOE_ORDER, THEMES, THEME_IDS });
+})();
+
+// ---- src/ui/reskin.js
+(() => {
+// A look's words (spec §15): swaps display names in finished text. Pure, so it is tested in Node.
+let THEMES, FOE_ORDER; __imp("src/data/themes.js", m => ({ THEMES, FOE_ORDER } = m));
+let ENEMIES; __imp("src/data/enemies.js", m => ({ ENEMIES } = m));
+const bare = name => name.replace(/^The /, '');
+const cache = {};
+
+/** @returns {(text: string) => string} one pass, longest names first, so nothing is swapped twice */
+function reskinner(id) {
+  if (cache[id]) return cache[id];
+  const t = THEMES[id];
+  if (!t?.words) return (cache[id] = text => text);
+  const map = { ...t.words, 'The city': `The ${t.words['Old City']}`, gold: t.gold, Gold: t.gold[0].toUpperCase() + t.gold.slice(1) };
+  FOE_ORDER.forEach((foe, i) => { map[bare(ENEMIES[foe].name)] = t.foes[i]; });
+  const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+  const re = new RegExp(`(?<![\\p{L}])(?:${keys.join('|')})(?![\\p{L}])|(\\d)g(?![\\p{L}\\d])`, 'gu');
+  return (cache[id] = text => text.replace(re, (m, digit) => digit ? `${digit}${t.coin}` : map[m]));
+}
+
+__done("src/ui/reskin.js", { reskinner });
+})();
+
+// ---- src/ui/theme.js
+(() => {
+// The chosen look (spec §15): remembered on this device, put on the page, and its words swapped in.
+let THEMES; __imp("src/data/themes.js", m => ({ THEMES } = m));
+let reskinner; __imp("src/ui/reskin.js", m => ({ reskinner } = m));
+let sceneSvg; __imp("src/ui/theme-art.js", m => ({ sceneSvg } = m));
+let currentLook, setLook, repaintPixels, pixelImg; __imp("src/ui/art.js", m => ({ currentLook, setLook, repaintPixels, pixelImg } = m));
+const KEY = 'rogues-thieves-look';
+const root = () => document.documentElement;
+const loaded = new Set();
+/** A look's scene; Pocket Pixel's is made of real pixels. */
+const scene = (id, withFigure) => id === 'pixel'
+  ? pixelImg(`scene-${withFigure}`, sceneSvg(id, withFigure), 60, withFigure ? 50 : 65) : sceneSvg(id, withFigure);
+const family = spec => spec.split(':')[0];
+
+/** Fetch a look's fonts once. Without a connection the normal fonts show instead. */
+function loadFonts(ids) {
+  const want = [...new Set(ids.flatMap(id => [THEMES[id].font, THEMES[id].body]).filter(Boolean))].filter(f => !loaded.has(f));
+  if (!want.length) return;
+  want.forEach(f => loaded.add(f));
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?${want.map(f => `family=${f.replaceAll(' ', '+')}`).join('&')}&display=swap`;
+  document.head.append(link);
+}
+
+function apply(id) {
+  const t = THEMES[id];
+  const style = root().style;
+  for (const other of Object.values(THEMES)) for (const k of Object.keys(other.vars)) style.removeProperty(`--${k}`);
+  for (const k of ['display', 'body', 'adj', 'body-adj']) style.removeProperty(`--${k}`);
+  for (const [k, v] of Object.entries(t.vars)) style.setProperty(`--${k}`, v);
+  if (t.font) { loadFonts([id]); style.setProperty('--display', `"${family(t.font)}", "Alegreya SC", Georgia, serif`); style.setProperty('--adj', t.adj); }
+  if (t.body) { style.setProperty('--body', `"${family(t.body)}", "Alegreya Sans", system-ui, sans-serif`); style.setProperty('--body-adj', t.bodyAdj); }
+  root().dataset.theme = id;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.vars.night ?? '#0e1a1b');
+  let back = document.querySelector('.backdrop');
+  if (!back) { back = document.createElement('div'); back.className = 'backdrop'; back.setAttribute('aria-hidden', 'true'); document.body.prepend(back); }
+  back.innerHTML = id === 'classic' ? '' : scene(id, false);
+  setLook(id);
+}
+
+const done = new WeakMap();    // text node → what it was changed to, so a node seen twice is swapped once
+
+/** Swap a look's words into everything under a node: text, and labels for screen readers. */
+function reskin(node) {
+  const id = currentLook();
+  if (id === 'classic') return;
+  const swap = reskinner(id);
+  const text = n => { if (done.get(n) !== n.data && !n.parentElement?.closest('textarea, script, style, .look')) { const v = swap(n.data); if (v !== n.data) { n.data = v; done.set(n, v); } } };
+  if (node.nodeType === 3) return text(node);
+  if (node.nodeType !== 1) return;
+  const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const found = [];
+  while (walk.nextNode()) found.push(walk.currentNode);
+  found.forEach(text);
+  for (const el of [node, ...node.querySelectorAll('[aria-label], [title]')]) {
+    for (const a of ['aria-label', 'title']) { const v = el.getAttribute(a); if (v) { const w = swap(v); if (w !== v) el.setAttribute(a, w); } }
+  }
+}
+
+/** Put the saved look on, and keep swapping words as the game draws. Runs before each paint. */
+function installLook() {
+  let id = 'classic';
+  try { id = localStorage.getItem(KEY) ?? 'classic'; } catch { /* private mode */ }
+  apply(Object.hasOwn(THEMES, id) ? id : 'classic');
+  new MutationObserver(list => { for (const m of list) m.addedNodes.forEach(reskin); repaintPixels(); })
+    .observe(document.body, { childList: true, subtree: true });
+}
+
+function chooseLook(id) {
+  if (!Object.hasOwn(THEMES, id)) return;
+  try { localStorage.setItem(KEY, id); } catch { /* private mode */ }
+  apply(id);
+}
+
+const lookButton = () => `<button class="btn ghost sound-btn" data-action="looks">Look: ${THEMES[currentLook()].name}</button>`;
+
+/** The picker: every look as a small scene. Tapping one puts it on straight away. */
+function looksOverlay() {
+  loadFonts(Object.keys(THEMES));
+  return `<div class="overlay info-overlay" role="dialog" aria-label="Choose a look"><div class="panel info-panel">
+    <header class="screen-head"><h2>Choose a look</h2><button class="btn ghost" data-action="close-overlay">Done</button></header>
+    <div class="info-body"><p class="meta">Same game, different world. Change it whenever you like, even in the middle of a fight.</p>
+    <div class="look-grid">${Object.entries(THEMES).map(([id, t]) => `<button class="look" data-action="look" data-id="${id}" aria-pressed="${id === currentLook()}">
+      ${scene(id, true)}<b style="font-family:${t.font ? `'${family(t.font)}',` : ''}'Alegreya SC',serif;font-size-adjust:${t.adj ?? 'none'}">${t.name}</b><span>${t.blurb}</span></button>`).join('')}</div></div></div></div>`;
+}
+
+__done("src/ui/theme.js", { installLook, chooseLook, lookButton, looksOverlay });
+})();
+
 // ---- src/ui/save.js
 (() => {
 // Mid-run save in localStorage. Storage can be missing or blocked (private mode, sandboxed
@@ -8093,7 +8525,7 @@ function alarm(app, delay) {
 /** An enemy goes down: its portrait leaps to the middle of the screen, swells, gets a red
  *  cross slashed over it and bursts into gold. */
 function knockout(app, el, delay) {
-  const art = el?.querySelector('.portrait svg');
+  const art = el?.querySelector('.portrait svg, .portrait img');
   if (!art) return;
   wash(app, 'gold', delay + 250, 900);
   if (reduced()) return;
@@ -8216,6 +8648,7 @@ let buyCard, buyTrinket, removeCard, sellCard, leaveFence; __imp("src/core/fence
 let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, finishRumor } = m));
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
+let installLook, chooseLook, lookButton, looksOverlay; __imp("src/ui/theme.js", m => ({ installLook, chooseLook, lookButton, looksOverlay } = m));
 let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips } = m));
 let nextTip, markSeen, tipContext, showTip; __imp("src/ui/tips.js", m => ({ nextTip, markSeen, tipContext, showTip } = m));
 let installKeywordPopups; __imp("src/ui/kw-pop.js", m => ({ installKeywordPopups } = m));
@@ -8232,7 +8665,7 @@ let play, unlockAudio, toggleMute, soundButton; __imp("src/ui/sound.js", m => ({
 /** The in-game menu: sound, music, undo, help, and back to the title (the run is saved). */
 const menuHtml = () => `<div class="overlay info-overlay" role="dialog" aria-label="Menu"><div class="panel info-panel menu-panel">
   <header class="screen-head"><h2>Menu</h2><button class="btn ghost" data-action="close-overlay">Close</button></header>
-  <div class="menu-list">${soundButton()}${musicButton()}${undoButton()}
+  <div class="menu-list">${lookButton()}${soundButton()}${musicButton()}${undoButton()}
     <button class="btn ghost" data-action="help">How it works</button>
     <button class="btn ghost" data-action="piles">Your cards</button>
     <button class="btn ghost" data-action="tips-reset">Show tips again</button>
@@ -8309,7 +8742,7 @@ function showTitle() {
       <button class="btn ghost" data-action="hand-style" aria-label="Hand style: ${HAND_NAMES[handRule]}. Tap to change.">Hand: ${HAND_NAMES[handRule]}</button>
       <p class="meta">${HAND_WHAT[handRule]}</p>
     </div>
-    <div class="screen-foot" style="justify-content:center">${soundButton()}${musicButton()}${undoButton()}</div>
+    <div class="screen-foot" style="justify-content:center">${lookButton()}${soundButton()}${musicButton()}${undoButton()}</div>
     <div class="screen-foot" style="justify-content:center"><button class="btn ghost" data-action="help">How it works</button></div>
   </section>${ui.overlay ?? ''}`;
 }
@@ -8677,6 +9110,16 @@ app.addEventListener('click', ev => {
   switch (action) {
     case 'mute': toggleMute(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
     case 'music': toggleMusic(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
+    case 'looks': ui.menu = false; ui.overlay = looksOverlay(); return run ? render() : showTitle();
+    case 'look': {
+      const top = document.querySelector('.info-body')?.scrollTop ?? 0;
+      chooseLook(el.dataset.id);
+      ui.overlay = looksOverlay();
+      if (run) render(); else showTitle();
+      const body = document.querySelector('.info-body');
+      if (body) body.scrollTop = top;
+      return;
+    }
     case 'menu': ui.menu = true; ui.overlay = menuHtml(); return render();
     case 'quit': ui = {}; return showTitle();
     case 'new-run': return startRun();
@@ -8948,6 +9391,7 @@ app.addEventListener('click', ev => {
   }
 });
 
+installLook();
 showTitle();
 
 __done("src/main.js", {  });
