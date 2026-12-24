@@ -193,6 +193,9 @@ button.foe-head {
 /* ---------- Bars ---------- */
 .hp { position: relative; height: 18px; border-radius: 999px; background: #00000059; overflow: hidden; margin-top: 4px; }
 .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--harm-deep), var(--harm)); border-radius: 999px; transition: width .35s ease; }
+.hp em { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, #fff9 0 3px, #0006 3px 7px); }
+.forecast { font-size: 13px; line-height: 16px; margin-top: 2px; color: var(--muted); }
+.forecast .bad { color: var(--harm-ink, #ff8f86); }
 .hp span { position: relative; display: block; text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--hp-ink); text-shadow: var(--hp-shadow); }
 .blk { display: inline-flex; align-items: center; gap: 4px; color: #cfe0f6; font-weight: 700; font-size: 14px; }
 .blk::before { content: ""; width: 14px; height: 16px; background: var(--block); clip-path: polygon(50% 0, 100% 18%, 100% 55%, 50% 100%, 0 55%, 0 18%); }
@@ -471,6 +474,8 @@ button.foe-head {
 /* The explainer video: portrait, sized to sit inside the panel with its controls in reach. */
 .how-video { margin: 4px auto 14px; display: grid; justify-items: center; gap: 6px; text-align: center; }
 .how-video video { width: min(100%, 236px); height: auto; aspect-ratio: 9 / 16; border-radius: 14px; background: #0e1a1b; box-shadow: 0 0 0 2px #ffffff1f; }
+.clips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+.how-video.clip video { width: min(100%, 190px); }
 .how-video [hidden] { display: none; }
 .how-video p { margin: 0; }
 @media (max-height: 500px) { .how-video video { width: 134px; } }
@@ -788,6 +793,9 @@ button.foe-head {
 .backup-code { width: 100%; flex-shrink: 0; min-height: 8em; resize: vertical; font: 16px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #0007; color: var(--ink); border: 1px solid #ffffff2a; border-radius: var(--r); padding: 8px; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .meta.good, .set-done { color: #9fe08a; }
 .meta.bad { color: #ff8f97; }
+.lessons { margin: 10px auto; max-width: 520px; text-align: left; background: #0004; border-radius: var(--r); border-left: 4px solid var(--coin); padding: 10px 14px; }
+.lessons h3 { margin: 0; color: var(--coin); font-family: var(--display); font-size: 20px; }
+.lessons p { margin: 6px 0 0; line-height: 1.4; }
 .home-haul { margin: 10px auto; max-width: 520px; background: #0004; border-radius: var(--r); padding: 8px 12px; }
 .home-haul p { margin: 6px 0; }
 details.retire { margin-top: 10px; }
@@ -817,6 +825,14 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 .tip-card p { margin: 0 0 10px; line-height: 1.4; }
 .tip-btns { display: flex; justify-content: flex-end; gap: 8px; }
 .tip-btns .btn { min-height: 44px; }
+/* The practice coach: the same look, but taps go through to the game. */
+.coach-layer { pointer-events: none; }
+.coach-layer .tip-card { pointer-events: auto; }
+.coach-layer .tip-spot { box-shadow: 0 0 0 3px var(--coin), 0 0 18px 4px var(--coin), 0 0 0 9999px #0000008c; }
+.coach-layer .tip-btns { align-items: center; }
+.coach-layer .tip-btns .meta { margin-right: auto; }
+.practice-end { display: grid; gap: 10px; }
+.practice-end > * { margin: 0; }
 @keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
 @media (max-height: 420px) { .tip-card { padding: 8px 12px; } .tip-card h3 { font-size: 16px; } .tip-card p { font-size: 14px; margin-bottom: 6px; } }
@@ -945,9 +961,20 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
 /* Two enemies on an upright phone: tall pockets scroll, so the middle panel always keeps room for the odds. */
 .duo .stash { flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) and (orientation: portrait) {
+  .combat { grid-template-rows: minmax(0, auto) minmax(92px, 1fr) auto auto auto; }
+  .combat:has(.inspect .odds) { grid-template-rows: minmax(0, auto) minmax(112px, 1fr) auto auto auto; }
+  .combat .inspect:has(.odds) { padding: 6px 12px; gap: 3px 10px; align-content: safe center; }
+  .combat .inspect:has(.odds) .big-name { font-size: 18px; line-height: 20px; }
+  .combat .inspect:has(.odds) .big-text { font-size: 16px; line-height: 20px; }
+  .combat .inspect:has(.odds) .btn.ghost { background: var(--night); }   /* the middle panel always has room for its button */
+  .foes { min-height: 0; overflow-y: auto; }
   .combat:has(.foes.duo) { grid-template-rows: minmax(0, auto) minmax(172px, 1fr) auto auto auto; }
   .foes.duo { overflow-y: auto; padding-top: 8px; margin-top: -8px; }
 }
+/* Sable: Pickpocket and Swap sit side by side. */
+.inspect .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
+.swap-ask { display: flex; align-items: center; gap: 12px; text-align: left; }
+.swap-ask .btn { flex: none; }
 /* The panel's button never scrolls out of reach. */
 .inspect > div:has(> .btn) { position: sticky; bottom: 0; z-index: 1; }
 /* Less height to spare (two enemies, or a phone on its side): the odds sit beside the button. */
@@ -2947,6 +2974,61 @@ const ENEMY_PAIRS = DISTRICTS.city.pairs;
 __done("src/data/enemies.js", { ENEMIES, MARKS, REGULAR_ENEMIES, enemyDef, ENEMY_PAIRS });
 })();
 
+// ---- src/core/lessons.js
+(() => {
+// "What got you" (spec §16.2). Fights keep a small tally (combat.tally); a run adds them up
+// (run.tally); after a loss the biggest causes become one or two plain lines of advice.
+let cardDef; __imp("src/data/cards.js", m => ({ cardDef } = m));
+let cardCost; __imp("src/core/combat.js", m => ({ cardCost } = m));
+const emptyTally = () => ({ turns: 0, noSteal: 0, open: 0, caught: 0, bleed: 0, worst: null });
+
+const addTallies = (a, b) => {
+  const x = { ...emptyTally(), ...a }, y = { ...emptyTally(), ...b };
+  return {
+    turns: x.turns + y.turns, noSteal: x.noSteal + y.noSteal, open: x.open + y.open,
+    caught: x.caught + y.caught, bleed: x.bleed + y.bleed,
+    worst: (y.worst?.amount ?? 0) > (x.worst?.amount ?? 0) ? y.worst : x.worst,
+  };
+};
+
+/** What one ended turn adds. before: the state as End turn was tapped; events: what followed. */
+function turnTally(before, events) {
+  const t = { ...emptyTally(), turns: 1 };
+  const couldBlock = before.hand.some(c => cardCost(c, before) <= before.player.energy && cardDef(c.id).effects.some(f => f.type === 'block'));
+  const couldSteal = before.player.stealsLeft > 0 && !before.player.stealsThisTurn && before.enemies.some(e => e.hp > 0 && (e.pocket.length || e.stash?.length || e.keepsake?.length));
+  if (couldSteal) t.noSteal = 1;
+  let blow = null, hurt = 0;
+  for (const ev of events) {
+    if (ev.type === 'enemyPlay') blow = { who: before.enemies[ev.enemy].name, move: ev.name, amount: 0 };
+    else if (ev.type === 'bleed' && ev.target === 'player') t.bleed += ev.amount;
+    else if (ev.type === 'damage' && ev.target === 'player') {
+      hurt += ev.amount;
+      if (blow) { blow.amount += ev.amount; if (blow.amount > (t.worst?.amount ?? 0)) t.worst = blow; }
+    }
+  }
+  if (couldBlock) t.open = hurt;
+  return t;
+}
+
+/** One or two lessons from a lost run, biggest first: [{id, title, text}]. */
+function lessons(run) {
+  const t = run.tally;
+  if (!t || run.retired || !run.killedBy?.length) return [];
+  const out = [];
+  const add = (weight, id, title, text) => out.push({ weight, id, title, text });
+  if (t.open >= 10) add(t.open, 'open', 'You left your guard down', `You lost ${t.open} HP on turns you ended with a Block card you could still have played. Check what’s coming before you tap End turn.`);
+  if (t.caught >= 9) add(t.caught * 1.2, 'caught', 'Sticky fingers', `Getting caught cost you ${t.caught} HP. Play Distraction or go Hidden first, and leave the long shots for when you’re healthy.`);
+  if (t.turns >= 6 && t.noSteal / t.turns >= .5) add(10 + 20 * t.noSteal / t.turns, 'nosteal', 'Not enough thieving', `You didn’t try to steal on ${t.noSteal} of your ${t.turns} turns. It’s free once a turn, and taking the card marked NEXT costs the enemy its move.`);
+  if (t.bleed >= 8) add(t.bleed * 1.2, 'bleed', 'Bled dry', `Bleed took ${t.bleed} HP, and Block doesn’t stop it. Steal the cards that cause it before they’re played.`);
+  if (run.lastFightHp && run.lastFightHp <= run.maxHp * .35) add(16, 'low', 'Already limping', `You went into the last fight with ${run.lastFightHp} of ${run.maxHp} HP. A Hideout heals you, so look for a path that passes one.`);
+  if (run.gold >= 80) add(11, 'gold', 'Dead men can’t spend', `You had ${run.gold} gold left. A Trinket or a better card from the Fence could have helped.`);
+  if (!out.length && t.worst) add(1, 'worst', 'The one that hurt', `Your hardest hit was the ${t.worst.who.replace(/^The /, '')}’s ${t.worst.move}, for ${t.worst.amount}. When a move like that is marked NEXT, steal it or save your Block for it.`);
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 2).map(({ weight, ...l }) => l);
+}
+
+__done("src/core/lessons.js", { emptyTally, addTallies, turnTally, lessons });
+})();
+
 // ---- src/core/rival.js
 (() => {
 // Rook, the rival thief (spec §13.6). He lives in the Den between runs: his level, the card he
@@ -3003,6 +3085,7 @@ let cardDef, flailCard, isUpgraded, baseId; __imp("src/data/cards.js", m => ({ c
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
 let trinketDef, trinketSum; __imp("src/data/trinkets.js", m => ({ trinketDef, trinketSum } = m));
 let TRAITS, ARMOURED_BLOCK; __imp("src/data/traits.js", m => ({ TRAITS, ARMOURED_BLOCK } = m));
+let addTallies, turnTally; __imp("src/core/lessons.js", m => ({ addTallies, turnTally } = m));
 let rookPocket, ROOK_HP_PER_LEVEL; __imp("src/core/rival.js", m => ({ rookPocket, ROOK_HP_PER_LEVEL } = m));
 const PLAYER_MAX_HP = 60;
 const ENERGY_PER_TURN = 3;
@@ -3135,6 +3218,26 @@ function intentDamage(state, enemyIndex, hidden = state.player.hidden) {
   return events.reduce((t, ev) => ev.type === 'damage' && ev.target === 'player' ? t + ev.amount : t, 0);
 }
 
+/**
+ * What ending the turn now would do to you (spec §16.3). It plays the real endTurn on a copy with
+ * HP to spare, so it can't drift from what happens. coming: hits before Block; lose: hits past
+ * Block, plus Bleed.
+ */
+function turnForecast(state) {
+  const s = structuredClone(state);
+  const SPARE = 1e6;
+  s.player.hp += SPARE;
+  s.handRule = 'classic';      // no discard to choose; the hand doesn't change what enemies do
+  const f = { coming: 0, blocked: 0, bleed: 0, lose: 0, dead: false };
+  for (const ev of endTurn(s).events) {
+    if (ev.target !== 'player') continue;
+    if (ev.type === 'damage') { f.coming += ev.amount + ev.blocked; f.blocked += ev.blocked; f.lose += ev.amount; }
+    if (ev.type === 'bleed') { f.bleed += ev.amount; f.lose += ev.amount; }
+  }
+  f.dead = f.lose >= state.player.hp;
+  return f;
+}
+
 /** Why a Con on this enemy would be refused, or null if it can be done. The UI shows the same reason. */
 function conBlocked(state, enemyIndex) {
   const e = state.enemies[enemyIndex];
@@ -3214,7 +3317,8 @@ function endTurn(state, toss = []) {
   s.hand = rule === 'classic' ? [] : s.hand.filter(c => !picked.has(c.uid));
   tickStatuses(s.player, 'player', events);
   checkEnd(s, events);
-  if (s.phase !== 'player') return { state: s, events };
+  const done = () => { s.tally = addTallies(s.tally, turnTally(state, events)); return { state: s, events }; };   // spec §16.2
+  if (s.phase !== 'player') return done();
 
   s.enemies.forEach((enemy, i) => {
     if (enemy.hp <= 0 || s.phase !== 'player') return;
@@ -3235,7 +3339,7 @@ function endTurn(state, toss = []) {
     tickStatuses(enemy, i, events);
     checkEnd(s, events);
   });
-  if (s.phase !== 'player') return { state: s, events };
+  if (s.phase !== 'player') return done();
 
   s.turn++;
   s.player.block = 0;
@@ -3244,7 +3348,7 @@ function endTurn(state, toss = []) {
   s.player.stealsThisTurn = 0;
   drawCards(s, rule === 'big' && s.hand.length >= HAND_SIZE ? 1 : Math.max(0, HAND_SIZE - s.hand.length));
   events.push({ type: 'newTurn', turn: s.turn });
-  return { state: s, events };
+  return done();
 }
 
 function checkEnd(s, events) {
@@ -3286,7 +3390,7 @@ function firstAlive(state) {
   return Math.max(0, state.enemies.findIndex(e => e.hp > 0));
 }
 
-__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, CON_SHARE, CON_COST, refused, makeCard, startCombat, intentCard, intentDamage, conBlocked, con, cardCost, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
+__done("src/core/combat.js", { PLAYER_MAX_HP, ENERGY_PER_TURN, HAND_SIZE, STEALS_PER_TURN, HAND_RULES, GROUP_HP_SCALE, CON_SHARE, CON_COST, refused, makeCard, startCombat, intentCard, intentDamage, turnForecast, conBlocked, con, cardCost, playCard, discardNeeded, endTurn, checkEnd, revealsCards, firstAlive });
 })();
 
 // ---- src/data/materials.js
@@ -3323,6 +3427,7 @@ __done("src/data/materials.js", { MATERIALS, MATERIAL_IDS, materialDef });
 (() => {
 // Pickpocket: the core mechanic (spec §4.3).
 // stealChance() is the single source of truth for odds: the UI shows exactly what this returns.
+let addTallies; __imp("src/core/lessons.js", m => ({ addTallies } = m));
 let nextFloat, nextInt; __imp("src/core/rng.js", m => ({ nextFloat, nextInt } = m));
 let addToHand; __imp("src/core/deck.js", m => ({ addToHand } = m));
 let refused, makeCard, checkEnd; __imp("src/core/combat.js", m => ({ refused, makeCard, checkEnd } = m));
@@ -3482,6 +3587,7 @@ function pickpocket(state, enemyIndex, pocketIndex, from = 'pocket') {
     const damage = Math.max(0, CAUGHT_DAMAGE + (s.heat?.caughtExtra ?? 0) - trinketSum(s.trinkets, 'caughtReduce'));
     const lost = Math.min(s.player.hp, damage);
     s.player.hp -= lost;
+    s.tally = addTallies(s.tally, { caught: lost });      // spec §16.2
     events.push({ type: 'caught', enemy: enemyIndex, damage: lost });
     trinketEffects(s, 'onCaught', enemyIndex, events);
   }
@@ -5118,6 +5224,7 @@ let dailySeed; __imp("src/core/daily.js", m => ({ dailySeed } = m));
 let TRAIT_IDS; __imp("src/data/traits.js", m => ({ TRAIT_IDS } = m));
 let rookFor; __imp("src/core/rival.js", m => ({ rookFor } = m));
 let fenceStops; __imp("src/core/contracts.js", m => ({ fenceStops } = m));
+let addTallies; __imp("src/core/lessons.js", m => ({ addTallies } = m));
 let ledgerIds; __imp("src/core/ledger.js", m => ({ ledgerIds } = m));
 /** Wren's starting deck (each thief's is in data/den.js THIEVES). */
 const STARTER_DECK = THIEVES.wren.deck;
@@ -5342,6 +5449,8 @@ function startRunFight(run, enemyIds) {
 function finishFight(run, combat) {
   const r = structuredClone(run);
   r.hp = combat.player.hp;
+  r.lastFightHp = run.hp;                        // for What got you (spec §16.2)
+  r.tally = addTallies(r.tally, combat.tally);
   if (combat.phase !== 'lost') r.gold += combat.player.goldGained ?? 0;   // gold from cards (spec §13.1)
   if (combat.player.timesCaught) r.timesCaught = (r.timesCaught ?? 0) + combat.player.timesCaught;
   if (combat.stolen.length) r.ledger = ledgerIds([...(r.ledger ?? []), ...combat.stolen.map(c => c.id)]);   // spec §14.3
@@ -6023,6 +6132,12 @@ function pilesOverlay(title, groups) {
   return overlay(title, body);
 }
 
+/** A short narrated clip beside the part of the help it shows (spec §16.4). */
+const clip = (name, label) => `<figure class="how-video clip">
+  <video controls playsinline preload="none" width="864" height="1536" poster="media/clip-${name}.jpg" src="media/clip-${name}.mp4" aria-label="Short video: ${label}. The same things are written here."></video>
+  <figcaption class="meta">Watch: ${label}</figcaption>
+  <p class="meta how-video-off" hidden>The clip didn’t load. It needs an internet connection. Everything in it is written here.</p></figure>`;
+
 /** The explainer video (tools/video makes it from the real game). Loads only when played. */
 const howVideo = () => `<figure class="how-video">
   <video controls playsinline preload="none" width="864" height="1536" poster="media/how-it-works.jpg" src="media/how-it-works.mp4" aria-label="Video: how Rogue’s Thieves works. The same things are written below."></video>
@@ -6036,6 +6151,7 @@ function helpOverlay() {
   const kw = Object.entries(KEYWORDS).map(([k, v]) => `<li><b>${cap(k)}</b> ${v}</li>`).join('');
   const by = p => `${p.common} / ${p.uncommon} / ${p.rare}`;
   return overlay('How it works', `${howVideo()}
+    <p class="help-practice"><button class="btn ghost" data-action="practice">Try the Practice Job</button></p>
     <h3 class="sub">Your run</h3><ul class="help-list">
       <li>You are a thief (Wren at first; more thieves join later), climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
       <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
@@ -6065,20 +6181,20 @@ function helpOverlay() {
     <h3 class="sub">After a fight</h3><ul class="help-list">
       <li><b>Sort the loot:</b> for each card you stole, <b>Keep in deck</b> to use it in later fights, or sell it to the fence for gold right away.</li>
       <li><b>Pick a reward:</b> choose 1 of 3 new cards for your deck, or Skip to keep your deck lean.</li></ul>
-    <h3 class="sub">Materials and crafting</h3><ul class="help-list">
+    <h3 class="sub">Materials and crafting</h3>${clip('crafting', 'stashes, crafting and mods')}<ul class="help-list">
       <li><b>Materials</b> (${MATERIAL_IDS.map(m => `${MATERIALS[m].icon} ${MATERIALS[m].name.toLowerCase()}`).join(', ')}) sit in an enemy’s <b>stash</b>, the icons beside its pocket. Steal one like a card, with the same Pickpocket and shown odds. Taking a material doesn’t cost the enemy its move, so choose: weaken it, or stock up.</li>
       <li><b>Rope and lamp oil</b> come from the Docks and the Undercity (and the Chandler’s Stores rumor). Found recipes use them for a Rope Ladder (climb out of a cave at its far end), a Lantern (see every room in a cave, +2 oil), Garrotte, Firebomb and Oil Slick. A Bandage (cloth and hide) heals 10 HP: tap Use in your pack on the map, or use it in a cave.</li>
       <li>Each enemy carries its own kind: Cutpurses and Card Sharps have cloth, the Watch has iron, Apprentices have powder, Hounds have hide. Gems are rare.</li>
       <li><b>Recipes</b> make items (a <b>Torch</b> opens a cracked wall into a cave, a <b>Lockpick</b> opens a locked chest) or new cards. You start knowing Torch, Lockpick and Smoke Bomb.</li>
       <li><b>Mods</b>, one per card: ${Object.values(MODS).map(m => `<b>${m.name}</b> ${m.text.replace(/\.$/, '').toLowerCase()}`).join('; ')}.</li>
       <li>See what you carry in <b>Pack</b> on the map.</li></ul>
-    <h3 class="sub">Caves and treasures</h3><ul class="help-list">
+    <h3 class="sub">Caves and treasures</h3>${clip('caves', 'exploring a cave')}<ul class="help-list">
       <li>Every map hides <b>two caves</b>: side paths on the right of the map that rejoin it further up. You can’t see them until you find a way in:
         a <b>Crack</b> in a wall (light a Torch there), a <b>cave map</b> (sometimes in an enemy’s stash; steal it and win the fight), or the Sewer Rat <b>rumor</b>.</li>
       <li>Inside, a cave is a dark grid of rooms. Tap a room next to you to step in. Each dark room costs 1 <b>lamp oil</b>; walking back through rooms you know is free. Burn a <b>Torch</b> for 3 more oil, and traps can’t hurt you for the rest of that cave. <b>Follow the draught out</b> whenever you like, keeping everything you found.</li>
       <li>Rooms: <b>Fight</b> (more materials, rarer card rewards), <b>Vein</b> of materials, <b>Cache</b> with a treasure or a recipe, locked <b>Chest</b> (needs a Lockpick; it waits if you can’t open it yet), <b>Pool</b> (heal 10%), <b>Trap</b> (−5 HP; you see it before you step in) and <b>Echo</b> (shows the rooms around it). The back row always hides a chest or a cache.</li>
       <li><b>Treasures</b> come in four sets of three: Crown Jewels (the Magistrate and deep caves), Guild Seals (the Guild Enforcer and chests), Old Coins (the Harbourmaster and caves) and Saints’ Relics (caves and the Lamplighter). When you find one, sell it for gold or carry it home. Carried-home treasures go on the Den’s Trophy Wall, and a completed set unlocks something: ${Object.entries(TREASURE_SETS).map(([k, v]) => `${v.name}: ${SET_REWARDS[k].text.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())}`).join('; ')}.</li></ul>
-    <h3 class="sub">The Thieves’ Den</h3><ul class="help-list">
+    <h3 class="sub">The Thieves’ Den</h3><div class="clips">${clip('den', 'the Den') + clip('thieves', 'each thief’s trick')}</div><ul class="help-list">
       <li>Your home between runs. When a run ends you bring things home: <b>win or retire</b> and you keep every material and treasure you carry; <b>knocked out</b>, you keep half your materials (rounded down) and every treasure. Gold never comes home. Recipes you learn are yours for good.</li>
       <li>Spend materials at home to build <b>rooms</b>, each helping every run after: ${Object.values(ROOMS).map(r => `<b>${r.name}</b> ${r.levels.map(l => l.text.replace(/\.$/, '')).join(', then ').toLowerCase()}`).join('; ')}.</li>
       <li>The <b>Trophy Wall</b> shows your treasures. In the <b>Barracks</b> you pick who plays the next run. Each thief has a different starting deck and a twist: ${Object.values(THIEVES).map(t => `<b>${t.name}</b> ${t.title}: ${t.text}${t.unlock ? ` (Unlock: ${t.unlock.text.toLowerCase()}.)` : ''}`).join(' ')}</li>
@@ -6167,7 +6283,7 @@ __done("src/core/swap.js", { SWAP_COST, swapBlocked, swapCard });
 let cardDef, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, isUpgraded } = m));
 let materialDef; __imp("src/data/materials.js", m => ({ materialDef } = m));
 let enemyDef; __imp("src/data/enemies.js", m => ({ enemyDef } = m));
-let intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, discardNeeded, cardCost, con, conBlocked, CON_COST } = m));
+let intentCard, intentDamage, turnForecast, discardNeeded, cardCost, con, conBlocked, CON_COST; __imp("src/core/combat.js", m => ({ intentCard, intentDamage, turnForecast, discardNeeded, cardCost, con, conBlocked, CON_COST } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let stealChance, stealOdds, stealBlocked, reactionOf, ALERT_PENALTY; __imp("src/core/steal.js", m => ({ stealChance, stealOdds, stealBlocked, reactionOf, ALERT_PENALTY } = m));
 let enemySvg; __imp("src/ui/art.js", m => ({ enemySvg } = m));
@@ -6178,8 +6294,10 @@ let SWAP_COST; __imp("src/core/swap.js", m => ({ SWAP_COST } = m));
 let markKeywords; __imp("src/ui/kw-pop.js", m => ({ markKeywords } = m));
 const pct = (n, d) => Math.max(0, Math.round((n / d) * 100));
 
-function hpBar(hp, max) {
-  return `<div class="hp" role="img" aria-label="HP ${hp} of ${max}"><i style="width:${pct(hp, max)}%"></i><span>${hp} / ${max}</span></div>`;
+/** lose: HP that ending the turn would cost, striped at the end of the bar (spec §16.3). */
+function hpBar(hp, max, lose = 0) {
+  const cut = Math.min(hp, lose);
+  return `<div class="hp" role="img" aria-label="HP ${hp} of ${max}"><i style="width:${pct(hp, max)}%"></i>${cut ? `<em style="left:${(hp - cut) / max * 100}%;width:${cut / max * 100}%"></em>` : ''}<span>${hp} / ${max}</span></div>`;
 }
 
 const STATUS_INFO = {
@@ -6311,8 +6429,8 @@ function inspectorHtml(s, ui) {
       <p class="big-text">${markKeywords(d.text)}</p>
       <div class="odds ${chance >= 100 ? 'sure' : ''}">${chance}%${chance >= 100 ? ' · sure thing' : ''}</div>
       ${reactLine(e, card)}
-      <div><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`}</button></div>
-      ${s.thief === 'sable' ? `<div><button class="btn ghost" data-action="swap" ${blocked || s.player.energy < SWAP_COST ? 'disabled' : ''}>Swap for it (${SWAP_COST} energy, no roll)</button></div>` : ''}
+      <div class="acts"><button class="btn" data-action="steal" ${blocked ? 'disabled' : ''}>${blocked ?? (s.thief === 'sable' ? 'Pickpocket' : `Pickpocket (free, ${s.player.stealsPerTurn > 1 ? 'twice' : 'once'} a turn)`)}</button>${s.thief === 'sable' && !blocked
+    ? `<button class="btn ghost" data-action="swap" aria-label="Swap for it: ${SWAP_COST} energy, no roll" ${s.player.energy < SWAP_COST ? 'disabled' : ''}>Swap (${SWAP_COST} energy)</button>` : ''}</div>
       <div class="why">${parts.join(' · ')}${sel.index === e.intent ? ' · steal its next move and it loses its turn' : ''}</div>
       <div class="meta">${cardKind(card.id)} · costs ${d.cost} energy when you play it</div>
       ${notes(d.text)}`;
@@ -6320,10 +6438,9 @@ function inspectorHtml(s, ui) {
   if (sel?.kind === 'swap') {
     const e = s.enemies[sel.enemy];
     const d = cardDef(e.pocket[sel.index].id);
-    return `<h3 class="big-name display">Swap for ${d.name}</h3>
-      <p class="big-text">Tap a card in your hand to give ${e.name}. You get ${d.name} for sure, no roll.</p>
-      <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing for it.</p>
-      <div><button class="btn ghost" data-action="swap-cancel">Cancel</button></div>`;
+    return `<div class="swap-ask"><p class="big-text">Tap a card in your hand to give. You get <b>${d.name}</b> for sure, no roll.</p>
+      <button class="btn ghost" data-action="swap-cancel">Cancel</button></div>
+      <p class="meta">${e.name} keeps your card in that slot and plays it when the slot comes up: your Jab hits you, your Duck gives it Block.${sel.index === e.intent ? '' : ''} A Decoy Purse does nothing for it.</p>`;
   }
   if (sel?.kind === 'keepsake') {
     const e = s.enemies[sel.enemy];
@@ -6377,11 +6494,12 @@ function combatHtml(s, ui, run) {
   const p = s.player;
   const who = THIEVES[s.thief ?? 'wren']?.name ?? 'Wren';
   const hand = s.hand.map((c, i) => cardHtml(c, {
-    action: 'hand', attrs: `data-index="${i}"`, state: s,
+    action: 'hand', attrs: `data-index="${i}" data-card="${c.id}"`, state: s,
     classes: `${ui.discarding?.includes(c.uid) ? 'tossing' : ''} ${ui.sel?.kind === 'hand' && ui.sel.index === i ? 'sel' : ''} ${cardCost(c, s) > p.energy ? 'unaffordable' : ''} ${ui.newUid === c.uid ? 'new' : ''}`,
   })).join('');
   const pips = Array.from({ length: Math.max(p.maxEnergy, p.energy) }, (_, i) => `<i class="${i < p.energy ? 'on' : ''}"></i>`).join('');
   const canSteal = p.stealsLeft > 0 ? 'Steal ready' : 'Stolen this turn';
+  const soon = s.phase === 'player' ? turnForecast(s) : null;
   const duo = s.enemies.length > 1;
   const many = aliveCount(s) > 1;
   // Hidden halves only the first enemy hit, so only the first living attacker shows it.
@@ -6397,7 +6515,7 @@ function combatHtml(s, ui, run) {
     <section class="me ${ui.hitPlayer ? 'hit' : ''}" aria-label="${who}">
       ${floatsHtml(ui, 'player')}
       <span class="who">${who}${s.thief === 'mags' ? `<button class="mini con ${ui.sel?.kind === 'con' ? 'sel' : ''}" data-action="con" ${p.cons > 0 ? '' : 'disabled'} aria-label="${p.cons > 0 ? 'Con an enemy: once per fight' : 'Con used this fight'}">${p.cons > 0 ? 'Con' : 'Conned'}</button>` : ''}</span>
-      <div>${hpBar(p.hp, p.maxHp)}${statusBadges(p, p.hidden)}</div>
+      <div>${hpBar(p.hp, p.maxHp, soon?.lose)}${soon ? forecastHtml(soon) : ''}${statusBadges(p, p.hidden)}</div>
       <div style="display:grid;gap:4px;justify-items:end">
         <div class="energy" aria-label="${p.energy} energy">${pips}</div>
         ${p.block ? `<span class="blk">${p.block}</span>` : `<span class="piles">${canSteal}</span>`}
@@ -6416,6 +6534,14 @@ function combatHtml(s, ui, run) {
       </span>
     </section>
   </div>`;
+}
+
+/** The damage preview: what ending the turn now would do. */
+function forecastHtml(f) {
+  const text = f.dead ? `<b class="bad">You’d go down: −${f.lose} HP</b>`
+    : !f.coming && !f.bleed ? '<span class="good">Nothing coming</span>'
+    : `${[f.coming ? `${f.coming} coming` : '', f.blocked ? `${f.blocked} blocked` : '', f.bleed ? `${f.bleed} bleed` : ''].filter(Boolean).join(', ')}: ${f.lose ? `<b class="bad">−${f.lose} HP</b>` : '<b class="good">no harm</b>'}`;
+  return `<div class="forecast" aria-label="If you end your turn now">${text}</div>`;
 }
 
 const notes = text => { const n = keywordNotes(text); return n ? `<ul class="kw-notes">${n}</ul>` : ''; };
@@ -6980,6 +7106,7 @@ __done("src/ui/den-view.js", { esc, homeHtml, denHtml });
 // ---- src/ui/screens.js
 (() => {
 // Screens between fights: fight-end banner, Loot (Keep or Fence), card reward, run over.
+let lessons; __imp("src/core/lessons.js", m => ({ lessons } = m));
 let homeHtml; __imp("src/ui/den-view.js", m => ({ homeHtml } = m));
 let THIEVES; __imp("src/data/den.js", m => ({ THIEVES } = m));
 let cardDef, upgradeId, isUpgraded; __imp("src/data/cards.js", m => ({ cardDef, upgradeId, isUpgraded } = m));
@@ -7127,6 +7254,13 @@ function duelHtml(run, copied) {
     <button class="btn" data-action="duel-copy">Copy</button>${copied ? `<p class="meta good">${copied}</p>` : ''}</details>`;
 }
 
+/** What got you (spec §16.2): after a loss, one or two things to do differently. */
+function lessonsHtml(run) {
+  const list = lessons(run);
+  return list.length ? `<section class="lessons" aria-label="What got you"><h3>What got you</h3>
+    ${list.map(l => `<p><b>${l.title}.</b> ${l.text}</p>`).join('')}</section>` : '';
+}
+
 function overHtml(run, copied = null) {
   const d = districtOf(run);
   const where = run.floor ? `${d.id === 'city' ? '' : d.name.replace(/^The /, 'the ') + ' '}floor ${run.floor} of ${d.floors}` : 'the first street';
@@ -7150,6 +7284,7 @@ function overHtml(run, copied = null) {
   return `<section class="screen center">
     ${head}
     ${duelLine(run)}
+    ${lessonsHtml(run)}
     <dl class="stats">
       <div><dt>Floor reached</dt><dd>${depthOf(run)}</dd></div>
       <div><dt>Jobs pulled</dt><dd>${run.fightsWon}</dd></div>
@@ -7444,7 +7579,8 @@ let on = true;
 try { on = localStorage.getItem(KEY) !== '0'; } catch { /* private mode */ }
 
 /** The explainer video has its own music, so the game's waits while it plays. */
-const videoPlaying = () => [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended);
+let hushed = false;     // the practice coach is talking
+const videoPlaying = () => hushed || [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended);
 
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
@@ -7590,6 +7726,13 @@ function setMood(name) {
 
 const musicOn = () => on;
 
+/** Quiet for the practice coach, then back. */
+function hushMusic(yes) {
+  if (hushed === yes) return;
+  hushed = yes;
+  if (bus || wanted) resumeMusic();
+}
+
 /** After the first tap unlocks audio, start whatever mood the screen wanted (or go quiet for the video). */
 function resumeMusic() {
   if (mood !== wanted || !bus || videoPlaying()) { mood = '-'; setMood(wanted); }
@@ -7606,7 +7749,7 @@ function toggleMusic() {
 const musicButton = () =>
   `<button class="btn ghost sound-btn" data-action="music" aria-pressed="${on}">Music: ${on ? 'on' : 'off'}</button>`;
 
-__done("src/ui/music.js", { setMood, musicOn, resumeMusic, toggleMusic, musicButton });
+__done("src/ui/music.js", { setMood, musicOn, hushMusic, resumeMusic, toggleMusic, musicButton });
 })();
 
 // ---- src/ui/map-view.js
@@ -7995,6 +8138,15 @@ function saveDen(den) {
 
 // First-time tips (ui/tips.js): which have shown, and whether they're switched off.
 // Kept apart from the run, the Den and the backup code: it belongs to this device.
+const PRACTICE_KEY = 'rogues-thieves-practice';
+/** Has the Practice Job (spec §16.1) been finished on this device? */
+function practiceDone() {
+  try { return localStorage.getItem(PRACTICE_KEY) === '1'; } catch { return false; }
+}
+function savePracticeDone() {
+  try { localStorage.setItem(PRACTICE_KEY, '1'); } catch { /* no storage */ }
+}
+
 const TIPS_KEY = 'rogues-thieves-tips';
 
 function loadTips() {
@@ -8005,7 +8157,7 @@ function saveTips(store) {
   try { localStorage.setItem(TIPS_KEY, JSON.stringify(store)); } catch { /* no storage */ }
 }
 
-__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips });
+__done("src/ui/save.js", { saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, practiceDone, savePracticeDone, loadTips, saveTips });
 })();
 
 // ---- src/ui/tips.js
@@ -8669,6 +8821,221 @@ function matFly(app, foe, mat, delay) {
 __done("src/ui/fx.js", { runFx, coinRain });
 })();
 
+// ---- src/data/practice.js
+(() => {
+// The Practice Job (spec §16.1): a short guided fight. Each step says what the coach says, what
+// to point at, and the one thing to do next. The fight runs on the real rules (core/practice.js);
+// the seed is fixed, so the same taps always give the same rolls.
+
+/** 'next' = just read it. play: a card id. case: a pocket slot (look at its odds). */
+const PRACTICE_STEPS = [
+  { id: 'look', focus: '.foe .intent', want: { do: 'next' },
+    title: 'Psst. Over here',
+    text: 'See that? It’s his next move, and how much it’ll hurt. It lands when you end your turn. Always look there first.' },
+  { id: 'jab', focus: '.hand [data-card="jab"]', want: { do: 'play', card: 'jab' },
+    title: 'Give him a poke',
+    text: 'Tap Jab, then Play card. Cards cost energy: those gold dots. You get 3 a turn.' },
+  { id: 'distract', focus: '.hand [data-card="distraction"]', want: { do: 'play', card: 'distraction' },
+    title: 'Make him look away',
+    text: 'Now play Distraction. It costs nothing, and your next steal gets 25% easier.' },
+  { id: 'case', focus: '.foe .is-intent', want: { do: 'case', index: 0 },
+    title: 'Now, his pocket',
+    text: 'Those are his cards. The one marked NEXT is the move he’s about to make. Tap it.' },
+  { id: 'steal', focus: '.inspect [data-action="steal"]', also: '.inspect .odds', want: { do: 'steal' },
+    title: 'Go on, take it',
+    text: 'There are your odds, and they’re always the real ones. Stealing is free, once a turn. Tap Pickpocket.' },
+  { id: 'yoink', focus: '.foe .intent', want: { do: 'next' },
+    title: 'Yoink!',
+    text: 'You took his next move, so he loses his turn. And his card’s in your hand now. (In practice this one always works. Out there, you take your chances.)' },
+  { id: 'end1', focus: '[data-action="end"]', want: { do: 'end' },
+    title: 'End your turn',
+    text: 'Keep that Rusty Shiv for later. Cards you don’t play stay in your hand. Tap End turn and watch him fumble.' },
+  { id: 'greedy', focus: '.foe .is-intent', want: { do: 'case', index: 0 },
+    title: 'Get greedy',
+    text: 'Let’s try our luck without a Distraction. Tap his next move.' },
+  { id: 'greedy2', focus: '.inspect [data-action="steal"]', also: '.inspect .odds', want: { do: 'steal' },
+    title: 'Riskier, this time',
+    text: 'Less than half. Try it anyway, so you know how it feels.' },
+  { id: 'caught', focus: '.foe .alert-tag', want: { do: 'next' },
+    title: 'Ooh. Caught',
+    text: 'It stings: 3 health gone, and now he’s on alert, so he’s harder to rob. It happens to the best of us.' },
+  { id: 'duck', focus: '.hand [data-card="duck"]', want: { do: 'play', card: 'duck' },
+    title: 'So, duck',
+    text: 'He still gets his move this time. Play Duck for Block, which soaks up damage until your next turn.' },
+  { id: 'jab2', focus: '.hand [data-card="jab"]', want: { do: 'play', card: 'jab' },
+    title: 'And a poke',
+    text: 'You’ve energy left. Never waste it. Jab him again.' },
+  { id: 'end2', focus: '[data-action="end"]', want: { do: 'end' },
+    title: 'Let him swing',
+    text: 'You’ve more Block than he has punch. End your turn.' },
+  { id: 'jab3', focus: '.hand [data-card="jab"]', want: { do: 'play', card: 'jab' },
+    title: 'Not a scratch',
+    text: 'He’s put up some Block too: that shield by his name. Knock it down with a Jab.' },
+  { id: 'finish', focus: '.hand [data-card="rusty_shiv"]', want: { do: 'play', card: 'rusty_shiv' },
+    title: 'Best bit',
+    text: 'Now finish him off with his own card.' },
+];
+
+/** After the last step. */
+const PRACTICE_END = {
+  title: 'You’re a natural',
+  text: 'Read his move, pick his pocket, block what’s left. In a real run you’d keep that Rusty Shiv, or sell it. Now go and rob somebody for real.',
+};
+
+/** First-time tips the practice has already taught. */
+const PRACTICE_TIPS = ['fight-intent', 'fight-hand', 'fight-steal', 'fight-end', 'fight-caught'];
+
+__done("src/data/practice.js", { PRACTICE_STEPS, PRACTICE_END, PRACTICE_TIPS });
+})();
+
+// ---- src/core/practice.js
+(() => {
+// The Practice Job's fight (spec §16.1), on the real rules. The steps are in data/practice.js.
+let startCombat, playCard, endTurn, firstAlive; __imp("src/core/combat.js", m => ({ startCombat, playCard, endTurn, firstAlive } = m));
+let pickpocket; __imp("src/core/steal.js", m => ({ pickpocket } = m));
+let STARTER_DECK; __imp("src/core/run.js", m => ({ STARTER_DECK } = m));
+let PRACTICE_STEPS; __imp("src/data/practice.js", m => ({ PRACTICE_STEPS } = m));
+/** Chosen so the first steal works, the second fails, and the cards the coach asks for turn up. */
+const PRACTICE_SEED = 2;
+/** A Cutpurse small enough to go down in three turns. */
+const PRACTICE_FOE_HP = 19;
+
+function startPractice(seed = PRACTICE_SEED) {
+  const s = startCombat({ seed, deck: STARTER_DECK, enemyIds: ['cutpurse'], handRule: 'keep5' });
+  Object.assign(s.enemies[0], { hp: PRACTICE_FOE_HP, maxHp: PRACTICE_FOE_HP, stash: [] });
+  return s;
+}
+
+/**
+ * Is this what the step asks for? act: { do: 'play', card } | { do: 'case', index } |
+ * { do: 'steal' } | { do: 'end' } | { do: 'next' }.
+ */
+function practiceWants(stepIndex, act) {
+  const want = PRACTICE_STEPS[stepIndex]?.want;
+  return !!want && want.do === act.do && want.card === act.card && want.index === act.index;
+}
+
+/** Do a step's one thing. Returns {state, events}, like any combat action. */
+function practiceDo(state, stepIndex) {
+  const { do: what, card } = PRACTICE_STEPS[stepIndex].want;
+  if (what === 'play') return playCard(state, state.hand.findIndex(c => c.id === card), firstAlive(state));
+  if (what === 'steal') return pickpocket(state, 0, 0);
+  if (what === 'end') return endTurn(state);
+  return { state, events: [] };
+}
+
+__done("src/core/practice.js", { PRACTICE_SEED, PRACTICE_FOE_HP, startPractice, practiceWants, practiceDo });
+})();
+
+// ---- src/ui/coach.js
+(() => {
+// The Practice Job's coach (spec §16.1): a card that points at the one thing to do next, and
+// says it aloud. Unlike a tip it lets taps through; main.js only acts on the right one.
+let PRACTICE_STEPS, PRACTICE_END; __imp("src/data/practice.js", m => ({ PRACTICE_STEPS, PRACTICE_END } = m));
+let audioCtx, isMuted; __imp("src/ui/sound.js", m => ({ audioCtx, isMuted } = m));
+let hushMusic; __imp("src/ui/music.js", m => ({ hushMusic } = m));
+const clips = {};
+let speaking = null;
+let turn = 0;
+
+/** Stop the coach talking. */
+function quiet() {
+  turn++;
+  try { speaking?.stop(); } catch { /* already over */ }
+  speaking = null;
+  hushMusic(false);
+}
+
+/** Say a step aloud, if sound is on and its recording loads. The words are on screen anyway. */
+async function say(id) {
+  quiet();
+  const c = audioCtx();
+  if (!c || isMuted()) return;
+  const mine = turn;
+  try {
+    clips[id] ??= fetch(`media/coach/${id}.aac`).then(r => { if (!r.ok) throw new Error('no clip'); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b));
+    const buffer = await clips[id];
+    if (mine !== turn) return;             // moved on while it loaded
+    speaking = c.createBufferSource();
+    speaking.buffer = buffer;
+    speaking.connect(c.destination);
+    speaking.onended = () => { if (mine === turn) hushMusic(false); };
+    hushMusic(true);
+    speaking.start();
+  } catch { delete clips[id]; }
+}
+
+function hideCoach() {
+  quiet();
+  document.querySelector('.coach-layer')?.remove();
+}
+
+/** What to point at: once the right card is picked, its Play button. */
+const focusOf = step => (step.want.do === 'play' && document.querySelector('.inspect [data-action="play"]:not([disabled])')) || document.querySelector(step.focus);
+
+/** The box around one or two elements. */
+function around(a, b) {
+  const r = a.getBoundingClientRect(), q = (b || a).getBoundingClientRect();
+  const left = Math.min(r.left, q.left), top = Math.min(r.top, q.top), right = Math.max(r.right, q.right), bottom = Math.max(r.bottom, q.bottom);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+function place(layer, step) {
+  const spot = layer.querySelector('.tip-spot'), card = layer.querySelector('.tip-card');
+  const el = focusOf(step);
+  if (!el) { spot.hidden = true; card.className = 'tip-card mid'; return; }
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const r = around(el, step.also && document.querySelector(step.also)), pad = 5;
+  spot.hidden = false;
+  Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  const wide = innerWidth > innerHeight * 1.4;
+  card.className = `tip-card ${wide ? (r.left > innerWidth - r.right ? 'left' : 'right') : (r.top > innerHeight - r.bottom ? 'top' : 'bottom')}`;
+}
+
+/** Show step i (or only move its pointer, if it's already up). */
+function showCoach(i) {
+  const step = PRACTICE_STEPS[i];
+  let layer = document.querySelector('.coach-layer');
+  if (!step) return hideCoach();
+  if (layer?.dataset.step !== step.id) {
+    layer?.remove();
+    layer = document.createElement('div');
+    layer.className = 'tip-layer coach-layer';
+    layer.dataset.step = step.id;
+    layer.innerHTML = `<div class="tip-spot"></div>
+      <div class="tip-card" role="status"><h3>${step.title}</h3><p>${step.text}</p>
+        <div class="tip-btns"><span class="meta">${i + 1} of ${PRACTICE_STEPS.length}</span><button class="btn ghost" data-coach="leave">Leave</button>${step.want.do === 'next' ? '<button class="btn" data-coach="next">Got it</button>' : ''}</div></div>`;
+    document.body.append(layer);
+    say(step.id);
+  }
+  place(layer, step);
+}
+
+addEventListener('resize', () => {
+  const layer = document.querySelector('.coach-layer');
+  const step = PRACTICE_STEPS.find(s => s.id === layer?.dataset.step);
+  if (step) place(layer, step);
+});
+
+/** A tap on the wrong thing: nudge the coach's card, so it's clear where to look. */
+function nudgeCoach() {
+  document.querySelector('.coach-layer .tip-card')?.animate([{ translate: '0' }, { translate: '-7px' }, { translate: '7px' }, { translate: '0' }], { duration: 260 });
+}
+
+/** The fight is won. */
+function practiceEndHtml() {
+  say('done');
+  return `<div class="overlay"><div class="panel practice-end">
+    <h2>${PRACTICE_END.title}</h2><p>${PRACTICE_END.text}</p>
+    <button class="btn" data-action="practice-real">Start for real</button>
+    <button class="btn ghost" data-action="practice">Practise again</button>
+    <button class="btn ghost" data-action="practice-leave">Back to the title</button>
+  </div></div>`;
+}
+
+__done("src/ui/coach.js", { quiet, hideCoach, showCoach, nudgeCoach, practiceEndHtml });
+})();
+
 // ---- src/main.js
 (() => {
 // Wires core rules to the screen. Holds the run, the current fight, and UI-only state
@@ -8697,7 +9064,7 @@ let chooseRumor, finishRumor; __imp("src/core/rumor.js", m => ({ chooseRumor, fi
 let mapHtml; __imp("src/ui/map-view.js", m => ({ mapHtml } = m));
 let thiefSvg; __imp("src/ui/art.js", m => ({ thiefSvg } = m));
 let installLook, chooseLook, lookButton, looksOverlay; __imp("src/ui/theme.js", m => ({ installLook, chooseLook, lookButton, looksOverlay } = m));
-let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips } = m));
+let saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips, practiceDone, savePracticeDone; __imp("src/ui/save.js", m => ({ saveGame, loadGame, clearSave, loadRecord, saveRecord, loadDen, saveDen, loadTips, saveTips, practiceDone, savePracticeDone } = m));
 let nextTip, markSeen, tipContext, showTip; __imp("src/ui/tips.js", m => ({ nextTip, markSeen, tipContext, showTip } = m));
 let installKeywordPopups; __imp("src/ui/kw-pop.js", m => ({ installKeywordPopups } = m));
 let normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief; __imp("src/core/den.js", m => ({ normalizeDen, bankRun, retire, buildRoom, encodeDen, decodeDen, chooseThief } = m));
@@ -8708,6 +9075,9 @@ let pilesOverlay, helpOverlay; __imp("src/ui/info.js", m => ({ pilesOverlay, hel
 let runFx, coinRain; __imp("src/ui/fx.js", m => ({ runFx, coinRain } = m));
 let setMood, resumeMusic, toggleMusic, musicButton; __imp("src/ui/music.js", m => ({ setMood, resumeMusic, toggleMusic, musicButton } = m));
 let clock; __imp("src/ui/screens.js", m => ({ clock } = m));
+let startPractice, practiceWants; __imp("src/core/practice.js", m => ({ startPractice, practiceWants } = m));
+let PRACTICE_TIPS, PRACTICE_STEPS; __imp("src/data/practice.js", m => ({ PRACTICE_TIPS, PRACTICE_STEPS } = m));
+let showCoach, hideCoach, nudgeCoach, practiceEndHtml; __imp("src/ui/coach.js", m => ({ showCoach, hideCoach, nudgeCoach, practiceEndHtml } = m));
 let swapCard; __imp("src/core/swap.js", m => ({ swapCard } = m));
 let play, unlockAudio, toggleMute, soundButton; __imp("src/ui/sound.js", m => ({ play, unlockAudio, toggleMute, soundButton } = m));
 /** The in-game menu: sound, music, undo, help, and back to the title (the run is saved). */
@@ -8762,6 +9132,69 @@ function scheduleTip(where = null, delay = 450) {
   }, delay);
 }
 
+// ---- The Practice Job (spec §16.1) ----
+// A fight of its own: run.practice marks a stand-in run that is never saved, so a real saved run,
+// the Den and the records are untouched. run.step is the coach's place in the script.
+let coachTimer = 0;
+function startPracticeJob() {
+  tipToken++;
+  document.querySelector('.tip-layer')?.remove();
+  run = { ...newRun(1), practice: true, step: 0, screen: 'fight' };
+  combat = startPractice();
+  ui = { sel: null, target: 0, log: '', fx: [{ kind: 'banner', text: 'PRACTICE', sub: 'Nothing here can hurt you for real', tone: 'intro', ms: 1300 }] };
+  lastScreen = null;
+  render();
+  scheduleCoach(1500);
+}
+
+/** Show the coach's step, after whatever is flying about has landed. */
+function scheduleCoach(delay) {
+  clearTimeout(coachTimer);
+  coachTimer = setTimeout(() => {
+    if (run?.practice && combat.phase === 'player' && !ui.overlay) showCoach(run.step);
+  }, delay);
+}
+
+/** The step is done: on to the next one (or the end). */
+function practiceNext(delay) {
+  run.step++;
+  hideCoach();
+  if (run.step < PRACTICE_STEPS.length) return scheduleCoach(delay);
+  savePracticeDone();
+  let store = loadTips();
+  for (const id of PRACTICE_TIPS) store = markSeen(store, id);
+  saveTips(store);
+}
+
+/** In practice, only the step's own taps count. True if main.js should go ahead with this one. */
+function practiceTap(action, index) {
+  const want = PRACTICE_STEPS[run.step]?.want;
+  if (['practice', 'practice-leave', 'practice-real'].includes(action)) return true;
+  if (!want || document.querySelector('.coach-layer') == null) return false;
+  if (action === 'pocket' && want.do === 'case' && practiceWants(run.step, { do: 'case', index })) return true;
+  if (action === 'hand' && want.do === 'play' && practiceWants(run.step, { do: 'play', card: combat.hand[index]?.id })) return true;
+  if (action === 'play' && want.do === 'play' && ui.sel?.kind === 'hand') return true;
+  if (action === 'steal' && want.do === 'steal') return true;
+  // A second tap on the card steals too, as in the real game.
+  if (action === 'pocket' && want.do === 'steal' && ui.sel?.kind === 'pocket' && ui.sel.index === index) return true;
+  if (action === 'end' && want.do === 'end') return true;
+  nudgeCoach();
+  return false;
+}
+document.addEventListener('click', ev => {
+  const pick = ev.target.closest?.('[data-coach]')?.dataset.coach;
+  if (!pick || !run?.practice) return;
+  play('tap');
+  if (pick === 'leave') return leavePractice();
+  if (practiceWants(run.step, { do: 'next' })) practiceNext(120);
+});
+function leavePractice() {
+  clearTimeout(coachTimer);
+  hideCoach();
+  ui = {};
+  showTitle();
+}
+
 function showTitle() {
   tipToken++;
   document.querySelector('.tip-layer')?.remove();
@@ -8769,6 +9202,8 @@ function showTitle() {
   setMood('map');
   lastScreen = lastGold = lastCaves = null;
   const saved = loadGame();
+  // New here: the practice comes first. After that it's a smaller button below.
+  const rookie = !saved && !practiceDone() && !loadRecord()?.runs;
   app.innerHTML = `<section class="title-screen">
     <div class="title-art">${thiefSvg()}</div>
     <h1>Rogue's Thieves</h1>
@@ -8783,7 +9218,8 @@ function showTitle() {
     </ol>
     <div class="screen-foot" style="justify-content:center">
       ${saved ? `<button class="btn" data-action="continue">Continue run${saved.run.floor ? ` (floor ${saved.run.floor})` : ''}</button>` : ''}
-      <button class="btn ${saved ? 'ghost' : ''}" data-action="den">${saved ? 'The Den (new run)' : 'The Den: start a run'}</button>
+      ${rookie ? '<button class="btn" data-action="practice">Practice Job: learn in 2 minutes</button>' : ''}
+      <button class="btn ${saved || rookie ? 'ghost' : ''}" data-action="den">${saved ? 'The Den (new run)' : 'The Den: start a run'}</button>
       ${canPlayDaily(loadDen(normalizeDen).daily, dateKey(new Date())) ? `<button class="btn ghost" data-action="den">Daily Heist ready</button>` : ''}
     </div>
     <div class="hand-style">
@@ -8791,7 +9227,7 @@ function showTitle() {
       <p class="meta">${HAND_WHAT[handRule]}</p>
     </div>
     <div class="screen-foot" style="justify-content:center">${lookButton()}${soundButton()}${musicButton()}${undoButton()}</div>
-    <div class="screen-foot" style="justify-content:center"><button class="btn ghost" data-action="help">How it works</button></div>
+    <div class="screen-foot" style="justify-content:center"><button class="btn ghost" data-action="help">How it works</button>${rookie ? '' : '<button class="btn ghost" data-action="practice">Practice Job</button>'}</div>
   </section>${ui.overlay ?? ''}`;
 }
 
@@ -8915,7 +9351,7 @@ function render() {
       run.home = banked.home;
     }
     clearSave();
-  } else saveGame(run, run.screen === 'fight' ? combat : null);
+  } else if (!run.practice) saveGame(run, run.screen === 'fight' ? combat : null);
   // Caves a district opens from the start (the Undercity) are not news.
   const caves = run.map && !districtOf(run).caveReveal ? run.map.caves.filter(c => c.revealed).length : 0;
   if (lastCaves != null && caves > lastCaves) {
@@ -8941,7 +9377,8 @@ function render() {
   setMood(moodFor());
   // The new screen is already in the DOM, so effects can measure it straight away.
   if (ui.fx?.length) { const list = ui.fx; ui.fx = null; runFx(app, list); }
-  scheduleTip();
+  if (!run.practice) scheduleTip();
+  else if (document.querySelector('.coach-layer')) showCoach(run.step);      // point at the right place again
 }
 
 /** Spin the three tumblers, stop them one by one, then open the door on the haul. */
@@ -9004,8 +9441,8 @@ function drawScreen() {
       app.querySelector('.node.open, .node.here')?.scrollIntoView({ block: 'center' });
       return;
     case 'fight':
-      ui.canUndo = undoOn && combat.phase === 'player' && ui.undo?.length > 0;
-      app.innerHTML = combatHtml(combat, ui, run) + (combat.phase === 'player' ? '' : fightEndHtml(combat, run));
+      ui.canUndo = undoOn && !run.practice && combat.phase === 'player' && ui.undo?.length > 0;
+      app.innerHTML = combatHtml(combat, ui, run) + (combat.phase === 'player' ? '' : run.practice ? practiceEndHtml() : fightEndHtml(combat, run));
       ui.hitEnemy = ui.hitPlayer = ui.newUid = undefined;
       return;
     case 'loot': app.innerHTML = lootHtml(run, ui.decisions ?? [], ui.lootFlash); ui.lootFlash = null; return;
@@ -9131,6 +9568,7 @@ function apply(result, kind) {
   ui.sel = null;
   if (!(combat.enemies[ui.target]?.hp > 0)) ui.target = firstAlive(combat);
   ui.log = describe(result.events);
+  if (run.practice && !refusedOnly) practiceNext(result.events.some(e => e.type === 'enemyPlay') ? 1900 : 1100);
   if (result.events.some(e => e.type === 'steal' && e.success)) {
     ui.newUid = combat.hand.find(c => !before.has(c.uid))?.uid;
   }
@@ -9148,6 +9586,9 @@ for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, 
 // The explainer video in How it works: hush the game's music while it plays, and say so if it
 // can't load. (Media events don't bubble, so listen on the way down.)
 for (const type of ['play', 'pause', 'ended']) app.addEventListener(type, () => resumeMusic(), true);
+app.addEventListener('play', ev => {      // one at a time
+  for (const v of app.querySelectorAll('video')) if (v !== ev.target) v.pause();
+}, true);
 app.addEventListener('error', ev => {
   const fig = ev.target.closest?.('.how-video');
   if (!fig) return;
@@ -9162,12 +9603,16 @@ app.addEventListener('click', ev => {
   if (!el) {
     if (ev.target.matches?.('textarea.backup-code[readonly]')) ev.target.select();
     // (Not from inside a panel: redrawing would drop its scroll and stop the video.)
-    if (ui.sel && combat?.phase === 'player' && !ev.target.closest('.overlay')) { ui.sel = null; render(); }
+    if (ui.sel && !run?.practice && combat?.phase === 'player' && !ev.target.closest('.overlay')) { ui.sel = null; render(); }
     return;
   }
   const action = el.dataset.action;
   const index = Number(el.dataset.index);
+  if (run?.practice && !practiceTap(action, index)) return;
   switch (action) {
+    case 'practice': return startPracticeJob();
+    case 'practice-leave': return leavePractice();
+    case 'practice-real': hideCoach(); denUi = {}; return showDen();
     case 'mute': toggleMute(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
     case 'music': toggleMusic(); if (ui.menu) ui.overlay = menuHtml(); return run ? render() : showTitle();
     case 'looks': ui.menu = false; ui.overlay = looksOverlay(); return run ? render() : showTitle();
@@ -9370,7 +9815,10 @@ app.addEventListener('click', ev => {
       ui.discarding = null;
       const enemy = Number(el.dataset.enemy);
       if (ui.sel?.kind === 'pocket' && ui.sel.enemy === enemy && ui.sel.index === index) return apply(pickpocket(combat, enemy, index), 'steal');
-      ui.sel = { kind: 'pocket', enemy, index }; return render();
+      ui.sel = { kind: 'pocket', enemy, index };
+      render();
+      if (run.practice) practiceNext(250);
+      return;
     }
     case 'play': return ui.sel?.kind === 'hand' ? apply(playCard(combat, ui.sel.index, ui.target), 'play') : undefined;
     case 'undo': {
@@ -9403,7 +9851,7 @@ app.addEventListener('click', ev => {
       ui.overlay = null; ui.menu = false;
       if (!run) denUi.toast = 'Tips are back on.';
       return run ? render() : showDen();
-    case 'close-overlay': app.querySelector('video')?.pause(); ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
+    case 'close-overlay': app.querySelectorAll('video').forEach(v => v.pause()); ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
     case 'secret-upgrade': {
       run = hideoutSecret(run);
       play('secret');
