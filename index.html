@@ -1094,6 +1094,115 @@ html:not([data-theme=classic]) .fx-banner.good b { color: var(--coin); text-shad
   .combat .log { font-size: 19px; }
 }
 
+/* ---------- Upright phones: the whole pocket stays in view ----------
+   One enemy: what it does (phase, trait, reaction) moves beside its stash, and the panel and bar tighten.
+   Two enemies: heads side by side, and below them the pocket of the one you picked. */
+.pocket-label .about { display: none; }
+.peek { display: none; }
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 760px) {
+  .combat, .combat:has(.inspect .odds), .combat:has(.foes.duo) { gap: 6px; grid-template-rows: minmax(0, auto) minmax(104px, 1fr) auto auto auto; }
+  .foes:not(.duo) .foe { padding: 8px; gap: 6px; }
+  .foes:not(.duo) .foe-head { grid-template-columns: 52px minmax(0, 1fr); }
+  .foes:not(.duo) .portrait { width: 52px; height: 52px; }
+  .foe-head :is(.phase-tag, .trait-tag, .react-tag), .pocket-label .lbl { display: none; }
+  .pocket-label { align-items: center; gap: 8px; }
+  .pocket-label .about { display: block; line-height: 15px; }
+  .pocket-label .about > * { margin-top: 0; font-size: 13px; }
+  .pocket-label .stash { flex: none; }
+  .foe .row { padding-top: 6px; }
+  .foe .card.sel { transform: none; }
+  .bar { row-gap: 0; }
+  .bar .piles { line-height: 16px; }
+  .me .sts { margin-top: 2px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 860px) {
+  .combat:has(.foes.duo) { grid-template-rows: minmax(0, auto) minmax(112px, 1fr) auto auto auto; }
+  .foes.duo { gap: 6px 8px; padding-top: 2px; margin-top: 0; grid-template-rows: max-content max-content max-content; }
+  .foes.duo .foe { display: contents; }
+  .foes.duo .foe-head { grid-row: 1; padding: 6px; background: #ffffff0d; border-radius: 12px; align-content: start; }
+  .foes.duo .foe.open .foe-head { box-shadow: inset 0 0 0 2px var(--coin); }
+  .foes.duo .foe.down .foe-head { opacity: .45; }
+  .foes.duo .target-tag { display: none; }
+  .foes.duo .foe:not(.open) :is(.pocket-label, .row) { display: none; }
+  .foes.duo .foe.open :is(.pocket-label, .row) { grid-column: 1 / -1; }
+  .foes.duo .row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 8px 2px 2px; }
+  .foes.duo .react-tag { display: none; }
+  .foes.duo .pocket-label { align-items: center; gap: 8px; }
+  .foes.duo .pocket-label .lbl { display: none; }
+  .foes.duo .pocket-label .about { display: block; line-height: 15px; }
+  .foes.duo .pocket-label .about .react-tag { display: block; margin-top: 0; }
+  .foes.duo .peek { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .foes.duo .card.compact { min-height: 48px; padding: 14px 5px 4px; align-content: start; }
+  .foes.duo .card.compact .cost { top: -8px; left: 3px; transform: none; }
+}
+/* Block, Alert and statuses share a line instead of taking one each. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 860px) {
+  .foe .foe-head > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+  .foe .foe-head > div:last-child > :is(.foe-name, .hp, .peek) { flex: 1 0 100%; margin-top: 0; }
+  .foe .foe-head .intent { margin-top: 0; }
+  .foe .foe-head .sts { display: contents; }
+  .foe .foe-head .st { padding: 0 6px; font-size: 12px; }
+}
+/* Short screens (small iPhones), and four cards on any phone: names and odds only. A tap shows what the card does. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 640px) {
+  .foes .foe .row .card .tx { display: none; }
+  .foes .foe .row .card { min-height: 48px; padding-bottom: 5px; }
+  .foes:not(.duo) .foe { padding: 6px 8px; gap: 4px; }
+  .hand .card, .hand.many .card { min-height: 72px; padding-top: 14px; padding-bottom: 4px; }
+  .hand .card .tx { font-size: 12px; line-height: 14px; }
+  .hand.row { padding: 13px 2px 3px; margin-top: -8px; }
+  .combat .inspect, .combat .inspect:has(.odds) { padding: 4px 10px; gap: 2px 10px; }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 760px) {
+  .foes .foe .row:has(.card:nth-child(4)) .tx { display: none; }
+  .foes .foe .row:has(.card:nth-child(4)) .card { min-height: 48px; }
+}
+/* Nothing picked: the panel only holds a line or two, so the pocket gets the room. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 700px) {
+  .combat:not(:has(.inspect .btn, .inspect .big-name)) { grid-template-rows: minmax(0, auto) minmax(64px, 1fr) auto auto auto; }
+}
+/* The smallest: three lines of text on a hand card, the rest a tap away. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 600px) {
+  .hand .card .tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+}
+/* A small iPhone on its side: shorter cards, so the panel keeps its odds and button. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .foes .foe .row .card .tx { display: none; }
+  .foes:not(.duo) .foe .row .card { min-height: 48px; }
+  .foes .foe .card.sel { transform: none; }
+  .foe { padding: 8px; gap: 6px; }
+  .combat { gap: 6px 8px; }
+  .hand .card, .hand.many .card { min-height: 64px; padding-top: 14px; padding-bottom: 4px; }
+  .hand .card .tx { font-size: 12px; line-height: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .hand.row { padding: 13px 2px 3px; margin-top: -8px; }
+  .combat .inspect, .combat .inspect:has(.odds) { padding: 4px 10px; gap: 2px 10px; }
+  .bar .piles { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .combat .inspect:has(.odds) .btn { font-size: 14px; padding-inline: 10px; }
+  .combat .inspect:has(.odds) > .odds { font-size: 24px; }
+  .combat .inspect:has(.odds) { column-gap: 8px; }
+}
+/* Little room: a card's name and text, then the button; the small print scrolls below it. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 760px), (orientation: landscape) and (max-height: 360px) {
+  .combat .inspect:has([data-action=play]) { display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: 3px; padding: 6px 12px; }
+  .combat .inspect:has([data-action=play]) > :is(.meta, .kw-notes) { order: 2; }
+  .combat .inspect:has([data-action=play]) > .aim { order: 1; }
+  .combat .inspect:is(:has(.odds), :has([data-action=play])) .big-name { font-size: 18px; line-height: 20px; }
+  .combat .inspect:is(:has(.odds), :has([data-action=play])) .big-text { font-size: 16px; line-height: 20px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .combat .inspect:has(.odds) .btn { font-size: 15px; padding-inline: 12px; }
+}
+/* Upright phones: the odds always fit beside the button, or Sable's two, in every look's lettering. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 760px) {
+  .combat .inspect:has(.odds) { column-gap: 8px; }
+  .combat .inspect:has(.odds) .btn { font-size: 15px; padding-inline: 14px; }
+  .combat .inspect .acts { flex-wrap: nowrap; }
+  :is([data-theme=pixel], [data-theme=tape]) .combat .inspect:has(.odds) .btn { font-size: 13px; padding-inline: 8px; }
+  :is([data-theme=pixel], [data-theme=tape]) .combat .inspect:has(.odds) > .odds { font-size: 22px; }
+}
+
 </style>
 </head>
 <body>
@@ -6341,7 +6450,7 @@ function reactLine(e, card) {
   return r ? `<div class="react-line ${r.good ? 'good' : ''}">If you get it, ${e.name.replace(/^The /, 'the ')} reacts. <b>${r.name}:</b> ${r.text}</div>` : '';
 }
 
-function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
+function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted, open }) {
   const def = enemyDef(e.defId);
   if (e.hp <= 0) {
     return `<section class="foe down" aria-label="${def.name}, down">
@@ -6371,10 +6480,12 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
       aria-label="${cardDef(c.id).name}, one of a kind: ${stealChance(s, i, ki, 'keepsake')}% to steal">★<b>${stealChance(s, i, ki, 'keepsake')}%</b></button>`;
   }).join('');
   const side = sig + stash;
+  const phase = def.phases ? `<div class="phase-tag">Phase ${e.phase + 1} of ${def.phases.length + 1}${def.phases[e.phase] ? ` · at ${def.phases[e.phase].atHp} HP the pocket refills` : ''}</div>` : '';
+  const trait = TRAITS[e.trait] ? `<span class="trait-tag"><b>${TRAITS[e.trait].name}</b> ${TRAITS[e.trait].text}</span>` : '';
   const head = duo
     ? `<button class="foe-head" data-action="target" data-enemy="${i}" aria-pressed="${targeted}" aria-label="${def.name}: make this your target">`
     : `<div class="foe-head">`;
-  return `<section class="foe ${ui.hitEnemy === i ? 'hit' : ''} ${targeted ? 'targeted' : ''} ${e.hp <= e.maxHp * 0.3 ? 'danger' : ''}" aria-label="${def.name}">
+  return `<section class="foe ${ui.hitEnemy === i ? 'hit' : ''} ${targeted ? 'targeted' : ''} ${open ? 'open' : ''} ${e.hp <= e.maxHp * 0.3 ? 'danger' : ''}" aria-label="${def.name}">
     ${targeted ? '<span class="target-tag">Target</span>' : ''}
     ${floatsHtml(ui, i)}
     ${head}
@@ -6384,14 +6495,15 @@ function enemyHtml(s, e, i, ui, { duo, hiddenLeft: hiddenStart, targeted }) {
         ${hpBar(e.hp, e.maxHp)}
         <div class="intent ${e.fumbled ? 'fumble' : ''} ${e.conned ? 'conned' : ''}">${e.fumbled ? '<span>Fumbled: <b>loses its turn</b></span>' : `<span>${e.conned ? 'Conned: ' : 'Next: '}${intent.name}</span>${dmg ? `<span class="dmg">· <b>${dmg} dmg</b></span>` : ''}`}</div>
         ${e.block ? `<span class="blk">${e.block}</span>` : ''}
-        ${def.phases ? `<div class="phase-tag">Phase ${e.phase + 1} of ${def.phases.length + 1}${def.phases[e.phase] ? ` · at ${def.phases[e.phase].atHp} HP the pocket refills` : ''}</div>` : ''}
-        ${TRAITS[e.trait] ? `<span class="trait-tag"><b>${TRAITS[e.trait].name}</b> ${TRAITS[e.trait].text}</span>` : ''}
+        ${phase}
+        ${trait}
         ${reactTag(e, duo)}
         ${e.alert ? `<span class="alert-tag">Alert ×${e.alert} (−${ALERT_PENALTY * e.alert}% steal)</span>` : ''}
         ${statusBadges(e)}
+        ${duo && !open ? `<span class="peek">Tap to see its pocket (${e.pocket.length})</span>` : ''}
       </div>
     ${duo ? '</button>' : '</div>'}
-    <div class="pocket-label ${side ? 'has-stash' : ''}"><span>${duo ? 'Pocket' : sig ? 'Pocket' : 'Pocket — tap a card to case it'}${e.pocket.length ? '' : ' · empty: Flail'}</span>${side ? `<span class="stash" aria-label="Also carried">${side}</span>` : ''}</div>
+    <div class="pocket-label ${side ? 'has-stash' : ''}"><span class="about">${phase}${trait}${reactTag(e, false)}</span><span class="lbl">${duo ? 'Pocket' : sig ? 'Pocket' : 'Pocket — tap a card to case it'}${e.pocket.length ? '' : ' · empty: Flail'}</span>${side ? `<span class="stash" aria-label="Also carried">${side}</span>` : ''}</div>
     <div class="row">${pocket}</div>
   </section>`;
 }
@@ -6504,8 +6616,10 @@ function combatHtml(s, ui, run) {
   const many = aliveCount(s) > 1;
   // Hidden halves only the first enemy hit, so only the first living attacker shows it.
   let hiddenLeft = p.hidden;
+  // Upright phones with two enemies show one pocket at a time: the cased card's owner, or the target.
+  const openFoe = s.enemies[ui.sel?.enemy]?.hp > 0 ? ui.sel.enemy : s.enemies[ui.target]?.hp > 0 ? ui.target : s.enemies.findIndex(e => e.hp > 0);
   const foes = s.enemies.map((e, i) => {
-    const html = enemyHtml(s, e, i, ui, { duo, hiddenLeft, targeted: many && ui.target === i });
+    const html = enemyHtml(s, e, i, ui, { duo, hiddenLeft, targeted: many && ui.target === i, open: openFoe === i });
     if (e.hp > 0 && !e.fumbled && intentCard(e).effects.some(f => f.type === 'damage')) hiddenLeft = false;
     return html;
   }).join('');
@@ -8339,7 +8453,11 @@ function runFx(app, list) {
   }
 }
 
-const foeEl = (app, i) => app.querySelectorAll('.foes .foe')[i];
+/** The enemy's box, or its head when the box itself isn't drawn (two enemies on an upright phone). */
+const foeEl = (app, i) => {
+  const foe = app.querySelectorAll('.foes .foe')[i];
+  return foe && getComputedStyle(foe).display === 'contents' ? foe.querySelector('.foe-head') : foe;
+};
 const meEl = app => app.querySelector('.me');
 const targetEl = (app, to) => (to === 'player' ? meEl(app) : foeEl(app, to));
 
@@ -9373,12 +9491,31 @@ function render() {
   ui.floats = undefined;
   if (keepScroll != null) { const el = app.querySelector('.screen'); if (el) el.scrollTop = keepScroll; }
   if (keepFoes) { const el = app.querySelector('.foes'); if (el) el.scrollTop = keepFoes; }
+  showCased();
+  requestAnimationFrame(showCased);   // again once a look has renamed the cards: longer names make the hand taller
   lastScreen = run.screen;
   setMood(moodFor());
   // The new screen is already in the DOM, so effects can measure it straight away.
   if (ui.fx?.length) { const list = ui.fx; ui.fx = null; runFx(app, list); }
   if (!run.practice) scheduleTip();
   else if (document.querySelector('.coach-layer')) showCoach(run.step);      // point at the right place again
+}
+
+/** If the enemy area has to scroll, the pocket stays in view while a card is picked (and never moves when it already is). */
+function showCased() {
+  const box = app.querySelector('.foes');
+  if (!box || !ui.sel || box.scrollHeight <= box.clientHeight) return;
+  const b = box.getBoundingClientRect();
+  const z = b.height / box.offsetHeight || 1;   // the game is scaled up on big screens
+  const down = el => (el.getBoundingClientRect().bottom - b.bottom) / z;
+  const row = box.querySelector('.foe.open .row');
+  // A card from your hand: only a small nudge, because the enemy's HP and next move matter then too.
+  if (row && down(row) > 0 && (ui.sel.enemy != null || down(row) < 40)) box.scrollTop += down(row);
+  const card = box.querySelector('.card.sel, .mat-chip.sel');
+  if (!card) return;
+  const c = card.getBoundingClientRect();
+  if (c.bottom > b.bottom) box.scrollTop += (c.bottom - b.bottom) / z + 4;
+  else if (c.top - 14 * z < b.top) box.scrollTop -= (b.top - c.top) / z + 14;   // 14: the cost badge on top
 }
 
 /** Spin the three tumblers, stop them one by one, then open the door on the haul. */
@@ -9860,7 +9997,10 @@ app.addEventListener('click', ev => {
       return render();
     }
     case 'hideout-leave': run = leaveHideout(run); return render();
-    case 'target': ui.target = Number(el.dataset.enemy); return render();
+    case 'target':
+      ui.target = Number(el.dataset.enemy);
+      if (ui.sel?.enemy != null && ui.sel.enemy !== ui.target) ui.sel = null;   // the panel was about the other one's pocket
+      return render();
     case 'con': ui.discarding = null; ui.sel = ui.sel?.kind === 'con' ? null : { kind: 'con' }; return render();
     case 'con-go': return ui.sel?.kind === 'con' ? apply(con(combat, ui.target ?? firstAlive(combat)), 'play') : undefined;
     case 'swap': if (ui.sel?.kind === 'pocket') { ui.sel = { ...ui.sel, kind: 'swap' }; play('tap'); } return render();
