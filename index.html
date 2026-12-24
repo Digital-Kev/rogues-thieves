@@ -278,7 +278,8 @@ button.foe-head {
   height: 100%; overflow-y: auto; overflow-x: hidden; display: grid; gap: 14px; align-content: start;
   max-width: 560px; margin: 0 auto; padding: 8px 4px 24px;
 }
-.screen.center { align-content: center; text-align: center; }
+/* safe: when it's taller than the screen, start at the top, or the top can't be scrolled to. */
+.screen.center { align-content: center; align-content: safe center; text-align: center; }
 .screen-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .screen-head h2 { margin: 0; font-size: clamp(28px, 8vw, 40px); line-height: 1.05; }
 .purse { color: var(--coin); font-weight: 700; white-space: nowrap; }
@@ -467,6 +468,12 @@ button.foe-head {
 .info-panel h2 { font-size: 26px; }
 .info-body { overflow-y: auto; min-height: 0; }
 .pile-list, .help-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+/* The explainer video: portrait, sized to sit inside the panel with its controls in reach. */
+.how-video { margin: 4px auto 14px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.how-video video { width: min(100%, 236px); height: auto; aspect-ratio: 9 / 16; border-radius: 14px; background: #0e1a1b; box-shadow: 0 0 0 2px #ffffff1f; }
+.how-video [hidden] { display: none; }
+.how-video p { margin: 0; }
+@media (max-height: 500px) { .how-video video { width: 134px; } }
 .help-list li { font-size: 15px; color: var(--muted); }
 .help-list b { color: var(--ink); }
 .pile-card {
@@ -861,20 +868,20 @@ details.retire summary { min-height: 44px; display: flex; align-items: center; c
   padding: 12px; border-radius: 18px; background: radial-gradient(circle at 50% 80%, #b48cff1a, #0008 75%);
   box-shadow: inset 0 0 0 2px #b48cff33;
 }
-.room {
+.cave-grid .room {
   aspect-ratio: 1; min-height: 64px; display: grid; place-items: center; position: relative;
   border-radius: 12px; border: 0; font: 700 28px/1 var(--body); color: var(--lamp);
   background: #1d2b30; box-shadow: inset 0 0 0 1px #ffffff14; padding: 0;
 }
-.room.dark { background: #0a1214; box-shadow: none; }
-.room.dim { background: #16232a; color: var(--muted); }
-.room.visited { background: #2a3a40; }
-.room.spent { opacity: .55; }
-.room.here { background: #3a3350; box-shadow: inset 0 0 0 3px var(--cave), 0 0 18px #b48cff66; }
-.room .you { position: absolute; bottom: 4px; right: 6px; font-size: 12px; color: var(--cave); }
-.room.open { cursor: pointer; box-shadow: inset 0 0 0 2px var(--cave), 0 0 12px #b48cff55; }
-.room.open:active { transform: scale(.96); }
-.room.k-trap.dim, .room.k-trap.open { color: var(--harm); }
+.cave-grid .room.dark { background: #0a1214; box-shadow: none; }
+.cave-grid .room.dim { background: #16232a; color: var(--muted); }
+.cave-grid .room.visited { background: #2a3a40; }
+.cave-grid .room.spent { opacity: .55; }
+.cave-grid .room.here { background: #3a3350; box-shadow: inset 0 0 0 3px var(--cave), 0 0 18px #b48cff66; }
+.cave-grid .room .you { position: absolute; bottom: 4px; right: 6px; font-size: 12px; color: var(--cave); }
+.cave-grid .room.open { cursor: pointer; box-shadow: inset 0 0 0 2px var(--cave), 0 0 12px #b48cff55; }
+.cave-grid .room.open:active { transform: scale(.96); }
+.cave-grid .room.k-trap.dim, .cave-grid .room.k-trap.open { color: var(--harm); }
 .cave-side { display: grid; gap: 10px; justify-items: center; text-align: center; max-width: 440px; }
 .oil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .oil .drop { width: 14px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--coin); box-shadow: 0 0 8px color-mix(in srgb, var(--coin) 60%, transparent); display: inline-block; }
@@ -1024,8 +1031,9 @@ html:not([data-theme=classic]) .fx-banner.good b { color: var(--coin); text-shad
 [data-theme=cathedral] .fx-portrait { clip-path: polygon(0 0, 46% 0, 40% 30%, 52% 44%, 58% 0, 100% 0, 100% 44%, 64% 52%, 100% 60%, 100% 100%, 60% 100%, 50% 60%, 40% 100%, 0 100%, 0 58%, 36% 50%, 0 40%); }
 @media (prefers-reduced-motion: reduce) { [data-theme=tape] .foe-name::before { animation: none; } }
 
-/* Wide windows that are not tall (laptops, phones on their side): the same, with one enemy too. */
-@media (min-width: 700px) and (max-height: 1000px) {
+/* Phones, and wide windows that are not tall (laptops): the same, with one enemy too. With
+   Safari's bars showing, a phone has too little height and the button covered the odds. */
+@media (max-width: 699px), (max-height: 1000px) {
   .combat .inspect:has(.odds) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; }
   .combat .inspect:has(.odds) > * { flex: 1 0 100%; }
   .combat .inspect:has(.odds) > .odds { flex: 0 0 auto; order: 1; font-size: 28px; position: sticky; bottom: 8px; z-index: 1; }
@@ -6015,13 +6023,19 @@ function pilesOverlay(title, groups) {
   return overlay(title, body);
 }
 
+/** The explainer video (tools/video makes it from the real game). Loads only when played. */
+const howVideo = () => `<figure class="how-video">
+  <video controls playsinline preload="none" width="864" height="1536" poster="media/how-it-works.jpg" src="media/how-it-works.mp4" aria-label="Video: how Rogue’s Thieves works. The same things are written below."></video>
+  <figcaption class="meta">See it played: a minute and a half, with captions.</figcaption>
+  <p class="meta how-video-off" hidden>The video didn’t load. It needs an internet connection. Everything in it is written below.</p></figure>`;
+
 /** How the game works, in short: card types, rarity, statuses, stealing. */
 function helpOverlay() {
   const types = Object.values(TYPE_INFO).map(([n, c, w]) => `<li><b>${n}</b> (${c} top) ${w}</li>`).join('');
   const rar = Object.values(RARITY_INFO).map(r => `<li>${r}</li>`).join('');
   const kw = Object.entries(KEYWORDS).map(([k, v]) => `<li><b>${cap(k)}</b> ${v}</li>`).join('');
   const by = p => `${p.common} / ${p.uncommon} / ${p.rare}`;
-  return overlay('How it works', `
+  return overlay('How it works', `${howVideo()}
     <h3 class="sub">Your run</h3><ul class="help-list">
       <li>You are a thief (Wren at first; more thieves join later), climbing a city map of 15 floors to rob the Magistrate’s Vault at the top.</li>
       <li>Each floor, tap one of the lit stops joined to where you are. You can’t go back down, so choose your path.</li>
@@ -7429,6 +7443,9 @@ const KEY = 'rogues-thieves-music';
 let on = true;
 try { on = localStorage.getItem(KEY) !== '0'; } catch { /* private mode */ }
 
+/** The explainer video has its own music, so the game's waits while it plays. */
+const videoPlaying = () => [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended);
+
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 
 /**
@@ -7551,7 +7568,7 @@ function tick() {
 function setMood(name) {
   wanted = name;
   const c = audioCtx();
-  const want = on ? name : null;
+  const want = on && !videoPlaying() ? name : null;
   if (want === mood && (bus || !want)) return;
   if (!c) { mood = null; return; }
   if (bus) {
@@ -7573,9 +7590,9 @@ function setMood(name) {
 
 const musicOn = () => on;
 
-/** After the first tap unlocks audio, start whatever mood the screen wanted. */
+/** After the first tap unlocks audio, start whatever mood the screen wanted (or go quiet for the video). */
 function resumeMusic() {
-  if (mood !== wanted || !bus) { mood = '-'; setMood(wanted); }
+  if (mood !== wanted || !bus || videoPlaying()) { mood = '-'; setMood(wanted); }
 }
 
 function toggleMusic() {
@@ -9128,12 +9145,24 @@ function apply(result, kind) {
 // audio, so try on all three; unlockAudio is safe to call again.
 for (const type of ['pointerdown', 'touchend', 'click']) addEventListener(type, () => { unlockAudio(); resumeMusic(); }, { capture: true, passive: true });
 
+// The explainer video in How it works: hush the game's music while it plays, and say so if it
+// can't load. (Media events don't bubble, so listen on the way down.)
+for (const type of ['play', 'pause', 'ended']) app.addEventListener(type, () => resumeMusic(), true);
+app.addEventListener('error', ev => {
+  const fig = ev.target.closest?.('.how-video');
+  if (!fig) return;
+  ev.target.hidden = true;
+  fig.querySelector('figcaption').hidden = true;
+  fig.querySelector('.how-video-off').hidden = false;
+}, true);
+
 installKeywordPopups();
 app.addEventListener('click', ev => {
   const el = ev.target.closest('[data-action]');
   if (!el) {
     if (ev.target.matches?.('textarea.backup-code[readonly]')) ev.target.select();
-    if (ui.sel && combat?.phase === 'player') { ui.sel = null; render(); }
+    // (Not from inside a panel: redrawing would drop its scroll and stop the video.)
+    if (ui.sel && combat?.phase === 'player' && !ev.target.closest('.overlay')) { ui.sel = null; render(); }
     return;
   }
   const action = el.dataset.action;
@@ -9184,7 +9213,7 @@ app.addEventListener('click', ev => {
         play('upgrade');
         denUi.toast = `${ROOMS[el.dataset.id].name} is now level ${built.rooms[el.dataset.id]}.`;
       }
-      return showDen();
+      return showDenHere(denUi);     // keep your place in the list of rooms
     }
     case 'backup-show': denUi = { backup: 'show', code: encodeDen(loadDen(normalizeDen), loadRecord()) }; return showDen();
     case 'backup-copy': {
@@ -9374,7 +9403,7 @@ app.addEventListener('click', ev => {
       ui.overlay = null; ui.menu = false;
       if (!run) denUi.toast = 'Tips are back on.';
       return run ? render() : showDen();
-    case 'close-overlay': ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
+    case 'close-overlay': app.querySelector('video')?.pause(); ui.overlay = null; ui.menu = false; return run ? render() : showTitle();
     case 'secret-upgrade': {
       run = hideoutSecret(run);
       play('secret');

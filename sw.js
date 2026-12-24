@@ -28,6 +28,8 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match('./index.html')));
     return;
   }
+  // The video is big and phones ask for it in pieces, so leave it to the browser.
+  if (url.pathname.endsWith('.mp4')) return;
   // Everything else (icons, fonts): cache first, then the network, keeping a copy.
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
